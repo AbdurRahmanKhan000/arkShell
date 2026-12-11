@@ -1,0 +1,87 @@
+# Calculators and converters. Every command here is written entirely in this list.
+
+[group]
+id = "convert"
+title = "Calculators and converters"
+summary = "Percentage change, units, number bases, URL encoding, passwords and Unix time."
+
+[[command]]
+id = "convert.percent-change"
+name = "percentage change"
+summary = "Works out by how many percent a number rose or fell, for example from 80 to 100 is a rise of 25 percent."
+usage = "percentage change from <old> to <new>"
+patterns = ["percentage change from {old} to {new}", "percent change from {old} to {new}", "change in percent from {old} to {new}", "growth from {old} to {new}", "how many percent from {old} to {new}"]
+examples = ["percentage change from 80 to 100"]
+behind = "Calculates (new - old) / old * 100 and rounds to two decimal places. A negative result is a fall."
+run = "[string][math]::Round((({new}) - ({old})) / ({old}) * 100, 2) + ' percent'"
+via = "powershell"
+slots = { old = "math", new = "math" }
+
+[[command]]
+id = "convert.units"
+name = "convert units"
+summary = "Converts a measurement between units of length, weight, volume or data size, for example 10 km to miles or 500 mb to gb."
+usage = "convert <number and unit> to <unit>"
+patterns = ["convert {amount} to {unit}", "convert {amount} into {unit}", "unit conversion {amount} to {unit}", "units {amount} to {unit}", "how many {unit} is {amount}", "how many {unit} are {amount}"]
+examples = ["convert 10 km to miles", "convert 500 mb to gb"]
+behind = "Multiplies by fixed conversion factors. Known units: mm, cm, m, km, inch, ft, yd, mile; g, kg, tonnes, oz, lb; ml, l, gallons (US), ukgallons; bytes, kb, mb, gb, tb (steps of 1024). Temperatures have their own commands."
+run = "$a = ({amount}).Trim(); $t = ({unit}).Trim(); $m = [regex]::Match($a, '^([0-9]+(\\.[0-9]+)?) *([a-zA-Z]+)$'); $u = @{ mm = 'length', 0.001; cm = 'length', 0.01; m = 'length', 1; km = 'length', 1000; inch = 'length', 0.0254; inches = 'length', 0.0254; ft = 'length', 0.3048; foot = 'length', 0.3048; feet = 'length', 0.3048; yd = 'length', 0.9144; yards = 'length', 0.9144; mile = 'length', 1609.344; miles = 'length', 1609.344; g = 'weight', 0.001; kg = 'weight', 1; tonnes = 'weight', 1000; oz = 'weight', 0.028349523125; ounces = 'weight', 0.028349523125; lb = 'weight', 0.45359237; lbs = 'weight', 0.45359237; pounds = 'weight', 0.45359237; ml = 'volume', 0.001; l = 'volume', 1; litres = 'volume', 1; liters = 'volume', 1; gallons = 'volume', 3.785411784; usgallons = 'volume', 3.785411784; ukgallons = 'volume', 4.54609; bytes = 'data', 1; kb = 'data', 1024; mb = 'data', 1048576; gb = 'data', 1073741824; tb = 'data', 1099511627776 }; if (-not $m.Success) { 'Type a number followed by a unit, for example: convert 10 km to miles' } else { $f = $u[$m.Groups[3].Value]; $g = $u[$t]; if ($null -eq $f -or $null -eq $g) { 'Unknown unit. Known units: ' + (($u.Keys | Sort-Object) -join ', ') } elseif ($f[0] -ne $g[0]) { 'These units measure different things (' + $f[0] + ' and ' + $g[0] + '), so one cannot be converted into the other.' } else { $m.Groups[1].Value + ' ' + $m.Groups[3].Value + ' = ' + [math]::Round([double]$m.Groups[1].Value * $f[1] / $g[1], 4) + ' ' + $t } }"
+via = "powershell"
+
+[[command]]
+id = "convert.number-bases"
+name = "number bases"
+summary = "Shows a whole number in binary, hexadecimal and octal."
+usage = "number bases of <number>"
+patterns = ["number bases of {value}", "binary of {value}", "hex of {value}", "hexadecimal of {value}", "octal of {value}", "decimal {value} to binary", "decimal {value} to hex", "decimal {value} to hexadecimal"]
+examples = ["binary of 255", "decimal 4096 to hex"]
+behind = "Converts the number with `[Convert]::ToString` to base 2, 16 and 8. Whole numbers of up to nine digits are accepted."
+run = "[pscustomobject]@{ Decimal = {value}; Binary = [Convert]::ToString({value}, 2); Hexadecimal = [Convert]::ToString({value}, 16).ToUpper(); Octal = [Convert]::ToString({value}, 8) } | Format-List"
+via = "powershell"
+slots = { value = "number" }
+
+[[command]]
+id = "convert.url-encode"
+name = "url encode"
+summary = "Converts text so that it can be placed safely inside a web address, for example a space becomes %20."
+usage = "url encode <text>"
+patterns = ["url encode {text}", "encode url {text}", "encode {text} for url", "percent encode {text}", "url escape {text}"]
+examples = ["url encode monthly report"]
+behind = "Uses `[uri]::EscapeDataString`, which encodes every character that has a special meaning in a web address, including / ? & and =."
+run = "[uri]::EscapeDataString({text})"
+via = "powershell"
+
+[[command]]
+id = "convert.url-decode"
+name = "url decode"
+summary = "Converts URL-encoded text back to readable text, for example %20 becomes a space."
+usage = "url decode <text>"
+patterns = ["url decode {text}", "decode url {text}", "decode {text} from url", "percent decode {text}", "url unescape {text}"]
+examples = ["url decode monthly%20report"]
+behind = "Uses `[uri]::UnescapeDataString`. A plus sign is left as it is."
+run = "[uri]::UnescapeDataString({text})"
+via = "powershell"
+
+[[command]]
+id = "convert.password"
+name = "random password"
+summary = "Prints a new random password of the length you choose, from 8 to 128 characters. It is shown once and stored nowhere."
+usage = "random password <length>"
+patterns = ["random password {length}", "random password of {length} characters", "new password of {length} characters", "generate password {length}", "generate password of {length} characters", "strong password {length}"]
+examples = ["random password 16"]
+behind = "Draws characters with the Windows cryptographic random generator from letters, digits and signs, leaving out look-alikes such as 0 and O or 1 and l. The password stays visible on the screen until it scrolls away or the screen is cleared."
+run = "$n = {length}; if ($n -lt 8 -or $n -gt 128) { 'Choose a length from 8 to 128 characters.' } else { $c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789#$*+-=?@'; $b = New-Object byte[] $n; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); -join ($b | ForEach-Object { $c[$_ % $c.Length] }) }"
+via = "powershell"
+slots = { length = "number" }
+
+[[command]]
+id = "convert.unix-to-date"
+name = "unix time to date"
+summary = "Converts a Unix timestamp in seconds to the date and time of this PC and to UTC."
+usage = "unix time <seconds>"
+patterns = ["unix time {seconds}", "unix timestamp {seconds}", "unix time {seconds} to date", "unix timestamp {seconds} to date", "when is unix time {seconds}", "epoch {seconds} to date"]
+examples = ["unix time 1765432800"]
+behind = "Uses `[DateTimeOffset]::FromUnixTimeSeconds`. A timestamp in milliseconds (13 digits) must be divided by 1000 first."
+run = "$d = [DateTimeOffset]::FromUnixTimeSeconds({seconds}); [pscustomobject]@{ 'Local time' = $d.LocalDateTime.ToString('dddd, d MMMM yyyy, HH:mm:ss'); 'UTC' = $d.UtcDateTime.ToString('dddd, d MMMM yyyy, HH:mm:ss') } | Format-List"
+via = "powershell"
+slots = { seconds = "math" }

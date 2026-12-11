@@ -42,6 +42,7 @@ fn there_are_exactly_the_planned_commands() {
     let reg = reg();
     let count = |group: &str| reg.commands.iter().filter(|c| c.group == group).count();
     assert_eq!(count("basics"), 8);
+    assert_eq!(count("appearance"), 6);
     assert_eq!(count("files"), 18);
     assert_eq!(count("processes"), 10);
     assert_eq!(count("disk"), 8);
@@ -51,9 +52,9 @@ fn there_are_exactly_the_planned_commands() {
     assert_eq!(count("power"), 8);
     // The groups written entirely in the lists.
     let listed = reg.commands.iter().filter(|c| c.run.is_some()).count();
-    assert_eq!(listed, 268);
-    assert_eq!(reg.commands.len(), 361);
-    assert_eq!(reg.groups.len(), 32);
+    assert_eq!(listed, 420);
+    assert_eq!(reg.commands.len(), 519);
+    assert_eq!(reg.groups.len(), 52);
 }
 
 #[test]
@@ -261,7 +262,7 @@ fn an_unfinished_command_offers_choices_or_shows_how_to_type_it() {
     let reg = reg();
     assert_eq!(
         names(&reg, understand::partial(&reg, "top")),
-        ["top memory", "top cpu", "first lines"]
+        ["top memory", "top cpu", "first lines", "top disk"]
     );
     assert_eq!(
         names(&reg, understand::partial(&reg, "kill")),

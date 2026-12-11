@@ -1,0 +1,326 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "compare folders Reports and Backup"
+id = "filetools.compare-folders"
+line = "ps: $p = (Resolve-Path -LiteralPath 'C:\\Work\\Reports').Path.TrimEnd('\\'); $q = (Resolve-Path -LiteralPath 'C:\\Work\\Backup').Path.TrimEnd('\\'); $a = @(Get-ChildItem -LiteralPath $p -File -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ File = $_.FullName.Substring($p.Length + 1); Size = $_.Length } }); $b = @(Get-ChildItem -LiteralPath $q -File -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ File = $_.FullName.Substring($q.Length + 1); Size = $_.Length } }); if ($a.Count -eq 0 -or $b.Count -eq 0) { 'Files in the first folder: ' + $a.Count; 'Files in the second folder: ' + $b.Count; 'At least one folder holds no files, so there is nothing to compare line by line.' } else { $d = @(Compare-Object -ReferenceObject $a -DifferenceObject $b -Property File, Size | Sort-Object File | Select-Object File, Size, @{ n = 'Found in'; e = { if ($_.SideIndicator -eq '<=') { 'first folder' } else { 'second folder' } } }); if ($d.Count -eq 0) { 'Both folders hold the same ' + $a.Count + ' files with the same sizes.' } else { $d | Format-Table -AutoSize } }"
+
+[[case]]
+type = "compare folder My Reports with Old Backup"
+id = "filetools.compare-folders"
+line = "ps: $p = (Resolve-Path -LiteralPath 'C:\\Work\\My Reports').Path.TrimEnd('\\'); $q = (Resolve-Path -LiteralPath 'C:\\Work\\Old Backup').Path.TrimEnd('\\'); $a = @(Get-ChildItem -LiteralPath $p -File -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ File = $_.FullName.Substring($p.Length + 1); Size = $_.Length } }); $b = @(Get-ChildItem -LiteralPath $q -File -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ File = $_.FullName.Substring($q.Length + 1); Size = $_.Length } }); if ($a.Count -eq 0 -or $b.Count -eq 0) { 'Files in the first folder: ' + $a.Count; 'Files in the second folder: ' + $b.Count; 'At least one folder holds no files, so there is nothing to compare line by line.' } else { $d = @(Compare-Object -ReferenceObject $a -DifferenceObject $b -Property File, Size | Sort-Object File | Select-Object File, Size, @{ n = 'Found in'; e = { if ($_.SideIndicator -eq '<=') { 'first folder' } else { 'second folder' } } }); if ($d.Count -eq 0) { 'Both folders hold the same ' + $a.Count + ' files with the same sizes.' } else { $d | Format-Table -AutoSize } }"
+
+[[case]]
+type = "file details report.docx"
+id = "filetools.details"
+line = "ps: Get-Item -LiteralPath 'C:\\Work\\report.docx' -Force | Format-List FullName, Attributes, Length, CreationTime, LastWriteTime, LastAccessTime"
+
+[[case]]
+type = "attributes of annual report 2026.docx"
+id = "filetools.details"
+line = "ps: Get-Item -LiteralPath 'C:\\Work\\annual report 2026.docx' -Force | Format-List FullName, Attributes, Length, CreationTime, LastWriteTime, LastAccessTime"
+
+[[case]]
+type = "mark contract.docx as read-only"
+id = "filetools.make-read-only"
+line = "cmd: attrib +R \"C:\\Work\\contract.docx\""
+
+[[case]]
+type = "protect final contract.docx from changes"
+id = "filetools.make-read-only"
+line = "cmd: attrib +R \"C:\\Work\\final contract.docx\""
+
+[[case]]
+type = "clear read-only on contract.docx"
+id = "filetools.clear-read-only"
+line = "cmd: attrib -R \"C:\\Work\\contract.docx\""
+
+[[case]]
+type = "allow changes to final contract.docx"
+id = "filetools.clear-read-only"
+line = "cmd: attrib -R \"C:\\Work\\final contract.docx\""
+
+[[case]]
+type = "hide file notes.txt"
+id = "filetools.hide"
+line = "cmd: attrib +H \"C:\\Work\\notes.txt\""
+
+[[case]]
+type = "hide folder Private Papers"
+id = "filetools.hide"
+line = "cmd: attrib +H \"C:\\Work\\Private Papers\""
+
+[[case]]
+type = "unhide file notes.txt"
+id = "filetools.unhide"
+line = "cmd: attrib -H \"C:\\Work\\notes.txt\""
+
+[[case]]
+type = "unhide folder Private Papers"
+id = "filetools.unhide"
+line = "cmd: attrib -H \"C:\\Work\\Private Papers\""
+
+[[case]]
+type = "create link current to release-2.4"
+id = "filetools.create-link"
+line = "admin: powershell -NoLogo -NoProfile -Command \"New-Item -ItemType SymbolicLink -Path 'C:\\Work\\current' -Target 'C:\\Work\\release-2.4' | Format-List FullName, LinkType, Target\""
+
+[[case]]
+type = "create link Latest Report to Annual Report 2026.docx"
+id = "filetools.create-link"
+line = "admin: powershell -NoLogo -NoProfile -Command \"New-Item -ItemType SymbolicLink -Path 'C:\\Work\\Latest Report' -Target 'C:\\Work\\Annual Report 2026.docx' | Format-List FullName, LinkType, Target\""
+
+[[case]]
+type = "link target of current"
+id = "filetools.link-target"
+line = "ps: $i = Get-Item -LiteralPath 'C:\\Work\\current' -Force; if ($i.LinkType) { $i | Format-List FullName, LinkType, Target } else { $i.FullName + ' is an ordinary item, not a symbolic link or junction.' }"
+
+[[case]]
+type = "what does Latest Report point to"
+id = "filetools.link-target"
+line = "ps: $i = Get-Item -LiteralPath 'C:\\Work\\Latest Report' -Force; if ($i.LinkType) { $i | Format-List FullName, LinkType, Target } else { $i.FullName + ' is an ordinary item, not a symbolic link or junction.' }"
+
+[[case]]
+type = "permissions of payroll.xlsx"
+id = "filetools.permissions"
+line = "ps: $a = Get-Acl -LiteralPath 'C:\\Work\\payroll.xlsx'; 'Owner: ' + $a.Owner; $a.Access | Select-Object IdentityReference, AccessControlType, FileSystemRights, IsInherited | Format-Table -AutoSize"
+
+[[case]]
+type = "who can access Finance Reports"
+id = "filetools.permissions"
+line = "ps: $a = Get-Acl -LiteralPath 'C:\\Work\\Finance Reports'; 'Owner: ' + $a.Owner; $a.Access | Select-Object IdentityReference, AccessControlType, FileSystemRights, IsInherited | Format-Table -AutoSize"
+
+[[case]]
+type = "newest files in Downloads"
+id = "filetools.newest-files"
+line = "ps: Get-ChildItem -LiteralPath 'C:\\Work\\Downloads' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 20 LastWriteTime, Length, FullName | Format-Table -AutoSize"
+
+[[case]]
+type = "recently changed files in Client Projects"
+id = "filetools.newest-files"
+line = "ps: Get-ChildItem -LiteralPath 'C:\\Work\\Client Projects' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 20 LastWriteTime, Length, FullName | Format-Table -AutoSize"
+
+[[case]]
+type = "duplicate files in Pictures"
+id = "filetools.duplicate-files"
+line = "ps: $g = @(Get-ChildItem -LiteralPath 'C:\\Work\\Pictures' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 } | Group-Object Length | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Group } | Get-FileHash -Algorithm SHA256 -ErrorAction SilentlyContinue | Group-Object Hash | Where-Object { $_.Count -gt 1 }); if ($g.Count -eq 0) { 'No files with the same content were found.' } else { $n = 0; $g | ForEach-Object { $n++; $s = $n; $_.Group | ForEach-Object { [pscustomobject]@{ Set = $s; File = $_.Path } } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "identical files in Holiday Photos"
+id = "filetools.duplicate-files"
+line = "ps: $g = @(Get-ChildItem -LiteralPath 'C:\\Work\\Holiday Photos' -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 } | Group-Object Length | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Group } | Get-FileHash -Algorithm SHA256 -ErrorAction SilentlyContinue | Group-Object Hash | Where-Object { $_.Count -gt 1 }); if ($g.Count -eq 0) { 'No files with the same content were found.' } else { $n = 0; $g | ForEach-Object { $n++; $s = $n; $_.Group | ForEach-Object { [pscustomobject]@{ Set = $s; File = $_.Path } } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "preview rename IMG to Holiday in Pictures"
+id = "filetools.rename-preview"
+line = "ps: $o = 'IMG'; $n = 'Holiday'; $m = @(Get-ChildItem -LiteralPath 'C:\\Work\\Pictures' -File | Where-Object { $_.Name.Contains($o) }); if ($m.Count -eq 0) { 'No file name in this folder contains that text.' } else { $m | Select-Object @{ n = 'Current name'; e = { $_.Name } }, @{ n = 'Name after renaming'; e = { $_.Name.Replace($o, $n) } } | Format-Table -AutoSize; 'Preview only. Nothing was renamed.' }"
+
+[[case]]
+type = "test rename draft copy to final version in Client Projects"
+id = "filetools.rename-preview"
+line = "ps: $o = 'draft copy'; $n = 'final version'; $m = @(Get-ChildItem -LiteralPath 'C:\\Work\\Client Projects' -File | Where-Object { $_.Name.Contains($o) }); if ($m.Count -eq 0) { 'No file name in this folder contains that text.' } else { $m | Select-Object @{ n = 'Current name'; e = { $_.Name } }, @{ n = 'Name after renaming'; e = { $_.Name.Replace($o, $n) } } | Format-Table -AutoSize; 'Preview only. Nothing was renamed.' }"
+
+[[case]]
+type = "signature of setup.exe"
+id = "filetools.signature"
+line = "ps: $s = Get-AuthenticodeSignature -LiteralPath 'C:\\Work\\setup.exe'; [pscustomobject]@{ Status = $s.Status; Detail = $s.StatusMessage; 'Signed by' = $s.SignerCertificate.Subject; 'Certificate valid until' = $s.SignerCertificate.NotAfter } | Format-List"
+
+[[case]]
+type = "who signed photo editor.exe"
+id = "filetools.signature"
+line = "ps: $s = Get-AuthenticodeSignature -LiteralPath 'C:\\Work\\photo editor.exe'; [pscustomobject]@{ Status = $s.Status; Detail = $s.StatusMessage; 'Signed by' = $s.SignerCertificate.Subject; 'Certificate valid until' = $s.SignerCertificate.NotAfter } | Format-List"
+
+[[case]]
+type = "unblock file tool.zip"
+id = "filetools.unblock"
+line = "ps: Unblock-File -LiteralPath 'C:\\Work\\tool.zip'"
+
+[[case]]
+type = "trust downloaded file driver pack.zip"
+id = "filetools.unblock"
+line = "ps: Unblock-File -LiteralPath 'C:\\Work\\driver pack.zip'"
+
+[[case]]
+type = "csv sales.csv sorted by Region"
+id = "data.csv-sort"
+line = "ps: Import-Csv -LiteralPath 'C:\\Work\\sales.csv' | Sort-Object -Property 'Region' | Format-Table -AutoSize"
+
+[[case]]
+type = "csv sales 2026.csv sorted by Customer Name"
+id = "data.csv-sort"
+line = "ps: Import-Csv -LiteralPath 'C:\\Work\\sales 2026.csv' | Sort-Object -Property 'Customer Name' | Format-Table -AutoSize"
+
+[[case]]
+type = "csv rows of sales.csv where Region is North"
+id = "data.csv-filter"
+line = "ps: $c = 'Region'; $v = 'North'; $r = @(Import-Csv -LiteralPath 'C:\\Work\\sales.csv' | Where-Object { $_.$c -eq $v }); if ($r.Count -eq 0) { 'No row has that value in that column.' } else { $r | Format-Table -AutoSize; 'Rows: ' + $r.Count }"
+
+[[case]]
+type = "csv sales 2026.csv where Customer Name equals Khan Traders"
+id = "data.csv-filter"
+line = "ps: $c = 'Customer Name'; $v = 'Khan Traders'; $r = @(Import-Csv -LiteralPath 'C:\\Work\\sales 2026.csv' | Where-Object { $_.$c -eq $v }); if ($r.Count -eq 0) { 'No row has that value in that column.' } else { $r | Format-Table -AutoSize; 'Rows: ' + $r.Count }"
+
+[[case]]
+type = "csv total of Amount in sales.csv"
+id = "data.csv-total"
+line = "ps: $c = 'Amount'; Import-Csv -LiteralPath 'C:\\Work\\sales.csv' | Measure-Object -Property $c -Sum -Average -Minimum -Maximum | Format-List Count, Sum, Average, Minimum, Maximum"
+
+[[case]]
+type = "csv average of Unit Price in sales 2026.csv"
+id = "data.csv-total"
+line = "ps: $c = 'Unit Price'; Import-Csv -LiteralPath 'C:\\Work\\sales 2026.csv' | Measure-Object -Property $c -Sum -Average -Minimum -Maximum | Format-List Count, Sum, Average, Minimum, Maximum"
+
+[[case]]
+type = "json to csv customers.json"
+id = "data.json-to-csv"
+line = "ps: Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\customers.json' | ConvertFrom-Json | ForEach-Object { $_ } | ConvertTo-Csv -NoTypeInformation"
+
+[[case]]
+type = "json customer list.json as csv"
+id = "data.json-to-csv"
+line = "ps: Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\customer list.json' | ConvertFrom-Json | ForEach-Object { $_ } | ConvertTo-Csv -NoTypeInformation"
+
+[[case]]
+type = "json value version in package.json"
+id = "data.json-value"
+line = "ps: $o = Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\package.json' | ConvertFrom-Json; foreach ($k in ('version').Split('.')) { if ($null -ne $o) { $o = $o.$k } }; if ($null -eq $o) { 'That property was not found or it is empty.' } elseif ($o -is [string] -or $o -is [valuetype]) { $o } else { ConvertTo-Json -InputObject $o -Depth 100 }"
+
+[[case]]
+type = "json property database.port of app settings.json"
+id = "data.json-value"
+line = "ps: $o = Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\app settings.json' | ConvertFrom-Json; foreach ($k in ('database.port').Split('.')) { if ($null -ne $o) { $o = $o.$k } }; if ($null -eq $o) { 'That property was not found or it is empty.' } elseif ($o -is [string] -or $o -is [valuetype]) { $o } else { ConvertTo-Json -InputObject $o -Depth 100 }"
+
+[[case]]
+type = "check xml config.xml"
+id = "data.check-xml"
+line = "ps: try { $x = New-Object System.Xml.XmlDocument; $x.XmlResolver = $null; $x.Load('C:\\Work\\config.xml'); 'Well-formed XML. Root element: ' + $x.DocumentElement.Name } catch { 'Not well-formed XML: ' + $_.Exception.Message }"
+
+[[case]]
+type = "is site map.xml valid xml"
+id = "data.check-xml"
+line = "ps: try { $x = New-Object System.Xml.XmlDocument; $x.XmlResolver = $null; $x.Load('C:\\Work\\site map.xml'); 'Well-formed XML. Root element: ' + $x.DocumentElement.Name } catch { 'Not well-formed XML: ' + $_.Exception.Message }"
+
+[[case]]
+type = "encoding of notes.txt"
+id = "data.encoding"
+line = "ps: $b = [IO.File]::ReadAllBytes('C:\\Work\\notes.txt'); $h = (($b | Select-Object -First 4 | ForEach-Object { $_.ToString('X2') }) -join ' '); if ($b.Length -eq 0) { 'The file is empty.' } elseif ($h.StartsWith('EF BB BF')) { 'UTF-8 with a byte-order mark.' } elseif ($h.StartsWith('FF FE 00 00')) { 'UTF-32, little-endian, with a byte-order mark.' } elseif ($h.StartsWith('00 00 FE FF')) { 'UTF-32, big-endian, with a byte-order mark.' } elseif ($h.StartsWith('FF FE')) { 'UTF-16, little-endian, with a byte-order mark (called Unicode in Windows).' } elseif ($h.StartsWith('FE FF')) { 'UTF-16, big-endian, with a byte-order mark.' } else { try { $s = (New-Object System.Text.UTF8Encoding($false, $true)).GetString($b); if ($s.Length -ne $b.Length) { 'UTF-8 without a byte-order mark.' } else { 'Plain ASCII text without a byte-order mark (valid as UTF-8 and as ANSI).' } } catch { 'No byte-order mark and not valid UTF-8: probably ANSI (a Windows code page) or a binary file.' } }"
+
+[[case]]
+type = "text encoding of meeting notes.txt"
+id = "data.encoding"
+line = "ps: $b = [IO.File]::ReadAllBytes('C:\\Work\\meeting notes.txt'); $h = (($b | Select-Object -First 4 | ForEach-Object { $_.ToString('X2') }) -join ' '); if ($b.Length -eq 0) { 'The file is empty.' } elseif ($h.StartsWith('EF BB BF')) { 'UTF-8 with a byte-order mark.' } elseif ($h.StartsWith('FF FE 00 00')) { 'UTF-32, little-endian, with a byte-order mark.' } elseif ($h.StartsWith('00 00 FE FF')) { 'UTF-32, big-endian, with a byte-order mark.' } elseif ($h.StartsWith('FF FE')) { 'UTF-16, little-endian, with a byte-order mark (called Unicode in Windows).' } elseif ($h.StartsWith('FE FF')) { 'UTF-16, big-endian, with a byte-order mark.' } else { try { $s = (New-Object System.Text.UTF8Encoding($false, $true)).GetString($b); if ($s.Length -ne $b.Length) { 'UTF-8 without a byte-order mark.' } else { 'Plain ASCII text without a byte-order mark (valid as UTF-8 and as ANSI).' } } catch { 'No byte-order mark and not valid UTF-8: probably ANSI (a Windows code page) or a binary file.' } }"
+
+[[case]]
+type = "lines matching error|failed in server.log"
+id = "data.regex-lines"
+line = "ps: $m = @(Select-String -LiteralPath 'C:\\Work\\server.log' -Pattern 'error|failed'); if ($m.Count -eq 0) { 'No line matches.' } else { $m | ForEach-Object { ([string]$_.LineNumber).PadLeft(5) + '  ' + $_.Line }; 'Matching lines: ' + $m.Count }"
+
+[[case]]
+type = "regex ^2026-12-1[0-9] in web server.log"
+id = "data.regex-lines"
+line = "ps: $m = @(Select-String -LiteralPath 'C:\\Work\\web server.log' -Pattern '^2026-12-1[0-9]'); if ($m.Count -eq 0) { 'No line matches.' } else { $m | ForEach-Object { ([string]$_.LineNumber).PadLeft(5) + '  ' + $_.Line }; 'Matching lines: ' + $m.Count }"
+
+[[case]]
+type = "percentage change from 80 to 100"
+id = "convert.percent-change"
+line = "ps: [string][math]::Round(((100) - (80)) / (80) * 100, 2) + ' percent'"
+
+[[case]]
+type = "growth from 1250.50 to 1400"
+id = "convert.percent-change"
+line = "ps: [string][math]::Round(((1400) - (1250.50)) / (1250.50) * 100, 2) + ' percent'"
+
+[[case]]
+type = "convert 10 km to miles"
+id = "convert.units"
+line = "ps: $a = ('10 km').Trim(); $t = ('miles').Trim(); $m = [regex]::Match($a, '^([0-9]+(\\.[0-9]+)?) *([a-zA-Z]+)$'); $u = @{ mm = 'length', 0.001; cm = 'length', 0.01; m = 'length', 1; km = 'length', 1000; inch = 'length', 0.0254; inches = 'length', 0.0254; ft = 'length', 0.3048; foot = 'length', 0.3048; feet = 'length', 0.3048; yd = 'length', 0.9144; yards = 'length', 0.9144; mile = 'length', 1609.344; miles = 'length', 1609.344; g = 'weight', 0.001; kg = 'weight', 1; tonnes = 'weight', 1000; oz = 'weight', 0.028349523125; ounces = 'weight', 0.028349523125; lb = 'weight', 0.45359237; lbs = 'weight', 0.45359237; pounds = 'weight', 0.45359237; ml = 'volume', 0.001; l = 'volume', 1; litres = 'volume', 1; liters = 'volume', 1; gallons = 'volume', 3.785411784; usgallons = 'volume', 3.785411784; ukgallons = 'volume', 4.54609; bytes = 'data', 1; kb = 'data', 1024; mb = 'data', 1048576; gb = 'data', 1073741824; tb = 'data', 1099511627776 }; if (-not $m.Success) { 'Type a number followed by a unit, for example: convert 10 km to miles' } else { $f = $u[$m.Groups[3].Value]; $g = $u[$t]; if ($null -eq $f -or $null -eq $g) { 'Unknown unit. Known units: ' + (($u.Keys | Sort-Object) -join ', ') } elseif ($f[0] -ne $g[0]) { 'These units measure different things (' + $f[0] + ' and ' + $g[0] + '), so one cannot be converted into the other.' } else { $m.Groups[1].Value + ' ' + $m.Groups[3].Value + ' = ' + [math]::Round([double]$m.Groups[1].Value * $f[1] / $g[1], 4) + ' ' + $t } }"
+
+[[case]]
+type = "convert 500 mb to gb"
+id = "convert.units"
+line = "ps: $a = ('500 mb').Trim(); $t = ('gb').Trim(); $m = [regex]::Match($a, '^([0-9]+(\\.[0-9]+)?) *([a-zA-Z]+)$'); $u = @{ mm = 'length', 0.001; cm = 'length', 0.01; m = 'length', 1; km = 'length', 1000; inch = 'length', 0.0254; inches = 'length', 0.0254; ft = 'length', 0.3048; foot = 'length', 0.3048; feet = 'length', 0.3048; yd = 'length', 0.9144; yards = 'length', 0.9144; mile = 'length', 1609.344; miles = 'length', 1609.344; g = 'weight', 0.001; kg = 'weight', 1; tonnes = 'weight', 1000; oz = 'weight', 0.028349523125; ounces = 'weight', 0.028349523125; lb = 'weight', 0.45359237; lbs = 'weight', 0.45359237; pounds = 'weight', 0.45359237; ml = 'volume', 0.001; l = 'volume', 1; litres = 'volume', 1; liters = 'volume', 1; gallons = 'volume', 3.785411784; usgallons = 'volume', 3.785411784; ukgallons = 'volume', 4.54609; bytes = 'data', 1; kb = 'data', 1024; mb = 'data', 1048576; gb = 'data', 1073741824; tb = 'data', 1099511627776 }; if (-not $m.Success) { 'Type a number followed by a unit, for example: convert 10 km to miles' } else { $f = $u[$m.Groups[3].Value]; $g = $u[$t]; if ($null -eq $f -or $null -eq $g) { 'Unknown unit. Known units: ' + (($u.Keys | Sort-Object) -join ', ') } elseif ($f[0] -ne $g[0]) { 'These units measure different things (' + $f[0] + ' and ' + $g[0] + '), so one cannot be converted into the other.' } else { $m.Groups[1].Value + ' ' + $m.Groups[3].Value + ' = ' + [math]::Round([double]$m.Groups[1].Value * $f[1] / $g[1], 4) + ' ' + $t } }"
+
+[[case]]
+type = "how many kg is 12.5 lb"
+id = "convert.units"
+line = "ps: $a = ('12.5 lb').Trim(); $t = ('kg').Trim(); $m = [regex]::Match($a, '^([0-9]+(\\.[0-9]+)?) *([a-zA-Z]+)$'); $u = @{ mm = 'length', 0.001; cm = 'length', 0.01; m = 'length', 1; km = 'length', 1000; inch = 'length', 0.0254; inches = 'length', 0.0254; ft = 'length', 0.3048; foot = 'length', 0.3048; feet = 'length', 0.3048; yd = 'length', 0.9144; yards = 'length', 0.9144; mile = 'length', 1609.344; miles = 'length', 1609.344; g = 'weight', 0.001; kg = 'weight', 1; tonnes = 'weight', 1000; oz = 'weight', 0.028349523125; ounces = 'weight', 0.028349523125; lb = 'weight', 0.45359237; lbs = 'weight', 0.45359237; pounds = 'weight', 0.45359237; ml = 'volume', 0.001; l = 'volume', 1; litres = 'volume', 1; liters = 'volume', 1; gallons = 'volume', 3.785411784; usgallons = 'volume', 3.785411784; ukgallons = 'volume', 4.54609; bytes = 'data', 1; kb = 'data', 1024; mb = 'data', 1048576; gb = 'data', 1073741824; tb = 'data', 1099511627776 }; if (-not $m.Success) { 'Type a number followed by a unit, for example: convert 10 km to miles' } else { $f = $u[$m.Groups[3].Value]; $g = $u[$t]; if ($null -eq $f -or $null -eq $g) { 'Unknown unit. Known units: ' + (($u.Keys | Sort-Object) -join ', ') } elseif ($f[0] -ne $g[0]) { 'These units measure different things (' + $f[0] + ' and ' + $g[0] + '), so one cannot be converted into the other.' } else { $m.Groups[1].Value + ' ' + $m.Groups[3].Value + ' = ' + [math]::Round([double]$m.Groups[1].Value * $f[1] / $g[1], 4) + ' ' + $t } }"
+
+[[case]]
+type = "binary of 255"
+id = "convert.number-bases"
+line = "ps: [pscustomobject]@{ Decimal = 255; Binary = [Convert]::ToString(255, 2); Hexadecimal = [Convert]::ToString(255, 16).ToUpper(); Octal = [Convert]::ToString(255, 8) } | Format-List"
+
+[[case]]
+type = "decimal 4096 to hex"
+id = "convert.number-bases"
+line = "ps: [pscustomobject]@{ Decimal = 4096; Binary = [Convert]::ToString(4096, 2); Hexadecimal = [Convert]::ToString(4096, 16).ToUpper(); Octal = [Convert]::ToString(4096, 8) } | Format-List"
+
+[[case]]
+type = "url encode monthly report"
+id = "convert.url-encode"
+line = "ps: [uri]::EscapeDataString('monthly report')"
+
+[[case]]
+type = "url encode name=Khan & Sons/2026"
+id = "convert.url-encode"
+line = "ps: [uri]::EscapeDataString('name=Khan & Sons/2026')"
+
+[[case]]
+type = "url decode monthly%20report"
+id = "convert.url-decode"
+line = "ps: [uri]::UnescapeDataString('monthly%20report')"
+
+[[case]]
+type = "decode url name%3DKhan%20%26%20Sons"
+id = "convert.url-decode"
+line = "ps: [uri]::UnescapeDataString('name%3DKhan%20%26%20Sons')"
+
+[[case]]
+type = "random password 16"
+id = "convert.password"
+line = "ps: $n = 16; if ($n -lt 8 -or $n -gt 128) { 'Choose a length from 8 to 128 characters.' } else { $c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789#$*+-=?@'; $b = New-Object byte[] $n; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); -join ($b | ForEach-Object { $c[$_ % $c.Length] }) }"
+
+[[case]]
+type = "new password of 24 characters"
+id = "convert.password"
+line = "ps: $n = 24; if ($n -lt 8 -or $n -gt 128) { 'Choose a length from 8 to 128 characters.' } else { $c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789#$*+-=?@'; $b = New-Object byte[] $n; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); -join ($b | ForEach-Object { $c[$_ % $c.Length] }) }"
+
+[[case]]
+type = "unix time 1765432800"
+id = "convert.unix-to-date"
+line = "ps: $d = [DateTimeOffset]::FromUnixTimeSeconds(1765432800); [pscustomobject]@{ 'Local time' = $d.LocalDateTime.ToString('dddd, d MMMM yyyy, HH:mm:ss'); 'UTC' = $d.UtcDateTime.ToString('dddd, d MMMM yyyy, HH:mm:ss') } | Format-List"
+
+[[case]]
+type = "epoch 1700000000 to date"
+id = "convert.unix-to-date"
+line = "ps: $d = [DateTimeOffset]::FromUnixTimeSeconds(1700000000); [pscustomobject]@{ 'Local time' = $d.LocalDateTime.ToString('dddd, d MMMM yyyy, HH:mm:ss'); 'UTC' = $d.UtcDateTime.ToString('dddd, d MMMM yyyy, HH:mm:ss') } | Format-List"
+
+[[case]]
+type = "system report"
+id = "reports.system"
+line = "ps: $f = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('pc-report-system-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss') + '.txt'); if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Wait a second and try again.' } else { systeminfo | Out-File -LiteralPath $f -Encoding utf8 -Width 300; 'Saved: ' + $f }"
+
+[[case]]
+type = "installed programs report"
+id = "reports.programs"
+line = "ps: $f = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('pc-report-programs-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss') + '.txt'); if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Wait a second and try again.' } else { Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | Sort-Object DisplayName -Unique | Select-Object DisplayName, DisplayVersion, Publisher | Format-Table -AutoSize | Out-File -LiteralPath $f -Encoding utf8 -Width 300; 'Saved: ' + $f }"
+
+[[case]]
+type = "network report"
+id = "reports.network"
+line = "ps: $f = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('pc-report-network-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss') + '.txt'); if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Wait a second and try again.' } else { $(ipconfig /all; Get-NetAdapter | Sort-Object Name | Format-Table -AutoSize Name, InterfaceDescription, Status, LinkSpeed, MacAddress) | Out-File -LiteralPath $f -Encoding utf8 -Width 300; 'Saved: ' + $f }"
+
+[[case]]
+type = "wifi report"
+id = "reports.wifi-report"
+line = "admin: netsh wlan show wlanreport"
+
+[[case]]
+type = "activation status"
+id = "reports.activation"
+line = "cmd: cscript //nologo %SystemRoot%\\System32\\slmgr.vbs /dli & cscript //nologo %SystemRoot%\\System32\\slmgr.vbs /xpr"
+
+[[case]]
+type = "windows install date"
+id = "reports.install-date"
+line = "ps: $o = Get-CimInstance Win32_OperatingSystem; [pscustomobject]@{ Edition = $o.Caption; Version = $o.Version; Build = $o.BuildNumber; 'Installed on' = $o.InstallDate.ToString('dddd, d MMMM yyyy, HH:mm'); 'Days since installation' = ((Get-Date) - $o.InstallDate).Days } | Format-List"

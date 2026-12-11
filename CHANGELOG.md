@@ -2,6 +2,43 @@
 
 All notable changes to arkShell are listed here.
 
+## 0.4.0 - 2026-12-11
+
+The window keeps its font and text size, font commands, and 158 more commands. 519 commands in 52 groups (373 safe, 127 caution, 19 critical).
+
+### Fixed
+
+- **The font and the text area changed after one or two commands** (classic console of Windows 10). arkShell switched the console to code page 65001 (UTF-8) at start. With that code page, Windows PowerShell — which many commands use — makes the classic console fall back to a raster font; the window then kept its old number of rows with smaller letters, so the text stopped above the bottom edge. arkShell no longer changes the code page at all: it writes its own text as Unicode directly, and decodes the output of Windows tools with the code page of the window.
+- As a second line of defence, arkShell records the font, text size and code pages of the window at start and checks them after every command and before every `clear`. If a program changed them, they are put back and a maximised window is fitted again. `chcp <number>` typed by hand is undone with a one-line explanation.
+
+### Added
+
+- **Appearance (6):** font, font size, font name, bigger text, smaller text, reset font. Sizes from 10 to 36; only fixed-width fonts the console accepts; a missing font changes nothing. In Windows Terminal they say that the font is set in Windows Terminal's settings. New setting `keep_font` (off by default) remembers the choice for the next start.
+- **Sound (8):** volume mixer, sound control panel, recording panel, sound card, restart audio, mute, volume up, volume down.
+- **Display (7):** projection menu, duplicate screen, extend screen, pc screen only, second screen only, monitor details, colour calibration.
+- **Bluetooth and wireless devices (5):** bluetooth services, restart bluetooth, bluetooth driver, bluetooth file transfer, input devices.
+- **Power plans and battery (13):** power plans, active power plan, switch power plan, battery report, energy report, wake devices, supported sleep states, enable hibernation, disable hibernation, screen timeout when plugged in, screen timeout on battery, pc sleep timeout when plugged in, pc sleep timeout on battery.
+- **Storage and volumes (9):** partitions, volume details, disk layout, trim status, optimise drive, disk cleanup, change drive label, mount image, dismount image.
+- **Performance and diagnostics (8):** performance monitor, reliability monitor, system file check, image health check, repair windows image, memory diagnostic, top disk, page file.
+- **Startup and boot (6):** boot mode, bios version, boot configuration, restart to advanced startup, restart to bios, startup folder.
+- **Connections (11):** network profile, mark connection private, mark connection public, proxy status, reset system proxy, dns servers, change dns, automatic dns, routing table, enable adapter, disable adapter.
+- **Certificates (6):** personal certificates, computer certificates, expiring certificates, certificate details, certificate manager, website certificate.
+- **Features (7):** enabled features, feature status, enable feature, disable feature, windows features window, store apps, installed .net versions.
+- **Services in depth (6):** service details, stopped automatic services, service automatic start, service manual start, disable service, service dependencies.
+- **File tools (14):** compare folders, file details, mark read-only, clear read-only, hide file, unhide file, create link, link target, permissions of, newest files, duplicate files, preview rename, signature of, unblock file.
+- **CSV, JSON and XML data (8):** csv sorted by, csv rows where, csv total of, json to csv, json value, check xml, encoding of, lines matching.
+- **Calculators and converters (7):** percentage change, convert units, number bases, url encode, url decode, random password, unix time to date.
+- **System reports (6):** system report, installed programs report, network report, wifi report, activation status, windows install date.
+- **Docker containers (9):** running containers, all containers, container images, container logs, container resource use, container start, container stop, container remove, prune containers.
+- **Linux on Windows (7):** linux distributions, linux subsystem status, default linux distribution to, shut down linux, add linux distribution, export linux distribution, unregister linux distribution.
+- **Node.js and Python (7):** setup of node, project packages, outdated project packages, project scripts, restore project packages, create virtual environment, check python packages.
+- **Git in depth (8):** merged branches, last commit, commits by author, who changed, search commit messages, tags, create tag, untracked files preview.
+- Thirty-two more raw Windows commands are stopped first with their own warning (110 in total), among them `chkdsk /f`, `powercfg /delete`, `DISM /ResetBase`, `bcdboot`, `bootrec`, `icacls /grant`, `takeown /r`, `attrib /s`, `Set-Acl`, `Clear-Content`, `wsl --unregister`, `docker rm -f`, `route delete`, `certutil -delstore` and `Disable-NetAdapter`.
+
+### Changed
+
+- The settings list shows `keep_font`, `font` and `font_size`.
+
 ## 0.3.0 - 2026-12-11
 
 `clear` keeps the logo, and 269 more commands. 361 commands in 32 groups (270 safe, 74 caution, 17 critical).

@@ -638,3 +638,251 @@ title = "gpedit.msc (Windows command)"
 programs = ["gpedit.msc", "gpedit"]
 risk = "caution"
 warning = "Local Group Policy Editor sets policies for every user of this PC. A wrong policy can lock settings or disable features until it is reverted by hand."
+
+[[watch]]
+id = "raw.displayswitch-external"
+title = "DisplaySwitch /external (Windows command)"
+programs = ["displayswitch", "displayswitch.exe"]
+flags_any = ["/external", "4"]
+risk = "caution"
+warning = "DisplaySwitch /external switches the main screen of this PC off. If no working second screen shows the picture, press Windows + P and then Enter to return."
+
+[[watch]]
+id = "raw.powercfg-delete"
+title = "powercfg /delete"
+programs = ["powercfg", "powercfg.exe"]
+flags_any = ["/delete", "-delete", "/d", "-d"]
+risk = "caution"
+warning = "This deletes a power plan for good. Its timeouts and processor settings are lost, and a deleted built-in plan returns only when all plans are reset."
+
+[[watch]]
+id = "raw.powercfg-restore"
+title = "powercfg /restoredefaultschemes"
+programs = ["powercfg", "powercfg.exe"]
+flags_any = ["/restoredefaultschemes", "-restoredefaultschemes"]
+risk = "caution"
+warning = "This resets every power plan to the Windows defaults and removes the plans you or the PC maker added. All customised timeouts and plan settings are lost."
+
+[[watch]]
+id = "raw.chkdsk-fix"
+title = "chkdsk with repair switches"
+programs = ["chkdsk", "chkdsk.exe"]
+flags_any = ["/f", "/r", "/x", "/b"]
+risk = "caution"
+warning = "With these switches chkdsk repairs the file system and may dismount the drive, closing files that are open on it. On the Windows drive it runs at the next restart and can take hours."
+
+[[watch]]
+id = "raw.dism-resetbase"
+title = "DISM /ResetBase"
+programs = ["dism", "dism.exe"]
+flags_all = ["/resetbase"]
+risk = "caution"
+warning = "This removes the superseded versions of every Windows component. Disk space is freed, but installed updates can no longer be uninstalled."
+
+[[watch]]
+id = "raw.dism-remove"
+title = "DISM removing packages or features"
+programs = ["dism", "dism.exe"]
+flags_any = ["/remove-package", "/disable-feature", "/remove-provisionedappxpackage", "/remove-capability"]
+risk = "caution"
+warning = "This removes a Windows package, feature or built-in app from the running system. Parts of Windows that depend on it can stop working until it is installed again."
+
+[[watch]]
+id = "raw.bcdboot"
+title = "bcdboot (Windows command)"
+programs = ["bcdboot", "bcdboot.exe"]
+risk = "caution"
+warning = "bcdboot rewrites the boot files on the system partition. Pointing it at the wrong Windows folder or partition can leave the PC unable to start."
+
+[[watch]]
+id = "raw.bootrec"
+title = "bootrec and bootsect (Windows commands)"
+programs = ["bootrec", "bootrec.exe", "bootsect", "bootsect.exe"]
+risk = "caution"
+warning = "This rewrites the boot record of a disk. Used on the wrong disk it removes the boot loader of another system, and that system no longer starts."
+
+[[watch]]
+id = "raw.reagentc-disable"
+title = "reagentc /disable"
+programs = ["reagentc", "reagentc.exe"]
+flags_any = ["/disable"]
+risk = "caution"
+warning = "This switches the Windows Recovery Environment off. Startup repair, Reset this PC and the advanced startup menu are unavailable until it is enabled again."
+
+[[watch]]
+id = "raw.mountvol-remove"
+title = "mountvol removing a mount point"
+programs = ["mountvol", "mountvol.exe"]
+flags_any = ["/d", "/p", "/r"]
+risk = "caution"
+warning = "This removes a drive letter or mount point from a volume. The data stays, but programs and shortcuts that use that letter stop working."
+
+[[watch]]
+id = "raw.initialize-disk"
+title = "Initialize-Disk (PowerShell)"
+programs = ["initialize-disk"]
+risk = "caution"
+warning = "Initialize-Disk writes a new partition table to the disk. If the disk already holds data, its partitions can no longer be found without recovery tools."
+
+[[watch]]
+id = "raw.resize-partition"
+title = "Resize-Partition (PowerShell)"
+programs = ["resize-partition"]
+risk = "caution"
+warning = "Resize-Partition changes the size of a partition. Choosing the wrong partition, or losing power meanwhile, can damage the file system and the data on it."
+
+[[watch]]
+id = "raw.set-partition"
+title = "Set-Partition (PowerShell)"
+programs = ["set-partition"]
+risk = "caution"
+warning = "Set-Partition changes the drive letter or the flags of a partition. Programs installed on that letter stop working, and a wrong active flag can stop the PC from starting."
+
+[[watch]]
+id = "raw.icacls-change"
+title = "icacls changing permissions"
+programs = ["icacls", "icacls.exe"]
+flags_any = ["/reset", "/grant", "/grant:r", "/deny", "/remove", "/inheritance:r", "/inheritance:d", "/inheritance:e", "/setowner"]
+risk = "caution"
+warning = "icacls changes who may open or change these files. With /t it applies to every file below the folder, and a wrong rule can lock you or Windows out of them."
+
+[[watch]]
+id = "raw.takeown-tree"
+title = "takeown /r"
+programs = ["takeown", "takeown.exe"]
+flags_any = ["/r"]
+risk = "caution"
+warning = "takeown /r makes you the owner of the folder and of everything inside it. The previous owners are not recorded, so the change cannot simply be reversed."
+
+[[watch]]
+id = "raw.attrib-tree"
+title = "attrib /s"
+programs = ["attrib", "attrib.exe"]
+flags_any = ["/s"]
+risk = "caution"
+warning = "With /s, attrib changes the marks of every matching file in this folder and all folders below it. Files can vanish from view or lose their write protection at once."
+
+[[watch]]
+id = "raw.slmgr-licence"
+title = "slmgr changing the licence"
+programs = ["slmgr", "slmgr.vbs"]
+flags_any = ["/upk", "/cpky", "/rearm", "/ipk", "-upk", "-cpky", "-rearm", "-ipk"]
+risk = "caution"
+warning = "This slmgr switch changes the Windows licence. After /upk the product key is removed and Windows stays unactivated until a valid key is entered again."
+
+[[watch]]
+id = "raw.set-acl"
+title = "Set-Acl (PowerShell)"
+programs = ["set-acl"]
+risk = "caution"
+warning = "Set-Acl replaces the whole permission list of the item. A wrong list can remove your own access, and the old permissions are not saved anywhere."
+
+[[watch]]
+id = "raw.clear-content"
+title = "Clear-Content (PowerShell)"
+programs = ["clear-content", "clc"]
+risk = "caution"
+warning = "Clear-Content empties the file but leaves it in place. The text is gone at once, it does not go to the Recycle Bin and there is no undo."
+
+[[watch]]
+id = "raw.wsl-unregister"
+title = "wsl --unregister"
+programs = ["wsl", "wsl.exe"]
+flags_any = ["--unregister"]
+risk = "critical"
+confirm_word = "UNREGISTER"
+warning = "wsl --unregister erases the whole Linux distribution with its home folder, programs and settings. Nothing goes to the Recycle Bin and it cannot be undone."
+
+[[watch]]
+id = "raw.wsl-shutdown"
+title = "wsl --shutdown"
+programs = ["wsl", "wsl.exe"]
+flags_any = ["--shutdown"]
+risk = "caution"
+warning = "wsl --shutdown ends every Linux session in all distributions at once. Unsaved work in Linux programs is lost and Docker Desktop loses its engine."
+
+[[watch]]
+id = "raw.docker-rm-force"
+title = "docker rm with force or volumes"
+programs = ["docker", "docker.exe"]
+flags_any = ["-f", "--force", "-v", "--volumes"]
+flags_all = ["rm"]
+risk = "caution"
+warning = "With force, docker rm kills a running container and deletes it with every file written inside it; with -v its volumes go too. Data that exists only there is gone for good."
+
+[[watch]]
+id = "raw.docker-down-volumes"
+title = "docker compose down with volumes"
+programs = ["docker", "docker.exe"]
+flags_any = ["-v", "--volumes"]
+flags_all = ["down"]
+risk = "caution"
+warning = "With -v, docker compose down also deletes the volumes of these containers. Saved data such as database contents is erased and cannot be restored."
+
+[[watch]]
+id = "raw.route-delete"
+title = "route delete"
+programs = ["route", "route.exe"]
+flags_any = ["delete", "-f", "/f"]
+risk = "caution"
+warning = "This deletes network routes, and with -f all of them. The PC can lose its network and internet connection until the routes return or it is restarted."
+
+[[watch]]
+id = "raw.certutil-delstore"
+title = "certutil -delstore"
+programs = ["certutil", "certutil.exe"]
+flags_any = ["-delstore", "/delstore"]
+risk = "caution"
+warning = "This deletes a certificate from a store. If it is the only copy with its private key, encrypted mail, files or sign-ins that depend on it can no longer be opened."
+
+[[watch]]
+id = "raw.certutil-addstore"
+title = "certutil -addstore"
+programs = ["certutil", "certutil.exe"]
+flags_any = ["-addstore", "/addstore"]
+risk = "caution"
+warning = "Adding a certificate to a trusted store makes this PC trust whoever holds it. A wrong root certificate lets them imitate any secure website or signed program without a warning."
+
+[[watch]]
+id = "raw.disable-netadapter"
+title = "Disable-NetAdapter (PowerShell)"
+programs = ["disable-netadapter"]
+risk = "caution"
+warning = "Disable-NetAdapter switches a network adapter off. Every connection through it drops at once, and it stays off after a restart until it is enabled again."
+
+[[watch]]
+id = "raw.set-dns"
+title = "Set-DnsClientServerAddress (PowerShell)"
+programs = ["set-dnsclientserveraddress"]
+risk = "caution"
+warning = "This replaces the DNS servers of an adapter. With a wrong or unreachable address, websites stop opening by name until DNS is set back to automatic."
+
+[[watch]]
+id = "raw.remove-appx"
+title = "Remove-AppxPackage (PowerShell)"
+programs = ["remove-appxpackage"]
+risk = "caution"
+warning = "Remove-AppxPackage uninstalls Store apps for your account. Fed by a wide name pattern it can remove built-in apps such as Store, Photos or Calculator in one step."
+
+[[watch]]
+id = "raw.disable-feature"
+title = "Disable-WindowsOptionalFeature (PowerShell)"
+programs = ["disable-windowsoptionalfeature"]
+risk = "caution"
+warning = "This switches a Windows feature off. Programs and virtual machines that depend on it stop working, and the change may complete only after a restart."
+
+[[watch]]
+id = "raw.remove-capability"
+title = "Remove-WindowsCapability (PowerShell)"
+programs = ["remove-windowscapability"]
+risk = "caution"
+warning = "Remove-WindowsCapability removes an optional part of Windows. Its tools disappear and must be downloaded again from Windows Update before they can be used."
+
+[[watch]]
+id = "raw.netsh-winhttp-set"
+title = "netsh winhttp set proxy"
+programs = ["netsh", "netsh.exe"]
+flags_any = ["set"]
+flags_all = ["winhttp"]
+risk = "caution"
+warning = "This changes the proxy that Windows services use for the internet. A wrong address stops Windows Update and sign-in services from connecting until it is corrected."

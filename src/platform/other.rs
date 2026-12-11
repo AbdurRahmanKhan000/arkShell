@@ -12,6 +12,14 @@ pub fn setup_console(_title: &str) -> bool {
     true
 }
 
+/// Without Windows there is no console to look after.
+pub use crate::console::NoConsole as SystemConsole;
+
+/// Turns the output of a tool into text.
+pub fn decode_tool_output(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
 pub fn clear_screen() -> &'static str {
     "\x1b[2J\x1b[3J\x1b[H"
 }

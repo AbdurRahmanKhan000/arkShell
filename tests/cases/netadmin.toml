@@ -1,0 +1,261 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "network profile"
+id = "connections.network-profile"
+line = "ps: Get-NetConnectionProfile | Select-Object Name, InterfaceAlias, NetworkCategory, IPv4Connectivity, IPv6Connectivity | Format-Table -AutoSize"
+
+[[case]]
+type = "is my network private"
+id = "connections.network-profile"
+line = "ps: Get-NetConnectionProfile | Select-Object Name, InterfaceAlias, NetworkCategory, IPv4Connectivity, IPv6Connectivity | Format-Table -AutoSize"
+
+[[case]]
+type = "mark connection Wi-Fi as private"
+id = "connections.make-private"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-NetConnectionProfile -InterfaceAlias 'Wi-Fi' -NetworkCategory Private; Get-NetConnectionProfile -InterfaceAlias 'Wi-Fi' | Select-Object Name, InterfaceAlias, NetworkCategory | Format-Table -AutoSize\""
+
+[[case]]
+type = "change network Ethernet 2 to private"
+id = "connections.make-private"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-NetConnectionProfile -InterfaceAlias 'Ethernet 2' -NetworkCategory Private; Get-NetConnectionProfile -InterfaceAlias 'Ethernet 2' | Select-Object Name, InterfaceAlias, NetworkCategory | Format-Table -AutoSize\""
+
+[[case]]
+type = "mark connection Wi-Fi as public"
+id = "connections.make-public"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-NetConnectionProfile -InterfaceAlias 'Wi-Fi' -NetworkCategory Public; Get-NetConnectionProfile -InterfaceAlias 'Wi-Fi' | Select-Object Name, InterfaceAlias, NetworkCategory | Format-Table -AutoSize\""
+
+[[case]]
+type = "change connection Local Area Connection to public"
+id = "connections.make-public"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-NetConnectionProfile -InterfaceAlias 'Local Area Connection' -NetworkCategory Public; Get-NetConnectionProfile -InterfaceAlias 'Local Area Connection' | Select-Object Name, InterfaceAlias, NetworkCategory | Format-Table -AutoSize\""
+
+[[case]]
+type = "proxy status"
+id = "connections.proxy-status"
+line = "ps: netsh winhttp show proxy; Write-Output 'Proxy of your account (ProxyEnable 1 = on, 0 = off):'; Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings' | Select-Object ProxyEnable, ProxyServer, ProxyOverride, AutoConfigURL | Format-List"
+
+[[case]]
+type = "show current proxy"
+id = "connections.proxy-status"
+line = "ps: netsh winhttp show proxy; Write-Output 'Proxy of your account (ProxyEnable 1 = on, 0 = off):'; Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings' | Select-Object ProxyEnable, ProxyServer, ProxyOverride, AutoConfigURL | Format-List"
+
+[[case]]
+type = "reset system proxy"
+id = "connections.reset-system-proxy"
+line = "admin: netsh winhttp reset proxy"
+
+[[case]]
+type = "dns servers"
+id = "connections.dns-servers"
+line = "ps: Get-DnsClientServerAddress | Where-Object { $_.ServerAddresses } | Select-Object InterfaceAlias, @{ n = 'Family'; e = { if ($_.AddressFamily -eq 2) { 'IPv4' } else { 'IPv6' } } }, @{ n = 'Servers'; e = { $_.ServerAddresses -join ', ' } } | Format-Table -AutoSize"
+
+[[case]]
+type = "which dns server is used"
+id = "connections.dns-servers"
+line = "ps: Get-DnsClientServerAddress | Where-Object { $_.ServerAddresses } | Select-Object InterfaceAlias, @{ n = 'Family'; e = { if ($_.AddressFamily -eq 2) { 'IPv4' } else { 'IPv6' } } }, @{ n = 'Servers'; e = { $_.ServerAddresses -join ', ' } } | Format-Table -AutoSize"
+
+[[case]]
+type = "change dns of Wi-Fi to 1.1.1.1 and 1.0.0.1"
+id = "connections.change-dns"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-DnsClientServerAddress -InterfaceAlias 'Wi-Fi' -ServerAddresses 1.1.1.1,1.0.0.1; Get-DnsClientServerAddress -InterfaceAlias 'Wi-Fi' | Where-Object { $_.ServerAddresses } | ForEach-Object { $_.InterfaceAlias + ': ' + ($_.ServerAddresses -join ' and ') }\""
+
+[[case]]
+type = "use dns 8.8.8.8 and 8.8.4.4 on Ethernet 2"
+id = "connections.change-dns"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-DnsClientServerAddress -InterfaceAlias 'Ethernet 2' -ServerAddresses 8.8.8.8,8.8.4.4; Get-DnsClientServerAddress -InterfaceAlias 'Ethernet 2' | Where-Object { $_.ServerAddresses } | ForEach-Object { $_.InterfaceAlias + ': ' + ($_.ServerAddresses -join ' and ') }\""
+
+[[case]]
+type = "automatic dns on Wi-Fi"
+id = "connections.automatic-dns"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-DnsClientServerAddress -InterfaceAlias 'Wi-Fi' -ResetServerAddresses; Get-DnsClientServerAddress -InterfaceAlias 'Wi-Fi' | Select-Object InterfaceAlias, @{ n = 'Servers'; e = { $_.ServerAddresses -join ', ' } } | Format-Table -AutoSize\""
+
+[[case]]
+type = "reset dns servers of Ethernet 2"
+id = "connections.automatic-dns"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-DnsClientServerAddress -InterfaceAlias 'Ethernet 2' -ResetServerAddresses; Get-DnsClientServerAddress -InterfaceAlias 'Ethernet 2' | Select-Object InterfaceAlias, @{ n = 'Servers'; e = { $_.ServerAddresses -join ', ' } } | Format-Table -AutoSize\""
+
+[[case]]
+type = "routing table"
+id = "connections.routing-table"
+line = "cmd: route print"
+
+[[case]]
+type = "show routes"
+id = "connections.routing-table"
+line = "cmd: route print"
+
+[[case]]
+type = "enable adapter Ethernet"
+id = "connections.enable-adapter"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Ethernet'; $a = @(Get-NetAdapter | Where-Object { $_.Name -eq $n }); if ($a.Count -ne 1) { Write-Output 'No network adapter has exactly that name. Nothing was changed.' } else { $a | Enable-NetAdapter -Confirm:$false; Get-NetAdapter | Where-Object { $_.Name -eq $n } | Select-Object Name, Status, LinkSpeed | Format-Table -AutoSize }\""
+
+[[case]]
+type = "turn on adapter Ethernet 2"
+id = "connections.enable-adapter"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Ethernet 2'; $a = @(Get-NetAdapter | Where-Object { $_.Name -eq $n }); if ($a.Count -ne 1) { Write-Output 'No network adapter has exactly that name. Nothing was changed.' } else { $a | Enable-NetAdapter -Confirm:$false; Get-NetAdapter | Where-Object { $_.Name -eq $n } | Select-Object Name, Status, LinkSpeed | Format-Table -AutoSize }\""
+
+[[case]]
+type = "disable adapter Ethernet"
+id = "connections.disable-adapter"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Ethernet'; $a = @(Get-NetAdapter | Where-Object { $_.Name -eq $n }); if ($a.Count -ne 1) { Write-Output 'No network adapter has exactly that name. Nothing was changed.' } else { $a | Disable-NetAdapter -Confirm:$false; Get-NetAdapter | Where-Object { $_.Name -eq $n } | Select-Object Name, Status | Format-Table -AutoSize }\""
+
+[[case]]
+type = "disable network adapter Bluetooth Network Connection"
+id = "connections.disable-adapter"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Bluetooth Network Connection'; $a = @(Get-NetAdapter | Where-Object { $_.Name -eq $n }); if ($a.Count -ne 1) { Write-Output 'No network adapter has exactly that name. Nothing was changed.' } else { $a | Disable-NetAdapter -Confirm:$false; Get-NetAdapter | Where-Object { $_.Name -eq $n } | Select-Object Name, Status | Format-Table -AutoSize }\""
+
+[[case]]
+type = "personal certificates"
+id = "certificates.personal"
+line = "ps: $c = @(Get-ChildItem -Path Cert:\\CurrentUser\\My); if ($c.Count -eq 0) { Write-Output 'Your account has no personal certificates.' } else { $c | Sort-Object NotAfter | Select-Object Subject, NotAfter, HasPrivateKey, Thumbprint | Format-Table -AutoSize }"
+
+[[case]]
+type = "computer certificates"
+id = "certificates.computer"
+line = "ps: $c = @(Get-ChildItem -Path Cert:\\LocalMachine\\My); if ($c.Count -eq 0) { Write-Output 'This computer has no certificates in its personal store.' } else { $c | Sort-Object NotAfter | Select-Object Subject, NotAfter, HasPrivateKey, Thumbprint | Format-Table -AutoSize }"
+
+[[case]]
+type = "certificates expiring in 30 days"
+id = "certificates.expiring"
+line = "ps: $d = (Get-Date).AddDays(30); $c = @(Get-ChildItem -Path Cert:\\CurrentUser\\My, Cert:\\LocalMachine\\My | Where-Object { $_.NotAfter -le $d }); if ($c.Count -eq 0) { Write-Output 'No personal certificate expires in that period.' } else { $c | Sort-Object NotAfter | Select-Object @{ n = 'Store'; e = { $_.PSParentPath -replace '^.*::', '' } }, Subject, NotAfter, Thumbprint | Format-Table -AutoSize }"
+
+[[case]]
+type = "expiring certificates 90"
+id = "certificates.expiring"
+line = "ps: $d = (Get-Date).AddDays(90); $c = @(Get-ChildItem -Path Cert:\\CurrentUser\\My, Cert:\\LocalMachine\\My | Where-Object { $_.NotAfter -le $d }); if ($c.Count -eq 0) { Write-Output 'No personal certificate expires in that period.' } else { $c | Sort-Object NotAfter | Select-Object @{ n = 'Store'; e = { $_.PSParentPath -replace '^.*::', '' } }, Subject, NotAfter, Thumbprint | Format-Table -AutoSize }"
+
+[[case]]
+type = "certificate details 8F43288AD272F3103B6FB1428485EA3014C0BCFE"
+id = "certificates.details"
+line = "ps: $t = ('8F43288AD272F3103B6FB1428485EA3014C0BCFE' -replace '[^0-9A-Fa-f]', '').ToUpper(); $c = @(Get-ChildItem -Path Cert:\\ -Recurse | Where-Object { $_.Thumbprint -eq $t }); if ($c.Count -eq 0) { Write-Output 'No certificate with that thumbprint was found in the stores of your account or of this computer.' } else { $c | Select-Object -First 1 | Format-List Subject, Issuer, NotBefore, NotAfter, SerialNumber, Thumbprint, HasPrivateKey, @{ n = 'Purposes'; e = { $_.EnhancedKeyUsageList.FriendlyName -join ', ' } }; Write-Output ('Found in: ' + (($c | ForEach-Object { $_.PSParentPath -replace '^.*::', '' }) -join ', ')) }"
+
+[[case]]
+type = "certificate with thumbprint 8f 43 28 8a d2 72 f3 10 3b 6f"
+id = "certificates.details"
+line = "ps: $t = ('8f 43 28 8a d2 72 f3 10 3b 6f' -replace '[^0-9A-Fa-f]', '').ToUpper(); $c = @(Get-ChildItem -Path Cert:\\ -Recurse | Where-Object { $_.Thumbprint -eq $t }); if ($c.Count -eq 0) { Write-Output 'No certificate with that thumbprint was found in the stores of your account or of this computer.' } else { $c | Select-Object -First 1 | Format-List Subject, Issuer, NotBefore, NotAfter, SerialNumber, Thumbprint, HasPrivateKey, @{ n = 'Purposes'; e = { $_.EnhancedKeyUsageList.FriendlyName -join ', ' } }; Write-Output ('Found in: ' + (($c | ForEach-Object { $_.PSParentPath -replace '^.*::', '' }) -join ', ')) }"
+
+[[case]]
+type = "certificate manager"
+id = "certificates.manager"
+line = "cmd: start certmgr.msc"
+
+[[case]]
+type = "website certificate github.com"
+id = "certificates.website"
+line = "ps: $h = [string](Write-Output github.com); $t = New-Object System.Net.Sockets.TcpClient; try { $t.Connect($h, 443); $s = New-Object System.Net.Security.SslStream($t.GetStream(), $false, ({ $true } -as [System.Net.Security.RemoteCertificateValidationCallback])); $s.AuthenticateAsClient($h, $null, [System.Security.Authentication.SslProtocols]::Tls12, $false); $c = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($s.RemoteCertificate); $c | Format-List Subject, Issuer, NotBefore, NotAfter, Thumbprint, @{ n = 'Names'; e = { $_.DnsNameList -join ', ' } }; Write-Output ('Days until it expires: ' + [int]($c.NotAfter - (Get-Date)).TotalDays); $s.Dispose() } catch { Write-Output ('The certificate could not be read: ' + $_.Exception.Message) } finally { $t.Close() }"
+
+[[case]]
+type = "when does the certificate of microsoft.com expire"
+id = "certificates.website"
+line = "ps: $h = [string](Write-Output microsoft.com); $t = New-Object System.Net.Sockets.TcpClient; try { $t.Connect($h, 443); $s = New-Object System.Net.Security.SslStream($t.GetStream(), $false, ({ $true } -as [System.Net.Security.RemoteCertificateValidationCallback])); $s.AuthenticateAsClient($h, $null, [System.Security.Authentication.SslProtocols]::Tls12, $false); $c = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($s.RemoteCertificate); $c | Format-List Subject, Issuer, NotBefore, NotAfter, Thumbprint, @{ n = 'Names'; e = { $_.DnsNameList -join ', ' } }; Write-Output ('Days until it expires: ' + [int]($c.NotAfter - (Get-Date)).TotalDays); $s.Dispose() } catch { Write-Output ('The certificate could not be read: ' + $_.Exception.Message) } finally { $t.Close() }"
+
+[[case]]
+type = "enabled features"
+id = "features.enabled-features"
+line = "ps: Get-CimInstance -ClassName Win32_OptionalFeature | Where-Object { $_.InstallState -eq 1 } | Sort-Object Name | Select-Object Name, Caption | Format-Table -AutoSize"
+
+[[case]]
+type = "feature status hyper-v"
+id = "features.feature-status"
+line = "ps: $f = @(Get-CimInstance -ClassName Win32_OptionalFeature | Where-Object { $_.Name -like ('*' + 'hyper-v' + '*') -or $_.Caption -like ('*' + 'hyper-v' + '*') }); if ($f.Count -eq 0) { Write-Output 'No optional Windows feature has that word in its name.' } else { $f | Sort-Object Name | Select-Object Name, @{ n = 'State'; e = { switch ($_.InstallState) { 1 { 'Enabled' } 2 { 'Disabled' } 3 { 'Absent' } default { 'Unknown' } } } }, Caption | Format-Table -AutoSize }"
+
+[[case]]
+type = "is feature windows sandbox enabled"
+id = "features.feature-status"
+line = "ps: $f = @(Get-CimInstance -ClassName Win32_OptionalFeature | Where-Object { $_.Name -like ('*' + 'windows sandbox' + '*') -or $_.Caption -like ('*' + 'windows sandbox' + '*') }); if ($f.Count -eq 0) { Write-Output 'No optional Windows feature has that word in its name.' } else { $f | Sort-Object Name | Select-Object Name, @{ n = 'State'; e = { switch ($_.InstallState) { 1 { 'Enabled' } 2 { 'Disabled' } 3 { 'Absent' } default { 'Unknown' } } } }, Caption | Format-Table -AutoSize }"
+
+[[case]]
+type = "enable feature TelnetClient"
+id = "features.enable-feature"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Enable-WindowsOptionalFeature -Online -FeatureName TelnetClient -All -NoRestart | Format-List\""
+
+[[case]]
+type = "turn on windows feature Microsoft-Hyper-V-All"
+id = "features.enable-feature"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All -All -NoRestart | Format-List\""
+
+[[case]]
+type = "disable feature TelnetClient"
+id = "features.disable-feature"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Disable-WindowsOptionalFeature -Online -FeatureName TelnetClient -NoRestart | Format-List\""
+
+[[case]]
+type = "windows features"
+id = "features.features-window"
+line = "cmd: start optionalfeatures"
+
+[[case]]
+type = "turn windows features on or off"
+id = "features.features-window"
+line = "cmd: start optionalfeatures"
+
+[[case]]
+type = "store apps"
+id = "features.store-apps"
+line = "ps: Get-AppxPackage | Where-Object { -not $_.IsFramework } | Sort-Object Name | Select-Object Name, Version | Format-Table -AutoSize"
+
+[[case]]
+type = ".net versions"
+id = "features.dotnet-versions"
+line = "ps: Get-ChildItem -Path 'HKLM:\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP' -Recurse | Where-Object { $_.PSChildName -match '^(v|Full$|Client$)' } | Get-ItemProperty | Where-Object { $_.Version } | Select-Object @{ n = 'Framework'; e = { $_.PSPath -replace '^.*\\\\NDP\\\\', '' } }, Version, Release | Format-Table -AutoSize; if (Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue) { Write-Output 'Modern .NET runtimes:'; dotnet --list-runtimes } else { Write-Output 'No modern .NET runtime (the dotnet program) is installed.' }"
+
+[[case]]
+type = "which .net is installed"
+id = "features.dotnet-versions"
+line = "ps: Get-ChildItem -Path 'HKLM:\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP' -Recurse | Where-Object { $_.PSChildName -match '^(v|Full$|Client$)' } | Get-ItemProperty | Where-Object { $_.Version } | Select-Object @{ n = 'Framework'; e = { $_.PSPath -replace '^.*\\\\NDP\\\\', '' } }, Version, Release | Format-Table -AutoSize; if (Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue) { Write-Output 'Modern .NET runtimes:'; dotnet --list-runtimes } else { Write-Output 'No modern .NET runtime (the dotnet program) is installed.' }"
+
+[[case]]
+type = "service details Spooler"
+id = "services.details"
+line = "ps: $n = 'Spooler'; $s = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -eq 0) { Write-Output 'No service has exactly that name or display name.' } else { $s | Format-List Name, DisplayName, State, StartMode, DelayedAutoStart, StartName, PathName, ProcessId, Description }"
+
+[[case]]
+type = "details of service Print Spooler"
+id = "services.details"
+line = "ps: $n = 'Print Spooler'; $s = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -eq 0) { Write-Output 'No service has exactly that name or display name.' } else { $s | Format-List Name, DisplayName, State, StartMode, DelayedAutoStart, StartName, PathName, ProcessId, Description }"
+
+[[case]]
+type = "stopped automatic services"
+id = "services.not-started"
+line = "ps: $s = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.StartMode -eq 'Auto' -and $_.State -ne 'Running' }); if ($s.Count -eq 0) { Write-Output 'Every automatic service is running.' } else { $s | Sort-Object Name | Select-Object Name, DisplayName, State, ExitCode | Format-Table -AutoSize }"
+
+[[case]]
+type = "which services failed to start"
+id = "services.not-started"
+line = "ps: $s = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.StartMode -eq 'Auto' -and $_.State -ne 'Running' }); if ($s.Count -eq 0) { Write-Output 'Every automatic service is running.' } else { $s | Sort-Object Name | Select-Object Name, DisplayName, State, ExitCode | Format-Table -AutoSize }"
+
+[[case]]
+type = "change service Spooler to automatic"
+id = "services.start-automatic"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Spooler'; $s = @(Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -ne 1) { Write-Output 'No single service has exactly that name or display name. Nothing was changed.' } else { Set-Service -Name $s[0].Name -StartupType Automatic; Get-Service -Name $s[0].Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }\""
+
+[[case]]
+type = "change start type of service Windows Search to automatic"
+id = "services.start-automatic"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Windows Search'; $s = @(Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -ne 1) { Write-Output 'No single service has exactly that name or display name. Nothing was changed.' } else { Set-Service -Name $s[0].Name -StartupType Automatic; Get-Service -Name $s[0].Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }\""
+
+[[case]]
+type = "switch service Spooler to manual"
+id = "services.start-manual"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Spooler'; $s = @(Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -ne 1) { Write-Output 'No single service has exactly that name or display name. Nothing was changed.' } else { Set-Service -Name $s[0].Name -StartupType Manual; Get-Service -Name $s[0].Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }\""
+
+[[case]]
+type = "disable service Fax"
+id = "services.disable"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Fax'; $s = @(Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -ne 1) { Write-Output 'No single service has exactly that name or display name. Nothing was changed.' } else { Set-Service -Name $s[0].Name -StartupType Disabled; Get-Service -Name $s[0].Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }\""
+
+[[case]]
+type = "prevent service Xbox Live Auth Manager from starting"
+id = "services.disable"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Xbox Live Auth Manager'; $s = @(Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -ne 1) { Write-Output 'No single service has exactly that name or display name. Nothing was changed.' } else { Set-Service -Name $s[0].Name -StartupType Disabled; Get-Service -Name $s[0].Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }\""
+
+[[case]]
+type = "service dependencies Spooler"
+id = "services.dependencies"
+line = "ps: $n = 'Spooler'; $s = Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n } | Select-Object -First 1; if (-not $s) { Write-Output 'No service has exactly that name or display name.'; exit 1 }; Write-Output ('The ' + $s.Name + ' service needs these services:'); $s.ServicesDependedOn | Select-Object Name, DisplayName, Status | Format-Table -AutoSize; Write-Output ('These services need the ' + $s.Name + ' service:'); $s.DependentServices | Select-Object Name, DisplayName, Status | Format-Table -AutoSize"
+
+[[case]]
+type = "what depends on service Remote Procedure Call"
+id = "services.dependencies"
+line = "ps: $n = 'Remote Procedure Call'; $s = Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n } | Select-Object -First 1; if (-not $s) { Write-Output 'No service has exactly that name or display name.'; exit 1 }; Write-Output ('The ' + $s.Name + ' service needs these services:'); $s.ServicesDependedOn | Select-Object Name, DisplayName, Status | Format-Table -AutoSize; Write-Output ('These services need the ' + $s.Name + ' service:'); $s.DependentServices | Select-Object Name, DisplayName, Status | Format-Table -AutoSize"

@@ -10,6 +10,10 @@ use std::collections::{BTreeMap, BTreeSet};
 /// The command lists, built into the program at compile time.
 pub const SOURCES: &[(&str, &str)] = &[
     ("basics.toml", include_str!("../commands/basics.toml")),
+    (
+        "appearance.toml",
+        include_str!("../commands/appearance.toml"),
+    ),
     ("files.toml", include_str!("../commands/files.toml")),
     ("processes.toml", include_str!("../commands/processes.toml")),
     ("disk.toml", include_str!("../commands/disk.toml")),
@@ -47,6 +51,34 @@ pub const SOURCES: &[(&str, &str)] = &[
     ("backup.toml", include_str!("../commands/backup.toml")),
     ("remote.toml", include_str!("../commands/remote.toml")),
     ("shares.toml", include_str!("../commands/shares.toml")),
+    ("audio.toml", include_str!("../commands/audio.toml")),
+    ("display.toml", include_str!("../commands/display.toml")),
+    ("bluetooth.toml", include_str!("../commands/bluetooth.toml")),
+    ("energy.toml", include_str!("../commands/energy.toml")),
+    ("storage.toml", include_str!("../commands/storage.toml")),
+    (
+        "performance.toml",
+        include_str!("../commands/performance.toml"),
+    ),
+    ("boot.toml", include_str!("../commands/boot.toml")),
+    (
+        "connections.toml",
+        include_str!("../commands/connections.toml"),
+    ),
+    (
+        "certificates.toml",
+        include_str!("../commands/certificates.toml"),
+    ),
+    ("features.toml", include_str!("../commands/features.toml")),
+    ("services.toml", include_str!("../commands/services.toml")),
+    ("filetools.toml", include_str!("../commands/filetools.toml")),
+    ("data.toml", include_str!("../commands/data.toml")),
+    ("convert.toml", include_str!("../commands/convert.toml")),
+    ("reports.toml", include_str!("../commands/reports.toml")),
+    ("docker.toml", include_str!("../commands/docker.toml")),
+    ("wsl.toml", include_str!("../commands/wsl.toml")),
+    ("runtimes.toml", include_str!("../commands/runtimes.toml")),
+    ("gitflow.toml", include_str!("../commands/gitflow.toml")),
 ];
 
 /// The watch-list of dangerous raw Windows commands.

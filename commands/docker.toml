@@ -1,0 +1,134 @@
+# Docker containers. Every command here is written entirely in this list.
+
+[group]
+id = "docker"
+title = "Docker containers"
+summary = "See containers and images, read logs, start, stop and remove containers."
+
+[[command]]
+id = "docker.running"
+name = "running containers"
+summary = "Lists the Docker containers that are running now, with their image, uptime and published ports."
+usage = "running containers"
+patterns = ["running containers", "containers running", "active containers", "containers", "container list", "which containers are running"]
+examples = ["running containers"]
+behind = "Runs `docker ps`."
+run = "docker ps"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+fail = "Docker reported an error. Docker Desktop must be started and fully loaded before containers can be listed."
+
+[[command]]
+id = "docker.all-containers"
+name = "all containers"
+summary = "Lists every Docker container on this PC, including the stopped ones, with its state."
+usage = "all containers"
+patterns = ["all containers", "every container", "containers including stopped", "running and stopped containers", "stopped containers"]
+examples = ["all containers"]
+behind = "Runs `docker ps --all`. Stopped containers show the state Exited."
+run = "docker ps --all"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+fail = "Docker reported an error. Docker Desktop must be started and fully loaded before containers can be listed."
+
+[[command]]
+id = "docker.images"
+name = "container images"
+summary = "Lists the Docker images stored on this PC with their tag, age and size."
+usage = "container images"
+patterns = ["container images", "images of docker", "images in docker", "local container images", "downloaded container images", "image list"]
+examples = ["container images"]
+behind = "Runs `docker images`."
+run = "docker images"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+
+[[command]]
+id = "docker.logs"
+name = "container logs"
+summary = "Shows the last 50 lines that one container has written to its log."
+usage = "logs of container <container>"
+patterns = ["logs of container {container}", "container logs {container}", "log of container {container}", "output of container {container}", "recent logs of container {container}"]
+examples = ["logs of container web"]
+behind = "Runs `docker logs --tail 50` for the container. The name or the ID of the container can be given."
+run = "docker logs --tail 50 {container}"
+slots = { container = "word" }
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+
+[[command]]
+id = "docker.stats"
+name = "container resource use"
+summary = "Shows one snapshot of the processor, memory, network and disk use of every running container."
+usage = "container resource use"
+patterns = ["container resource use", "container resource usage", "container usage", "container stats", "container cpu and memory", "resource use of containers"]
+examples = ["container resource use"]
+behind = "Runs `docker stats --no-stream`, which prints the figures once and returns instead of refreshing forever."
+run = "docker stats --no-stream"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+
+[[command]]
+id = "docker.start"
+name = "container start"
+summary = "Starts a stopped container again with the settings it was created with."
+usage = "container start <container>"
+patterns = ["container start {container}", "launch container {container}", "bring up container {container}", "resume container {container}", "wake container {container}"]
+examples = ["container start web"]
+changes = true
+behind = "Runs `docker start` for the container. Its files, ports and settings are the ones it had when it stopped."
+run = "docker start {container}"
+slots = { container = "word" }
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+done = "The container {container} was started."
+
+[[command]]
+id = "docker.stop"
+name = "container stop"
+summary = "Stops one running container; the container and its files are kept."
+usage = "container stop <container>"
+patterns = ["container stop {container}", "halt container {container}", "shut down container {container}", "end container {container}", "turn off container {container}"]
+examples = ["container stop web"]
+risk = "caution"
+warning = "This stops the container {container}. Whatever it serves, such as a website or a database, goes offline at once, and work it holds only in memory is lost."
+changes = true
+behind = "Runs `docker stop`. Docker asks the program inside to finish and ends it after ten seconds if it has not."
+run = "docker stop {container}"
+slots = { container = "word" }
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+done = "The container {container} was stopped."
+
+[[command]]
+id = "docker.remove-container"
+name = "container remove"
+summary = "Deletes one stopped container."
+usage = "container remove <container>"
+patterns = ["container remove {container}", "container delete {container}", "drop container {container}", "get rid of container {container}", "discard container {container}"]
+examples = ["container remove old-web"]
+risk = "caution"
+warning = "This deletes the container {container} and every file written inside it that is not stored in a volume, and it cannot be undone. Docker refuses if the container is still running."
+changes = true
+behind = "Runs `docker rm` without force. The image and any named volumes stay; a new container can be created from the image."
+run = "docker rm {container}"
+slots = { container = "word" }
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+done = "The container {container} was deleted."
+
+[[command]]
+id = "docker.prune"
+name = "prune containers"
+summary = "Deletes all stopped containers, unused networks, untagged images and the build cache to free disk space."
+usage = "prune containers"
+patterns = ["prune containers", "prune docker", "prune unused docker data", "clean up docker", "clear unused docker data", "free docker disk space"]
+examples = ["prune containers"]
+risk = "critical"
+warning = "This deletes every stopped container with the files inside it, all unused networks, untagged images and the build cache, and nothing can be restored. Tagged images and volumes are kept."
+confirm_word = "PRUNE"
+changes = true
+behind = "Runs `docker system prune --force`. Force only skips Docker's own yes/no question, because you have already confirmed here. Running containers are not touched."
+run = "docker system prune --force"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."

@@ -1,0 +1,175 @@
+# Power plans and battery. Every command here is written entirely in this list.
+
+[group]
+id = "energy"
+title = "Power plans and battery"
+summary = "See and switch power plans, make battery reports, set screen and sleep timeouts."
+
+[[command]]
+id = "energy.power-plans"
+name = "power plans"
+summary = "Lists the power plans of this PC and marks the one in use."
+usage = "power plans"
+patterns = ["power plans", "power plan list", "power schemes", "available power plans", "all power plans"]
+examples = ["power plans"]
+behind = "Runs `powercfg /list`. The plan marked with a star is the active one."
+run = "powercfg /list"
+
+[[command]]
+id = "energy.active-plan"
+name = "active power plan"
+summary = "Shows the power plan that Windows is using now."
+usage = "active power plan"
+patterns = ["active power plan", "current power plan", "power plan", "which power plan is active", "power plan in use", "active power scheme"]
+examples = ["active power plan"]
+behind = "Runs `powercfg /getactivescheme`."
+run = "powercfg /getactivescheme"
+
+[[command]]
+id = "energy.switch-plan"
+name = "switch power plan"
+summary = "Makes another power plan the active one, chosen by its name."
+usage = "switch power plan to <plan>"
+patterns = ["switch power plan to {plan}", "change power plan to {plan}", "use power plan {plan}", "activate power plan {plan}", "power plan to {plan}"]
+examples = ["switch power plan to balanced"]
+risk = "caution"
+warning = "This makes the named power plan the active one. Processor speed, screen timeout and sleep behaviour follow that plan from now on, which can shorten battery life or slow the PC."
+changes = true
+behind = "Finds the plan with that exact name in the output of `powercfg /list` and activates it with `powercfg /setactive <GUID>`. Nothing changes when no plan, or more than one plan, has that name."
+run = "$n = {plan}; $l = @(powercfg /list | Where-Object { $_ -like ('*(' + $n + ')*') }); if ($l.Count -ne 1) { 'No single power plan has that name. Type power plans to see the names.' } else { $g = @($l[0] -split '\\s+' | Where-Object { $_.Length -eq 36 -and $_ -like '*-*-*-*-*' })[0]; powercfg /setactive $g; powercfg /getactivescheme }"
+via = "powershell"
+
+[[command]]
+id = "energy.battery-report"
+name = "battery report"
+summary = "Creates the Windows battery report, with design capacity, present capacity and recent use, and opens it."
+usage = "battery report"
+patterns = ["battery report", "battery health report", "battery health", "battery capacity report", "battery wear", "generate battery report", "create battery report"]
+examples = ["battery report"]
+changes = true
+behind = "Runs `powercfg /batteryreport` and saves the report as battery-report.html in your user folder, replacing an earlier report of that name, then opens it in the browser. A PC without a battery gives a report with no battery section."
+run = "powercfg /batteryreport /output \"%USERPROFILE%\\battery-report.html\" && start \"\" \"%USERPROFILE%\\battery-report.html\""
+
+[[command]]
+id = "energy.energy-report"
+name = "energy report"
+summary = "Watches the PC for 60 seconds and creates a report of settings and devices that waste power."
+usage = "energy report"
+patterns = ["energy report", "energy efficiency report", "power efficiency report", "generate energy report", "power diagnostics report"]
+examples = ["energy report"]
+risk = "caution"
+warning = "This observes the PC for 60 seconds in an administrator window and then writes energy-report.html to the user folder. Leave the PC idle meanwhile, or the report will blame your own activity."
+admin = true
+changes = true
+behind = "Runs `powercfg /energy` in an administrator window, saves the report as energy-report.html in the user folder of the account that approved the prompt, and opens it."
+run = "powercfg /energy /output \"%USERPROFILE%\\energy-report.html\" & start \"\" \"%USERPROFILE%\\energy-report.html\""
+
+[[command]]
+id = "energy.wake-devices"
+name = "wake devices"
+summary = "Lists the devices that are allowed to wake the PC from sleep, such as a keyboard, mouse or network adapter."
+usage = "wake devices"
+patterns = ["wake devices", "what can wake pc", "what can wake computer", "devices that can wake pc", "which devices can wake pc", "wake armed devices"]
+examples = ["wake devices"]
+behind = "Runs `powercfg /devicequery wake_armed`."
+run = "powercfg /devicequery wake_armed"
+
+[[command]]
+id = "energy.sleep-states"
+name = "supported sleep states"
+summary = "Shows which sleep states this PC supports (sleep, hibernate, Modern Standby, fast startup) and why the others are unavailable."
+usage = "supported sleep states"
+patterns = ["available sleep states", "standby states", "supported sleep states", "power states", "is hibernate available", "is modern standby supported"]
+examples = ["supported sleep states"]
+behind = "Runs `powercfg /a`."
+run = "powercfg /a"
+
+[[command]]
+id = "energy.hibernation-on"
+name = "enable hibernation"
+summary = "Switches the hibernate feature of Windows on."
+usage = "enable hibernation"
+patterns = ["enable hibernation", "turn on hibernation", "switch on hibernation", "hibernation on", "allow hibernation"]
+examples = ["enable hibernation"]
+risk = "caution"
+warning = "This switches hibernation on. Windows creates the hidden file hiberfil.sys on the system drive, which can take several gigabytes, often 40 percent of the installed memory or more."
+admin = true
+changes = true
+behind = "Runs `powercfg /hibernate on` in an administrator window."
+run = "powercfg /hibernate on"
+done = "Hibernation is switched on."
+
+[[command]]
+id = "energy.hibernation-off"
+name = "disable hibernation"
+summary = "Switches the hibernate feature of Windows off and frees the disk space it used."
+usage = "disable hibernation"
+patterns = ["disable hibernation", "turn off hibernation", "switch off hibernation", "hibernation off", "free hibernation file space"]
+examples = ["disable hibernation"]
+risk = "caution"
+warning = "This switches hibernation off and deletes hiberfil.sys. Hibernate disappears from the power menu and fast startup stops working until hibernation is switched on again."
+admin = true
+changes = true
+behind = "Runs `powercfg /hibernate off` in an administrator window."
+run = "powercfg /hibernate off"
+done = "Hibernation is switched off."
+
+[[command]]
+id = "energy.screen-timeout-plugged"
+name = "screen timeout when plugged in"
+summary = "Sets after how many idle minutes the screen switches off while the PC runs on mains power. 0 means never."
+usage = "screen timeout <minutes> when plugged in"
+patterns = ["screen timeout {minutes} when plugged in", "screen timeout {minutes} on mains", "screen timeout {minutes} minutes when plugged in", "screen timeout {minutes} minutes on mains", "turn off screen after {minutes} minutes when plugged in"]
+examples = ["screen timeout 15 when plugged in"]
+risk = "caution"
+warning = "This changes the active power plan: on mains power the screen switches off after {minutes} idle minutes. With 0 the screen never switches off, which uses more power and can wear the panel."
+changes = true
+behind = "Runs `powercfg /change monitor-timeout-ac` with the number of minutes."
+run = "powercfg /change monitor-timeout-ac {minutes}"
+slots = { minutes = "number" }
+done = "The screen timeout on mains power is now {minutes} minutes (0 means never)."
+
+[[command]]
+id = "energy.screen-timeout-battery"
+name = "screen timeout on battery"
+summary = "Sets after how many idle minutes the screen switches off while the PC runs on battery. 0 means never."
+usage = "screen timeout <minutes> on battery"
+patterns = ["screen timeout {minutes} on battery", "screen timeout {minutes} minutes on battery", "turn off screen after {minutes} minutes on battery", "battery screen timeout {minutes}"]
+examples = ["screen timeout 5 on battery"]
+risk = "caution"
+warning = "This changes the active power plan: on battery the screen switches off after {minutes} idle minutes. With 0 the screen stays lit until the battery is empty."
+changes = true
+behind = "Runs `powercfg /change monitor-timeout-dc` with the number of minutes."
+run = "powercfg /change monitor-timeout-dc {minutes}"
+slots = { minutes = "number" }
+done = "The screen timeout on battery is now {minutes} minutes (0 means never)."
+
+[[command]]
+id = "energy.sleep-timeout-plugged"
+name = "pc sleep timeout when plugged in"
+summary = "Sets after how many idle minutes the PC goes to sleep while it runs on mains power. 0 means never."
+usage = "pc sleep timeout <minutes> when plugged in"
+patterns = ["pc sleep timeout {minutes} when plugged in", "pc sleep timeout {minutes} on mains", "pc sleep timeout {minutes} minutes when plugged in", "standby timeout {minutes} when plugged in", "standby timeout {minutes} on mains", "put pc to sleep after {minutes} minutes when plugged in"]
+examples = ["pc sleep timeout 30 when plugged in"]
+risk = "caution"
+warning = "This changes the active power plan: on mains power the PC goes to sleep after {minutes} idle minutes. Downloads and long tasks pause while it sleeps; 0 keeps the PC awake."
+changes = true
+behind = "Runs `powercfg /change standby-timeout-ac` with the number of minutes."
+run = "powercfg /change standby-timeout-ac {minutes}"
+slots = { minutes = "number" }
+done = "The sleep timeout on mains power is now {minutes} minutes (0 means never)."
+
+[[command]]
+id = "energy.sleep-timeout-battery"
+name = "pc sleep timeout on battery"
+summary = "Sets after how many idle minutes the PC goes to sleep while it runs on battery. 0 means never."
+usage = "pc sleep timeout <minutes> on battery"
+patterns = ["pc sleep timeout {minutes} on battery", "pc sleep timeout {minutes} minutes on battery", "standby timeout {minutes} on battery", "put pc to sleep after {minutes} minutes on battery", "battery sleep timeout {minutes}"]
+examples = ["pc sleep timeout 10 on battery"]
+risk = "caution"
+warning = "This changes the active power plan: on battery the PC goes to sleep after {minutes} idle minutes. With 0 it never sleeps by itself and an unattended PC can run the battery flat."
+changes = true
+behind = "Runs `powercfg /change standby-timeout-dc` with the number of minutes."
+run = "powercfg /change standby-timeout-dc {minutes}"
+slots = { minutes = "number" }
+done = "The sleep timeout on battery is now {minutes} minutes (0 means never)."

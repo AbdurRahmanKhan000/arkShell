@@ -1,0 +1,110 @@
+# Git in depth. Every command here is written entirely in this list.
+
+[group]
+id = "gitflow"
+title = "Git in depth"
+summary = "More Git: merged branches, last commit, authors, blame, message search and tags."
+
+[[command]]
+id = "gitflow.merged"
+name = "merged branches"
+summary = "Lists the local branches whose commits are all contained in the current branch."
+usage = "merged branches"
+patterns = ["merged branches", "branches merged", "branches already merged", "which branches are merged", "branches safe to delete"]
+examples = ["merged branches"]
+behind = "Runs `git branch --merged` without the pager. The current branch itself is in the list, marked with a star."
+run = "git --no-pager branch --merged"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git reported an error. These commands work only inside the folder of a Git repository."
+
+[[command]]
+id = "gitflow.last-commit"
+name = "last commit"
+summary = "Shows the last commit in full: author, committer, dates, message and the files it changed with line counts."
+usage = "last commit"
+patterns = ["last commit", "last commit details", "latest commit", "details of last commit", "files changed in last commit", "files in last commit"]
+examples = ["last commit", "files changed in last commit"]
+behind = "Runs `git show --stat --format=fuller HEAD` without the pager."
+run = "git --no-pager show --stat --format=fuller HEAD"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "gitflow.authors"
+name = "commits by author"
+summary = "Counts the commits of the current branch for each author, with the most active author first."
+usage = "commits by author"
+patterns = ["commits by author", "commit count by author", "commits per author", "repo authors", "repo contributors", "who committed how much"]
+examples = ["commits by author"]
+behind = "Runs `git shortlog --summary --numbered --email HEAD` without the pager."
+run = "git --no-pager shortlog --summary --numbered --email HEAD"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "gitflow.blame"
+name = "who changed"
+summary = "Shows, for every line of one file, the commit, author and date that last changed it."
+usage = "who changed <file>"
+patterns = ["who changed {file}", "who changed each line of {file}", "who wrote {file}", "blame {file}", "line authors of {file}", "annotate {file}"]
+examples = ["who changed index.html"]
+behind = "Runs `git blame --date=short` on the file without the pager. A long file prints many lines."
+run = "git --no-pager blame --date=short -- {file}"
+slots = { file = "existing" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git could not show the line history. The file must be inside a Git repository and must have been committed at least once."
+
+[[command]]
+id = "gitflow.search-messages"
+name = "search commit messages"
+summary = "Lists the commits of the current branch whose message contains your text, ignoring upper and lower case."
+usage = "search commit messages for <text>"
+patterns = ["search commit messages for {text}", "search commits for {text}", "commits mentioning {text}", "commit messages containing {text}", "commits with message {text}"]
+examples = ["search commit messages for login"]
+behind = "Runs `git log --oneline --regexp-ignore-case --grep` with your text, without the pager. The text is read as a simple pattern."
+run = "git --no-pager log --oneline --regexp-ignore-case --grep={text}"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "gitflow.tags"
+name = "tags"
+summary = "Lists the tags of the repository, newest first, each with the first line of its message."
+usage = "tags"
+patterns = ["tags", "repo tags", "all tags", "version tags", "release tags", "tag list"]
+examples = ["tags"]
+behind = "Runs `git tag --list -n1 --sort=-creatordate` without the pager."
+run = "git --no-pager tag --list -n1 --sort=-creatordate"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "gitflow.create-tag"
+name = "create tag"
+summary = "Puts a tag with your name on the current commit, for example to mark a release."
+usage = "create tag <name>"
+patterns = ["create tag {name}", "new tag {name}", "add tag {name}", "tag this commit as {name}", "tag current commit as {name}", "mark release {name}"]
+examples = ["create tag v1.2.0"]
+risk = "caution"
+warning = "This puts the tag {name} on the current commit, on this PC only; it reaches the remote when you run git push origin {name}. A tag that others have fetched should not be moved or renamed."
+changes = true
+behind = "Runs `git tag` with the name, which creates a lightweight tag. Git refuses when a tag of that name already exists."
+run = "git tag {name}"
+slots = { name = "word" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+done = "The tag {name} was created on the current commit."
+
+[[command]]
+id = "gitflow.clean-preview"
+name = "untracked files preview"
+summary = "Lists the untracked files and folders that a Git clean would delete, without deleting anything."
+usage = "untracked files preview"
+patterns = ["untracked files preview", "untracked files", "preview clean", "preview repo clean", "what would clean delete", "files not tracked by repo"]
+examples = ["untracked files preview"]
+behind = "Runs `git clean --dry-run -d`. This is a dry run only: no file is removed. Files ignored by .gitignore are not listed."
+run = "git clean --dry-run -d"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."

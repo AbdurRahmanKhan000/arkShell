@@ -9,7 +9,7 @@ It is one program file. It needs no installation and no account, and it sends no
 ## What it looks like
 
 ```
-    ######    ########    ##      ##   arkShell 0.3.0
+    ######    ########    ##      ##   arkShell 0.4.0
   ##      ##  ##      ##  ##    ##     easy commands for Windows
   ##########  ########    ######
   ##      ##  ##    ##    ##    ##     C:\Users\Ali
@@ -42,11 +42,12 @@ To open it from any Command Prompt or PowerShell window, put the folder that hol
 
 ## Commands
 
-This version has 361 commands in 32 groups: 270 safe, 74 caution and 17 critical. The full reference, with every phrasing, every warning and the Windows line behind each command, is in [docs/COMMANDS.md](docs/COMMANDS.md).
+This version has 519 commands in 52 groups: 373 safe, 127 caution and 19 critical. The full reference, with every phrasing, every warning and the Windows line behind each command, is in [docs/COMMANDS.md](docs/COMMANDS.md).
 
 | Group | Count | Commands |
 | --- | --- | --- |
 | Shell basics | 8 | help, explain, clear, history, settings, theme, about, exit |
+| Appearance | 6 | font, font size, font name, bigger text, smaller text, reset font |
 | Files and folders | 18 | list, go to, where am i, open, make folder, make file, copy, move, rename, delete, delete forever, find file, find text, size of, read file, zip, unzip, empty recycle bin |
 | Processes | 10 | running apps, top memory, top cpu, find process, not responding, kill app, kill all, kill port, run, run as admin |
 | Disk | 8 | drives, disk space, folder sizes, big files, eject usb, clean temp, check disk, format drive |
@@ -78,6 +79,25 @@ This version has 361 commands in 32 groups: 270 safe, 74 caution and 17 critical
 | Backup and restore | 6 | restore points, create restore point, system restore, system protection, file history, backup folder |
 | Remote access | 13 | remote shell, remote shell as user, remote desktop, my ssh keys, my public key, new ssh key, known hosts, forget host, test port, remote desktop status, enable remote desktop, disable remote desktop, send file |
 | Network shares | 7 | mapped drives, shared folders, shares on, map drive, disconnect drive, browse network path, share sessions |
+| Sound | 8 | volume mixer, sound control panel, recording panel, sound card, restart audio, mute, volume up, volume down |
+| Display | 7 | projection menu, duplicate screen, extend screen, pc screen only, second screen only, monitor details, colour calibration |
+| Bluetooth and wireless devices | 5 | bluetooth services, restart bluetooth, bluetooth driver, bluetooth file transfer, input devices |
+| Power plans and battery | 13 | power plans, active power plan, switch power plan, battery report, energy report, wake devices, supported sleep states, enable hibernation, disable hibernation, screen timeout when plugged in, screen timeout on battery, pc sleep timeout when plugged in, pc sleep timeout on battery |
+| Storage and volumes | 9 | partitions, volume details, disk layout, trim status, optimise drive, disk cleanup, change drive label, mount image, dismount image |
+| Performance and diagnostics | 8 | performance monitor, reliability monitor, system file check, image health check, repair windows image, memory diagnostic, top disk, page file |
+| Startup and boot | 6 | boot mode, bios version, boot configuration, restart to advanced startup, restart to bios, startup folder |
+| Connections | 11 | network profile, mark connection private, mark connection public, proxy status, reset system proxy, dns servers, change dns, automatic dns, routing table, enable adapter, disable adapter |
+| Certificates | 6 | personal certificates, computer certificates, expiring certificates, certificate details, certificate manager, website certificate |
+| Features | 7 | enabled features, feature status, enable feature, disable feature, windows features window, store apps, installed .net versions |
+| Services in depth | 6 | service details, stopped automatic services, service automatic start, service manual start, disable service, service dependencies |
+| File tools | 14 | compare folders, file details, mark read-only, clear read-only, hide file, unhide file, create link, link target, permissions of, newest files, duplicate files, preview rename, signature of, unblock file |
+| CSV, JSON and XML data | 8 | csv sorted by, csv rows where, csv total of, json to csv, json value, check xml, encoding of, lines matching |
+| Calculators and converters | 7 | percentage change, convert units, number bases, url encode, url decode, random password, unix time to date |
+| System reports | 6 | system report, installed programs report, network report, wifi report, activation status, windows install date |
+| Docker containers | 9 | running containers, all containers, container images, container logs, container resource use, container start, container stop, container remove, prune containers |
+| Linux on Windows | 7 | linux distributions, linux subsystem status, default linux distribution to, shut down linux, add linux distribution, export linux distribution, unregister linux distribution |
+| Node.js and Python | 7 | setup of node, project packages, outdated project packages, project scripts, restore project packages, create virtual environment, check python packages |
+| Git in depth | 8 | merged branches, last commit, commits by author, who changed, search commit messages, tags, create tag, untracked files preview |
 
 Inside arkShell:
 
@@ -126,12 +146,13 @@ cmd: help
 ps: Get-Help Get-Process
 ```
 
-Seventy-eight dangerous raw commands — among them `format`, `diskpart`, `del /s`, `rd /s`, `Remove-Item -Recurse`, `shutdown /s`, `sc delete`, `netsh advfirewall ... off`, `net user /delete`, `reg add`, `schtasks /delete`, `wevtutil cl`, `robocopy /MIR`, `git reset --hard` and `git clean -f` — are stopped first and explained with their own warning. This check reads the line you typed; it cannot look inside scripts or batch files.
+One hundred and ten dangerous raw commands — among them `format`, `diskpart`, `del /s`, `rd /s`, `Remove-Item -Recurse`, `shutdown /s`, `sc delete`, `netsh advfirewall ... off`, `net user /delete`, `reg add`, `schtasks /delete`, `wevtutil cl`, `robocopy /MIR`, `git reset --hard` and `git clean -f` — are stopped first and explained with their own warning. This check reads the line you typed; it cannot look inside scripts or batch files.
 
 ## Settings and privacy
 
 - `settings` shows the settings, `set <setting> to <value>` changes one, `theme` shows the colour themes.
 - Settings and history are plain text files in `%APPDATA%\arkShell`. To keep them somewhere else, set the environment variable `ARKSHELL_HOME` to a folder.
+- arkShell never changes the font, the text size or the code page of its window by itself, and it puts them back if a program changes them. To change them on purpose use `font`, `font size 20`, `font name Consolas`, `bigger text`, `smaller text` and `reset font` (classic console window; in Windows Terminal the font is chosen in Windows Terminal's own settings). `set keep_font to on` makes arkShell use your chosen font again at the next start; it is off by default.
 - arkShell has no telemetry and no updater.
 - `public ip` is the only command that asks an internet service for information by itself: it sends one request to api.ipify.org and shows the address that comes back. `internet check` sends two test messages (ping) and looks up one website name. `ping`, `trace route` and `dns lookup` contact only the address you type, and the app commands that search, install or update let the Windows package manager (winget) contact its catalogue. Nothing else uses the network.
 - Commands that reach other computers or services contact only what their job needs: Git its server, pip and npm their package indexes, winget its catalogue, SSH and Remote Desktop the computer you name. The list is at the end of [docs/COMMANDS.md](docs/COMMANDS.md).
@@ -149,12 +170,14 @@ arkShell.exe --help          Show this text.
 
 ## Known limits of this version
 
-- The 268 commands added in 0.3.0 are written as lists (`commands/*.toml`): each one sends one Windows or PowerShell line. Commands that go through PowerShell take a moment longer to start than the built-in ones.
+- The 420 commands added in 0.3.0 and 0.4.0 are written as lists (`commands/*.toml`): each one sends one Windows or PowerShell line. Commands that go through PowerShell take a moment longer to start than the built-in ones.
 - Some commands need a tool or a Windows edition that not every PC has (Git, Python, Node.js, OpenSSH, BitLocker, Group Policy Editor, a laptop screen for brightness). arkShell says so in plain words when the tool is missing.
 - The Wi-Fi, service and app commands read the English output of Windows' tools. On a Windows set to another language some details (Wi-Fi password, service state) may not be recognised; the raw Windows command still works.
 - `wifi connect` joins only networks this PC has already saved. `open ports` and `who uses port` list TCP ports. `installed apps` reads the classic list of installed programs, so apps from the Microsoft Store are not in it.
 - The app commands need the Windows package manager (winget). arkShell says so plainly when it is missing.
 - `network reset` hands over to `netcfg -d` in an administrator window; restart the PC afterwards yourself.
+- The commands added in 0.4.0 were checked for the exact Windows line they send, but most of those lines have not yet been run on a real Windows PC. `mute`, `volume up` and `volume down` press the media keys, so the shell cannot read the volume back; the four screen-switching commands use `DisplaySwitch.exe`, whose switches differ on some Windows 11 builds.
+- The font commands work in the classic console window. A window that uses a raster font must first be given a font with `font name Consolas`.
 - There is no Tab completion yet. The arrow keys recall earlier lines as in any console window.
 - `check disk` reports problems only; it does not repair them. `format drive` hands over to the Windows format tool in an administrator window, where Windows asks its own final question.
 - On a drive that has no Recycle Bin (some network and removable drives), Windows itself asks before `delete` removes an item permanently.

@@ -52,8 +52,8 @@ fn the_risky_commands_are_exactly_the_planned_ones() {
             .filter(|c| c.risk == risk && c.run.is_some())
             .count()
     };
-    assert_eq!(listed(Risk::Caution), 51);
-    assert_eq!(listed(Risk::Critical), 13);
+    assert_eq!(listed(Risk::Caution), 104);
+    assert_eq!(listed(Risk::Critical), 15);
     assert_eq!(
         ids(Risk::Caution),
         [
@@ -110,7 +110,7 @@ fn the_risky_commands_are_exactly_the_planned_ones() {
         ]
     );
     let listed_admin = reg.commands.iter().filter(|c| c.admin && c.run.is_some());
-    assert_eq!(listed_admin.count(), 36);
+    assert_eq!(listed_admin.count(), 62);
 }
 
 #[test]
@@ -145,9 +145,9 @@ fn every_risky_command_has_its_own_warning() {
         count += 1;
     }
     let risky = reg.commands.iter().filter(|c| c.risk != Risk::Safe).count();
-    assert_eq!(risky, 91);
+    assert_eq!(risky, 146);
     assert_eq!(count, risky + reg.watch.len());
-    assert_eq!(reg.watch.len(), 78);
+    assert_eq!(reg.watch.len(), 110);
     for command in reg.commands.iter().filter(|c| c.risk == Risk::Safe) {
         assert!(command.warning.is_none(), "{}", command.id);
         assert!(command.confirm_word.is_none(), "{}", command.id);

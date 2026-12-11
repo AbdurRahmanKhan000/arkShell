@@ -5,6 +5,7 @@ use super::{
     ConsoleFacts, DriveInfo, DriveKind, LocalTime, Memory, PlatformError, PlatformResult,
     ProcessInfo, RecycleInfo, TCP4_ROW, TCP6_ROW,
 };
+use crate::console::{ConsoleControl, ConsoleState, FontInfo, Host};
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
@@ -14,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use windows_sys::Win32::Foundation::{
     CloseHandle, GetLastError, FILETIME, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, SYSTEMTIME,
 };
+use windows_sys::Win32::Globalization::{GetOEMCP, MultiByteToWideChar};
 use windows_sys::Win32::NetworkManagement::IpHelper::GetExtendedTcpTable;
 use windows_sys::Win32::Security::{
     GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY,
@@ -22,9 +24,10 @@ use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
 };
 use windows_sys::Win32::System::Console::{
-    GetConsoleMode, GetConsoleOutputCP, GetConsoleScreenBufferInfo, GetCurrentConsoleFontEx,
-    GetStdHandle, SetConsoleCP, SetConsoleCtrlHandler, SetConsoleMode, SetConsoleOutputCP,
-    SetConsoleTitleW, CONSOLE_FONT_INFOEX, CONSOLE_SCREEN_BUFFER_INFO, STD_OUTPUT_HANDLE,
+    GetConsoleCP, GetConsoleMode, GetConsoleOutputCP, GetConsoleScreenBufferInfo, GetConsoleWindow,
+    GetCurrentConsoleFontEx, GetStdHandle, SetConsoleCP, SetConsoleCtrlHandler, SetConsoleMode,
+    SetConsoleOutputCP, SetConsoleTitleW, SetCurrentConsoleFontEx, CONSOLE_FONT_INFOEX,
+    CONSOLE_SCREEN_BUFFER_INFO, STD_OUTPUT_HANDLE,
 };
 use windows_sys::Win32::System::Diagnostics::Debug::SetErrorMode;
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
@@ -43,12 +46,13 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindow, GetWindowLongW, GetWindowTextLengthW, GetWindowTextW,
-    GetWindowThreadProcessId, IsHungAppWindow, IsWindowVisible,
+    GetWindowThreadProcessId, IsHungAppWindow, IsWindowVisible, IsZoomed, ShowWindow,
 };
 
 // Values from the Windows headers, named here so the code below reads clearly.
 const ENABLE_VIRTUAL_TERMINAL_PROCESSING: u32 = 0x0004;
-const CODE_PAGE_UTF8: u32 = 65001;
+const SW_MAXIMIZE: i32 = 3;
+const SW_RESTORE: i32 = 9;
 const CTRL_C_EVENT: u32 = 0;
 const CTRL_BREAK_EVENT: u32 = 1;
 const SEM_FAILCRITICALERRORS: u32 = 0x0001;
@@ -155,25 +159,161 @@ unsafe extern "system" fn on_console_event(event: u32) -> i32 {
     }
 }
 
-/// Prepares the console: title, UTF-8, colours and Ctrl+C handling.
+/// Prepares the console: title, colours and Ctrl+C handling.
 /// Returns true when colours can be used.
+///
+/// The code page, the font and the font size of the console are left
+/// exactly as the user has them. The shell writes its own text through
+/// the Unicode console calls of Windows (the standard library does this
+/// when the output is a console), so it needs no UTF-8 code page. Setting
+/// one here made Windows PowerShell switch a classic console to a raster
+/// font as soon as a command started it.
 pub fn setup_console(title: &str) -> bool {
     let title = wide(title);
     // SAFETY: plain console calls; `title` is zero-terminated and outlives
     // the call, and `mode` is a valid place for the result.
     unsafe {
         SetConsoleTitleW(title.as_ptr());
-        SetConsoleOutputCP(CODE_PAGE_UTF8);
-        SetConsoleCP(CODE_PAGE_UTF8);
         SetConsoleCtrlHandler(Some(on_console_event), 1);
         // A drive without a disk must give an error, not a pop-up window.
         SetErrorMode(SEM_FAILCRITICALERRORS);
+    }
+    enable_colour_codes()
+}
+
+/// Switches on colour codes for the output. False when the output is not
+/// a console or the console is too old for them.
+fn enable_colour_codes() -> bool {
+    // SAFETY: `mode` is a valid place for the result.
+    unsafe {
         let output = GetStdHandle(STD_OUTPUT_HANDLE);
         let mut mode = 0u32;
         if GetConsoleMode(output, &mut mode) == 0 {
             return false;
         }
-        SetConsoleMode(output, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0
+        mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING != 0
+            || SetConsoleMode(output, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0
+    }
+}
+
+/// The console window of this PC, for the code that keeps its look.
+#[derive(Default)]
+pub struct SystemConsole;
+
+impl ConsoleControl for SystemConsole {
+    fn host(&self) -> Host {
+        let mut mode = 0u32;
+        // SAFETY: `mode` is a valid place for the result.
+        let is_console = unsafe { GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), &mut mode) != 0 };
+        crate::console::host_from(is_console, std::env::var_os("WT_SESSION").is_some())
+    }
+
+    fn state(&mut self) -> Option<ConsoleState> {
+        // SAFETY: every structure is zeroed, has its size set where Windows
+        // wants one, and is only read after a successful call.
+        unsafe {
+            let output = GetStdHandle(STD_OUTPUT_HANDLE);
+            let mut mode = 0u32;
+            if GetConsoleMode(output, &mut mode) == 0 {
+                return None;
+            }
+            let mut info: CONSOLE_FONT_INFOEX = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<CONSOLE_FONT_INFOEX>() as u32;
+            let font = (GetCurrentConsoleFontEx(output, 0, &mut info) != 0
+                && info.FaceName[0] != 0
+                && info.dwFontSize.Y > 0)
+                .then(|| FontInfo {
+                    face: from_wide(&info.FaceName),
+                    width: info.dwFontSize.X,
+                    height: info.dwFontSize.Y,
+                    weight: info.FontWeight,
+                    family: info.FontFamily,
+                });
+            Some(ConsoleState {
+                font,
+                output_code_page: GetConsoleOutputCP(),
+                input_code_page: GetConsoleCP(),
+                colours: mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING != 0,
+            })
+        }
+    }
+
+    fn set_font(&mut self, font: &FontInfo) {
+        // SAFETY: the structure is zeroed, has its size set, and the name
+        // is copied with room left for the closing zero.
+        unsafe {
+            let mut info: CONSOLE_FONT_INFOEX = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<CONSOLE_FONT_INFOEX>() as u32;
+            info.dwFontSize.X = font.width;
+            info.dwFontSize.Y = font.height;
+            info.FontWeight = font.weight;
+            info.FontFamily = font.family;
+            for (place, unit) in info
+                .FaceName
+                .iter_mut()
+                .zip(font.face.encode_utf16().take(31))
+            {
+                *place = unit;
+            }
+            SetCurrentConsoleFontEx(GetStdHandle(STD_OUTPUT_HANDLE), 0, &info);
+        }
+    }
+
+    fn set_code_pages(&mut self, output: u32, input: u32) {
+        // SAFETY: plain console calls with numbers.
+        unsafe {
+            SetConsoleOutputCP(output);
+            SetConsoleCP(input);
+        }
+    }
+
+    fn enable_colours(&mut self) {
+        enable_colour_codes();
+    }
+
+    fn refit_window(&mut self) {
+        // A maximised classic console keeps its old number of rows when
+        // the characters change size. Restoring and maximising it again
+        // makes Windows lay the rows out for the whole window.
+        // SAFETY: the window handle comes from Windows and is checked.
+        unsafe {
+            let window = GetConsoleWindow();
+            if !window.is_null() && IsZoomed(window) != 0 {
+                ShowWindow(window, SW_RESTORE);
+                ShowWindow(window, SW_MAXIMIZE);
+            }
+        }
+    }
+}
+
+/// Turns the output of a Windows tool into text. Tools answer in UTF-8 or
+/// in the code page of the console; both are understood.
+pub fn decode_tool_output(bytes: &[u8]) -> String {
+    if let Ok(text) = std::str::from_utf8(bytes) {
+        return text.to_string();
+    }
+    // SAFETY: the lengths passed match the buffers, and the second call
+    // writes at most `needed` units into a buffer of that size.
+    unsafe {
+        let mut page = GetConsoleOutputCP();
+        if page == 0 {
+            page = GetOEMCP();
+        }
+        let length = bytes.len().min(i32::MAX as usize) as i32;
+        let needed = MultiByteToWideChar(page, 0, bytes.as_ptr(), length, null_mut(), 0);
+        if needed <= 0 {
+            return String::from_utf8_lossy(bytes).into_owned();
+        }
+        let mut wide_text = vec![0u16; needed as usize];
+        let written = MultiByteToWideChar(
+            page,
+            0,
+            bytes.as_ptr(),
+            length,
+            wide_text.as_mut_ptr(),
+            needed,
+        );
+        String::from_utf16_lossy(&wide_text[..written.max(0) as usize])
     }
 }
 
@@ -685,9 +825,9 @@ pub fn console_facts() -> ConsoleFacts {
         let raster_font = GetCurrentConsoleFontEx(output, 0, &mut font) != 0
             && font.FontFamily & TMPF_TRUETYPE == 0
             && font.FaceName[0] != 0;
-        let blocks = GetConsoleOutputCP() == CODE_PAGE_UTF8
-            && mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING != 0
-            && !raster_font;
+        // Text goes out through the Unicode console calls, so block
+        // characters need colour codes and an outline font, nothing more.
+        let blocks = mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING != 0 && !raster_font;
         ConsoleFacts { width, blocks }
     }
 }

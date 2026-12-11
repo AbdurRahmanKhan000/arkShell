@@ -1,0 +1,113 @@
+# Linux on Windows. Every command here is written entirely in this list.
+
+[group]
+id = "wsl"
+title = "Linux on Windows"
+summary = "Windows Subsystem for Linux: distributions, status, install, export and removal."
+
+[[command]]
+id = "wsl.distributions"
+name = "linux distributions"
+summary = "Lists the installed Linux distributions with their state and WSL version, and marks the default one."
+usage = "linux distributions"
+patterns = ["linux distributions", "installed linux distributions", "linux distros", "distributions of wsl", "distributions in wsl", "linux systems on this pc"]
+examples = ["linux distributions"]
+behind = "Runs `wsl --list --verbose`. The default distribution is marked with a star."
+run = "wsl --list --verbose"
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+
+[[command]]
+id = "wsl.status"
+name = "linux subsystem status"
+summary = "Shows the default Linux distribution and the default WSL version for new distributions."
+usage = "linux subsystem status"
+patterns = ["linux subsystem status", "status of wsl", "status of linux subsystem", "default linux distribution", "default linux distro", "which linux distribution is default"]
+examples = ["linux subsystem status", "default linux distribution"]
+behind = "Runs `wsl --status`."
+run = "wsl --status"
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+
+[[command]]
+id = "wsl.set-default"
+name = "default linux distribution to"
+summary = "Makes one installed distribution the default that opens when `wsl` is typed without a name."
+usage = "default linux distribution to <name>"
+patterns = ["default linux distribution to {name}", "change default linux distribution to {name}", "change default linux distro to {name}", "use {name} as default linux distribution", "default linux distro to {name}"]
+examples = ["default linux distribution to Ubuntu"]
+risk = "caution"
+warning = "This makes {name} the distribution that opens whenever wsl is run without a name. Scripts and tools that relied on the previous default will run in {name} from now on."
+changes = true
+behind = "Runs `wsl --set-default`. No files are changed; the previous default stays installed."
+run = "wsl --set-default {name}"
+slots = { name = "word" }
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+done = "{name} is now the default Linux distribution."
+
+[[command]]
+id = "wsl.shutdown"
+name = "shut down linux"
+summary = "Stops every running Linux distribution and the WSL virtual machine."
+usage = "shut down linux"
+patterns = ["shut down linux", "shut down wsl", "shut down linux subsystem", "turn off wsl", "linux shutdown", "halt wsl"]
+examples = ["shut down linux"]
+risk = "caution"
+warning = "This ends every Linux session at once, in all distributions. Programs running in Linux are closed without saving, and Docker Desktop loses its engine until WSL is started again."
+changes = true
+behind = "Runs `wsl --shutdown`. Files are kept; the distributions start again the next time they are opened."
+run = "wsl --shutdown"
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+done = "All Linux distributions were shut down."
+
+[[command]]
+id = "wsl.install"
+name = "add linux distribution"
+summary = "Downloads and installs one Linux distribution from Microsoft's list."
+usage = "add linux distribution <name>"
+patterns = ["add linux distribution {name}", "add linux distro {name}", "get linux distribution {name}", "download linux distribution {name}", "linux install {name}"]
+examples = ["add linux distribution Ubuntu"]
+risk = "caution"
+warning = "This downloads and installs the distribution {name}, often more than a gigabyte. If WSL itself is not yet switched on, Windows asks for administrator permission and needs a restart."
+changes = true
+behind = "Runs `wsl --install -d` with the name. When the download ends, the distribution opens and asks for a new Linux user name and password."
+run = "wsl --install -d {name}"
+slots = { name = "word" }
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+
+[[command]]
+id = "wsl.export"
+name = "export linux distribution"
+summary = "Saves one whole Linux distribution, with all of its files, into a single archive file."
+usage = "export linux distribution <name> to <file>"
+patterns = ["export linux distribution {name} to {file}", "export linux distro {name} to {file}", "back up linux distribution {name} to {file}", "save linux distribution {name} to {file}", "archive linux distribution {name} to {file}"]
+examples = ["export linux distribution Ubuntu to ubuntu-backup.tar"]
+risk = "caution"
+warning = "This writes the whole distribution {name} into one file that can be many gigabytes, and an existing file of that name is replaced. The distribution is stopped while it is exported."
+changes = true
+behind = "Runs `wsl --export`. The file is a tar archive that `wsl --import` can turn back into a distribution."
+run = "wsl --export {name} {file}"
+slots = { name = "word", file = "path" }
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+done = "The distribution {name} was exported."
+
+[[command]]
+id = "wsl.unregister"
+name = "unregister linux distribution"
+summary = "Removes one Linux distribution from this PC together with every file stored in it."
+usage = "unregister linux distribution <name>"
+patterns = ["unregister linux distribution {name}", "unregister linux distro {name}", "wipe linux distribution {name}", "uninstall linux distribution {name}", "linux remove {name}"]
+examples = ["unregister linux distribution Ubuntu"]
+risk = "critical"
+warning = "This erases the distribution {name} with everything in it: your Linux home folder, installed programs and settings. Nothing goes to the Recycle Bin and it cannot be undone, so export it first."
+confirm_word = "UNREGISTER"
+changes = true
+behind = "Runs `wsl --unregister`, which deletes the virtual disk of the distribution."
+run = "wsl --unregister {name}"
+slots = { name = "word" }
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."

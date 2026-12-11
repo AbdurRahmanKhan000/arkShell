@@ -1,0 +1,102 @@
+# Performance and diagnostics. Every command here is written entirely in this list.
+
+[group]
+id = "performance"
+title = "Performance and diagnostics"
+summary = "Open the performance tools, check and repair system files, test memory."
+
+[[command]]
+id = "performance.performance-monitor"
+name = "performance monitor"
+summary = "Opens Performance Monitor, where live counters for processor, memory, disk and network can be charted."
+usage = "performance monitor"
+patterns = ["performance monitor", "windows performance monitor", "launch performance monitor", "performance counters", "performance charts"]
+examples = ["performance monitor"]
+behind = "Starts `perfmon.exe`. It only shows information."
+run = "start perfmon"
+
+[[command]]
+id = "performance.reliability-monitor"
+name = "reliability monitor"
+summary = "Opens Reliability Monitor, the day-by-day history of crashes, failed updates and installations with a stability score."
+usage = "reliability monitor"
+patterns = ["reliability monitor", "windows reliability monitor", "launch reliability monitor", "reliability history", "stability history", "stability index"]
+examples = ["reliability monitor"]
+behind = "Starts `perfmon /rel`. It only shows information."
+run = "start perfmon /rel"
+
+[[command]]
+id = "performance.system-file-check"
+name = "system file check"
+summary = "Checks all protected Windows system files and replaces damaged ones with good copies."
+usage = "system file check"
+patterns = ["system file check", "system file checker", "check system files", "scan system files", "repair system files", "fix system files"]
+examples = ["system file check"]
+risk = "caution"
+warning = "This scans every protected Windows file in an administrator window and replaces damaged ones. It often takes 10 to 30 minutes; do not close the window or switch off the PC before it finishes."
+admin = true
+changes = true
+behind = "Runs `sfc /scannow` in an administrator window. The details are written to the file CBS.log in the Windows folder."
+run = "sfc /scannow"
+
+[[command]]
+id = "performance.image-health-check"
+name = "image health check"
+summary = "Reports in a few seconds whether Windows has already marked its own component store as damaged."
+usage = "image health check"
+patterns = ["image health check", "quick image health check", "check windows image", "is windows image healthy", "component store status"]
+examples = ["image health check"]
+risk = "caution"
+warning = "This only reads the damage flag of the Windows component store and repairs nothing, but DISM works for administrators alone, so a permission prompt appears first."
+admin = true
+behind = "Runs `DISM /Online /Cleanup-Image /CheckHealth` in an administrator window."
+run = "DISM /Online /Cleanup-Image /CheckHealth"
+
+[[command]]
+id = "performance.image-repair"
+name = "repair windows image"
+summary = "Repairs a damaged Windows component store with good files from Windows Update."
+usage = "repair windows image"
+patterns = ["repair windows image", "restore windows image", "fix windows image", "image health restore", "repair component store"]
+examples = ["repair windows image"]
+risk = "caution"
+warning = "This replaces damaged Windows component files with copies downloaded from Windows Update. It needs an internet connection, can take over half an hour, and must not be interrupted."
+admin = true
+changes = true
+behind = "Runs `DISM /Online /Cleanup-Image /RestoreHealth` in an administrator window. Run the system file check afterwards so that it can use the repaired store."
+run = "DISM /Online /Cleanup-Image /RestoreHealth"
+
+[[command]]
+id = "performance.memory-diagnostic"
+name = "memory diagnostic"
+summary = "Opens Windows Memory Diagnostic, which tests the installed memory for faults during a restart."
+usage = "memory diagnostic"
+patterns = ["memory diagnostic", "windows memory diagnostic", "memory test", "test memory", "test ram", "ram test", "check ram for errors"]
+examples = ["memory diagnostic"]
+risk = "caution"
+warning = "This opens Windows Memory Diagnostic. If you choose Restart now there, every app closes at once and the test runs for many minutes before Windows returns, so save your work first."
+changes = true
+behind = "Starts `mdsched.exe`. Windows asks for administrator permission, then offers to restart now or to run the test at the next start; nothing happens if you cancel."
+run = "start mdsched"
+
+[[command]]
+id = "performance.top-disk"
+name = "top disk"
+summary = "Lists the 15 running processes that have read and written the most data since they started."
+usage = "top disk"
+patterns = ["top disk", "top disk activity", "top io", "busiest disk processes", "processes by disk activity", "which process uses disk"]
+examples = ["top disk"]
+behind = "Reads `Win32_Process` and sorts by the bytes read plus written. The figures are totals since each process started and include network and device transfers, not only files; processes of other accounts may show nothing."
+run = "Get-CimInstance Win32_Process | Sort-Object { $_.ReadTransferCount + $_.WriteTransferCount } -Descending | Select-Object -First 15 ProcessId, Name, @{ Name = 'ReadMB'; Expression = { [math]::Round($_.ReadTransferCount / 1MB) } }, @{ Name = 'WrittenMB'; Expression = { [math]::Round($_.WriteTransferCount / 1MB) } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "performance.page-file"
+name = "page file"
+summary = "Shows where the page file is, its size, how much is in use, the peak use, and whether Windows manages the size."
+usage = "page file"
+patterns = ["page file", "pagefile", "paging file", "page file size", "page file usage", "swap file", "virtual memory"]
+examples = ["page file"]
+behind = "Reads `Win32_PageFileUsage` (sizes in megabytes) and the AutomaticManagedPagefile value of `Win32_ComputerSystem`."
+run = "$p = @(Get-CimInstance Win32_PageFileUsage); if ($p.Count -eq 0) { 'This PC has no page file.' } else { $p | Format-Table Name, @{ Name = 'SizeMB'; Expression = { $_.AllocatedBaseSize } }, @{ Name = 'InUseMB'; Expression = { $_.CurrentUsage } }, @{ Name = 'PeakMB'; Expression = { $_.PeakUsage } } -AutoSize }; if ((Get-CimInstance Win32_ComputerSystem).AutomaticManagedPagefile) { 'Windows manages the page file size automatically.' } else { 'The page file size is set by hand.' }"
+via = "powershell"

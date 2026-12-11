@@ -4,6 +4,7 @@
 use crate::shell::{CmdResult, Session};
 use crate::understand::Args;
 
+pub mod appearance;
 pub mod apps;
 pub mod basics;
 pub mod disk;
@@ -28,6 +29,7 @@ pub struct Handler {
 
 const GROUPS: &[&[Handler]] = &[
     basics::HANDLERS,
+    appearance::HANDLERS,
     files::HANDLERS,
     processes::HANDLERS,
     disk::HANDLERS,

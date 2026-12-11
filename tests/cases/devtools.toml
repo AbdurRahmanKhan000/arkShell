@@ -1,0 +1,271 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "running containers"
+id = "docker.running"
+line = "cmd: docker ps"
+
+[[case]]
+type = "show me the running containers"
+id = "docker.running"
+line = "cmd: docker ps"
+
+[[case]]
+type = "all containers"
+id = "docker.all-containers"
+line = "cmd: docker ps --all"
+
+[[case]]
+type = "stopped containers"
+id = "docker.all-containers"
+line = "cmd: docker ps --all"
+
+[[case]]
+type = "container images"
+id = "docker.images"
+line = "cmd: docker images"
+
+[[case]]
+type = "logs of container web"
+id = "docker.logs"
+line = "cmd: docker logs --tail 50 web"
+
+[[case]]
+type = "container logs my-api_1"
+id = "docker.logs"
+line = "cmd: docker logs --tail 50 my-api_1"
+
+[[case]]
+type = "container resource use"
+id = "docker.stats"
+line = "cmd: docker stats --no-stream"
+
+[[case]]
+type = "container start web"
+id = "docker.start"
+line = "cmd: docker start web"
+
+[[case]]
+type = "launch container web"
+id = "docker.start"
+line = "cmd: docker start web"
+
+[[case]]
+type = "container stop web"
+id = "docker.stop"
+line = "cmd: docker stop web"
+
+[[case]]
+type = "shut down container web"
+id = "docker.stop"
+line = "cmd: docker stop web"
+
+[[case]]
+type = "container remove old-web"
+id = "docker.remove-container"
+line = "cmd: docker rm old-web"
+
+[[case]]
+type = "prune containers"
+id = "docker.prune"
+line = "cmd: docker system prune --force"
+
+[[case]]
+type = "clean up docker"
+id = "docker.prune"
+line = "cmd: docker system prune --force"
+
+[[case]]
+type = "linux distributions"
+id = "wsl.distributions"
+line = "cmd: wsl --list --verbose"
+
+[[case]]
+type = "show installed linux distributions"
+id = "wsl.distributions"
+line = "cmd: wsl --list --verbose"
+
+[[case]]
+type = "linux subsystem status"
+id = "wsl.status"
+line = "cmd: wsl --status"
+
+[[case]]
+type = "what is the default linux distribution"
+id = "wsl.status"
+line = "cmd: wsl --status"
+
+[[case]]
+type = "default linux distribution to Ubuntu"
+id = "wsl.set-default"
+line = "cmd: wsl --set-default Ubuntu"
+
+[[case]]
+type = "use Ubuntu-22.04 as default linux distribution"
+id = "wsl.set-default"
+line = "cmd: wsl --set-default Ubuntu-22.04"
+
+[[case]]
+type = "shut down linux"
+id = "wsl.shutdown"
+line = "cmd: wsl --shutdown"
+
+[[case]]
+type = "shut down wsl"
+id = "wsl.shutdown"
+line = "cmd: wsl --shutdown"
+
+[[case]]
+type = "add linux distribution Ubuntu"
+id = "wsl.install"
+line = "cmd: wsl --install -d Ubuntu"
+
+[[case]]
+type = "linux install Ubuntu-24.04"
+id = "wsl.install"
+line = "cmd: wsl --install -d Ubuntu-24.04"
+
+[[case]]
+type = "export linux distribution Ubuntu to ubuntu-backup.tar"
+id = "wsl.export"
+line = "cmd: wsl --export Ubuntu \"C:\\Work\\ubuntu-backup.tar\""
+
+[[case]]
+type = "back up linux distribution Ubuntu to my linux backup.tar"
+id = "wsl.export"
+line = "cmd: wsl --export Ubuntu \"C:\\Work\\my linux backup.tar\""
+
+[[case]]
+type = "unregister linux distribution Ubuntu"
+id = "wsl.unregister"
+line = "cmd: wsl --unregister Ubuntu"
+
+[[case]]
+type = "uninstall linux distribution kali-linux"
+id = "wsl.unregister"
+line = "cmd: wsl --unregister kali-linux"
+
+[[case]]
+type = "setup of node"
+id = "runtimes.node-setup"
+line = "cmd: echo Node.js version: & node --version & echo npm version: & npm --version & echo Folder for global packages: & npm config get prefix & echo Package registry: & npm config get registry"
+
+[[case]]
+type = "project packages"
+id = "runtimes.project-packages"
+line = "cmd: npm list --depth=0"
+
+[[case]]
+type = "outdated project packages"
+id = "runtimes.project-outdated"
+line = "cmd: npm outdated"
+
+[[case]]
+type = "outdated dependencies"
+id = "runtimes.project-outdated"
+line = "cmd: npm outdated"
+
+[[case]]
+type = "project scripts"
+id = "runtimes.project-scripts"
+line = "cmd: npm run"
+
+[[case]]
+type = "scripts in package.json"
+id = "runtimes.project-scripts"
+line = "cmd: npm run"
+
+[[case]]
+type = "restore project packages"
+id = "runtimes.install-dependencies"
+line = "cmd: npm install"
+
+[[case]]
+type = "project install"
+id = "runtimes.install-dependencies"
+line = "cmd: npm install"
+
+[[case]]
+type = "create virtual environment"
+id = "runtimes.venv"
+line = "cmd: python -m venv .venv"
+
+[[case]]
+type = "new venv"
+id = "runtimes.venv"
+line = "cmd: python -m venv .venv"
+
+[[case]]
+type = "check python packages"
+id = "runtimes.pip-check"
+line = "cmd: pip check"
+
+[[case]]
+type = "merged branches"
+id = "gitflow.merged"
+line = "cmd: git --no-pager branch --merged"
+
+[[case]]
+type = "last commit"
+id = "gitflow.last-commit"
+line = "cmd: git --no-pager show --stat --format=fuller HEAD"
+
+[[case]]
+type = "files changed in last commit"
+id = "gitflow.last-commit"
+line = "cmd: git --no-pager show --stat --format=fuller HEAD"
+
+[[case]]
+type = "commits by author"
+id = "gitflow.authors"
+line = "cmd: git --no-pager shortlog --summary --numbered --email HEAD"
+
+[[case]]
+type = "who changed index.html"
+id = "gitflow.blame"
+line = "cmd: git --no-pager blame --date=short -- \"C:\\Work\\index.html\""
+
+[[case]]
+type = "who changed each line of release notes.txt"
+id = "gitflow.blame"
+line = "cmd: git --no-pager blame --date=short -- \"C:\\Work\\release notes.txt\""
+
+[[case]]
+type = "blame main.rs"
+id = "gitflow.blame"
+line = "cmd: git --no-pager blame --date=short -- \"C:\\Work\\main.rs\""
+
+[[case]]
+type = "search commit messages for login"
+id = "gitflow.search-messages"
+line = "cmd: git --no-pager log --oneline --regexp-ignore-case --grep=\"login\""
+
+[[case]]
+type = "search commits for fix the login redirect"
+id = "gitflow.search-messages"
+line = "cmd: git --no-pager log --oneline --regexp-ignore-case --grep=\"fix the login redirect\""
+
+[[case]]
+type = "tags"
+id = "gitflow.tags"
+line = "cmd: git --no-pager tag --list -n1 --sort=-creatordate"
+
+[[case]]
+type = "create tag v1.2.0"
+id = "gitflow.create-tag"
+line = "cmd: git tag v1.2.0"
+
+[[case]]
+type = "tag this commit as release-2"
+id = "gitflow.create-tag"
+line = "cmd: git tag release-2"
+
+[[case]]
+type = "untracked files preview"
+id = "gitflow.clean-preview"
+line = "cmd: git clean --dry-run -d"
+
+[[case]]
+type = "what would clean delete"
+id = "gitflow.clean-preview"
+line = "cmd: git clean --dry-run -d"

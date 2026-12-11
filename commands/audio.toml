@@ -1,0 +1,98 @@
+# Sound. Every command here is written entirely in this list.
+
+[group]
+id = "audio"
+title = "Sound"
+summary = "Open the sound panels, see the sound card, restart audio, mute and change the volume."
+
+[[command]]
+id = "audio.volume-mixer"
+name = "volume mixer"
+summary = "Opens the Volume Mixer, where each running app has its own volume slider."
+usage = "volume mixer"
+patterns = ["volume mixer", "sound mixer", "audio mixer", "mixer", "launch volume mixer", "volume of each app"]
+examples = ["volume mixer"]
+behind = "Starts `sndvol`, the classic Volume Mixer window. Nothing is changed until you move a slider there."
+run = "start sndvol"
+
+[[command]]
+id = "audio.sound-control-panel"
+name = "sound control panel"
+summary = "Opens the classic Sound window on the Playback tab, where the default speaker or headset is chosen."
+usage = "sound control panel"
+patterns = ["sound control panel", "sound panel", "classic sound settings", "playback devices panel", "choose default speaker", "default playback device"]
+examples = ["sound control panel"]
+behind = "Runs `control mmsys.cpl`, the classic Sound window of Control Panel. Nothing is changed until you change it there."
+run = "control mmsys.cpl"
+
+[[command]]
+id = "audio.recording-panel"
+name = "recording panel"
+summary = "Opens the classic Sound window on the Recording tab, where microphones are chosen, tested and adjusted."
+usage = "recording panel"
+patterns = ["recording panel", "recording devices panel", "microphone panel", "choose default microphone", "default recording device", "microphone levels"]
+examples = ["recording panel"]
+behind = "Runs `control mmsys.cpl,,1`, which opens the classic Sound window on its second tab, Recording. The green bar beside a microphone moves when it hears sound."
+run = "control mmsys.cpl,,1"
+
+[[command]]
+id = "audio.sound-card"
+name = "sound card"
+summary = "Lists the sound hardware of this PC with the maker and the version and date of each driver."
+usage = "sound card"
+patterns = ["sound card", "sound cards", "audio driver", "audio drivers", "sound driver", "sound driver version", "audio hardware"]
+examples = ["sound card"]
+behind = "Reads the installed drivers of the device class MEDIA from `Win32_PnPSignedDriver`. Nothing is changed."
+run = "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -eq 'MEDIA' -and $_.DeviceName } | Sort-Object DeviceName | Format-Table DeviceName, Manufacturer, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } } -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "audio.restart-audio"
+name = "restart audio"
+summary = "Stops the Windows Audio service and starts it again, a common cure when sound has stopped working."
+usage = "restart audio"
+patterns = ["restart audio", "restart audio service", "restart sound", "restart sound service", "restart windows audio", "reset audio service", "fix no sound"]
+examples = ["restart audio"]
+risk = "caution"
+warning = "This restarts the Windows Audio service. All sound stops for a few seconds, and music, videos or calls that are playing may stay silent until the app is restarted."
+admin = true
+changes = true
+behind = "Runs `Restart-Service -Name Audiosrv -Force` in an administrator window and then shows the state of the two audio services. No setting is changed and the PC is not restarted."
+run = "Restart-Service -Name Audiosrv -Force; Get-Service -Name Audiosrv, AudioEndpointBuilder | Select-Object Name, DisplayName, Status | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "audio.mute"
+name = "mute"
+summary = "Switches the sound of the PC off, or on again if it was already muted."
+usage = "mute"
+patterns = ["mute", "unmute", "toggle mute", "mute sound", "unmute sound", "mute speakers", "mute volume"]
+examples = ["mute", "unmute"]
+changes = true
+behind = "Sends the Volume Mute key to Windows, exactly like the mute key on a keyboard. It is a switch: the same command mutes and unmutes, so look at the speaker icon to see the result."
+run = "(New-Object -ComObject WScript.Shell).SendKeys([char]173); 'The mute key was sent. The speaker icon on the taskbar shows whether sound is now off or on.'"
+via = "powershell"
+
+[[command]]
+id = "audio.volume-up"
+name = "volume up"
+summary = "Raises the main volume of the PC by about ten percent."
+usage = "volume up"
+patterns = ["volume up", "louder", "increase volume", "raise volume", "turn volume up", "turn up volume"]
+examples = ["volume up"]
+changes = true
+behind = "Sends the Volume Up key five times, exactly like pressing the volume key on a keyboard. Each press raises the volume by two."
+run = "$w = New-Object -ComObject WScript.Shell; 1..5 | ForEach-Object { $w.SendKeys([char]175) }; 'Volume raised by about 10 percent.'"
+via = "powershell"
+
+[[command]]
+id = "audio.volume-down"
+name = "volume down"
+summary = "Lowers the main volume of the PC by about ten percent."
+usage = "volume down"
+patterns = ["volume down", "quieter", "decrease volume", "lower volume", "reduce volume", "turn volume down", "turn down volume"]
+examples = ["volume down"]
+changes = true
+behind = "Sends the Volume Down key five times, exactly like pressing the volume key on a keyboard. Each press lowers the volume by two."
+run = "$w = New-Object -ComObject WScript.Shell; 1..5 | ForEach-Object { $w.SendKeys([char]174) }; 'Volume lowered by about 10 percent.'"
+via = "powershell"

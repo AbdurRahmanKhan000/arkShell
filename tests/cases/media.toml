@@ -1,0 +1,111 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "volume mixer"
+id = "audio.volume-mixer"
+line = "cmd: start sndvol"
+
+[[case]]
+type = "sound control panel"
+id = "audio.sound-control-panel"
+line = "cmd: control mmsys.cpl"
+
+[[case]]
+type = "choose default microphone"
+id = "audio.recording-panel"
+line = "cmd: control mmsys.cpl,,1"
+
+[[case]]
+type = "sound card"
+id = "audio.sound-card"
+line = "ps: Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -eq 'MEDIA' -and $_.DeviceName } | Sort-Object DeviceName | Format-Table DeviceName, Manufacturer, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } } -AutoSize"
+
+[[case]]
+type = "restart audio"
+id = "audio.restart-audio"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Restart-Service -Name Audiosrv -Force; Get-Service -Name Audiosrv, AudioEndpointBuilder | Select-Object Name, DisplayName, Status | Format-Table -AutoSize\""
+
+[[case]]
+type = "restart the audio service"
+id = "audio.restart-audio"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Restart-Service -Name Audiosrv -Force; Get-Service -Name Audiosrv, AudioEndpointBuilder | Select-Object Name, DisplayName, Status | Format-Table -AutoSize\""
+
+[[case]]
+type = "mute"
+id = "audio.mute"
+line = "ps: (New-Object -ComObject WScript.Shell).SendKeys([char]173); 'The mute key was sent. The speaker icon on the taskbar shows whether sound is now off or on.'"
+
+[[case]]
+type = "volume up"
+id = "audio.volume-up"
+line = "ps: $w = New-Object -ComObject WScript.Shell; 1..5 | ForEach-Object { $w.SendKeys([char]175) }; 'Volume raised by about 10 percent.'"
+
+[[case]]
+type = "turn the volume down"
+id = "audio.volume-down"
+line = "ps: $w = New-Object -ComObject WScript.Shell; 1..5 | ForEach-Object { $w.SendKeys([char]174) }; 'Volume lowered by about 10 percent.'"
+
+[[case]]
+type = "projection menu"
+id = "display.projection-menu"
+line = "cmd: DisplaySwitch.exe"
+
+[[case]]
+type = "duplicate screen"
+id = "display.duplicate-screen"
+line = "cmd: DisplaySwitch.exe /clone"
+
+[[case]]
+type = "extend the display"
+id = "display.extend-screen"
+line = "cmd: DisplaySwitch.exe /extend"
+
+[[case]]
+type = "pc screen only"
+id = "display.pc-screen-only"
+line = "cmd: DisplaySwitch.exe /internal"
+
+[[case]]
+type = "second screen only"
+id = "display.second-screen-only"
+line = "cmd: DisplaySwitch.exe /external"
+
+[[case]]
+type = "monitor size"
+id = "display.monitor-details"
+line = "ps: $c = @{ }; Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorConnectionParams -ErrorAction SilentlyContinue | ForEach-Object { $c[$_.InstanceName] = [string]$_.VideoOutputTechnology }; $t = @{ '0' = 'VGA'; '4' = 'DVI'; '5' = 'HDMI'; '10' = 'DisplayPort'; '11' = 'Built-in screen'; '2147483648' = 'Built-in screen' }; Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction SilentlyContinue | ForEach-Object { $w = $_.MaxHorizontalImageSize; $h = $_.MaxVerticalImageSize; $k = $c[$_.InstanceName]; [pscustomobject]@{ Monitor = ($_.InstanceName -split '\\\\')[1]; WidthCm = $w; HeightCm = $h; DiagonalInches = [Math]::Round([Math]::Sqrt($w * $w + $h * $h) / 2.54, 1); Connection = $(if ($k -and $t[$k]) { $t[$k] } elseif ($k) { 'Other (code ' + $k + ')' } else { 'Not reported' }) } } | Format-Table -AutoSize"
+
+[[case]]
+type = "calibrate the screen"
+id = "display.colour-calibration"
+line = "cmd: start dccw"
+
+[[case]]
+type = "bluetooth service status"
+id = "bluetooth.bluetooth-services"
+line = "ps: Get-Service -Name bthserv, BTAGService, BthAvctpSvc, BluetoothUserService* -ErrorAction SilentlyContinue | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize"
+
+[[case]]
+type = "restart bluetooth"
+id = "bluetooth.restart-bluetooth"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Restart-Service -Name bthserv -Force; Get-Service -Name bthserv | Select-Object Name, DisplayName, Status | Format-Table -AutoSize\""
+
+[[case]]
+type = "restart the bluetooth service"
+id = "bluetooth.restart-bluetooth"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Restart-Service -Name bthserv -Force; Get-Service -Name bthserv | Select-Object Name, DisplayName, Status | Format-Table -AutoSize\""
+
+[[case]]
+type = "bluetooth driver"
+id = "bluetooth.bluetooth-driver"
+line = "ps: $d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -eq 'BLUETOOTH' -and $_.DeviceName }); if ($d.Count -eq 0) { 'No Bluetooth driver is installed on this PC.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, Manufacturer, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } } -AutoSize }"
+
+[[case]]
+type = "send a file by bluetooth"
+id = "bluetooth.bluetooth-file-transfer"
+line = "cmd: start fsquirt"
+
+[[case]]
+type = "show keyboards and mice"
+id = "bluetooth.input-devices"
+line = "ps: Get-PnpDevice -Class Keyboard, Mouse -PresentOnly -ErrorAction SilentlyContinue | Sort-Object Class, FriendlyName | Select-Object Class, FriendlyName, Status | Format-Table -AutoSize"

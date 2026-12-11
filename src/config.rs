@@ -16,6 +16,13 @@ pub struct Config {
     pub banner: bool,
     /// How many typed commands are remembered.
     pub history_limit: usize,
+    /// Use the font chosen with the font commands again at the next start.
+    pub keep_font: bool,
+    /// The font chosen with the font commands. Empty leaves the console's
+    /// own font alone.
+    pub font: String,
+    /// The text size chosen with the font commands. Zero leaves it alone.
+    pub font_size: i16,
 }
 
 impl Default for Config {
@@ -24,9 +31,15 @@ impl Default for Config {
             theme: ui::DEFAULT_THEME.to_string(),
             banner: true,
             history_limit: 1000,
+            keep_font: false,
+            font: String::new(),
+            font_size: 0,
         }
     }
 }
+
+/// Shown for a font setting that leaves the console as it is.
+pub const UNCHANGED: &str = "unchanged";
 
 /// The settings a user can change, with a short explanation of each.
 pub const KEYS: &[(&str, &str)] = &[
@@ -35,6 +48,18 @@ pub const KEYS: &[(&str, &str)] = &[
     (
         "history_limit",
         "How many typed commands are remembered: 10 to 10000.",
+    ),
+    (
+        "keep_font",
+        "Use the font chosen with the font commands at the next start: on or off.",
+    ),
+    (
+        "font",
+        "Font kept for the next start. Change it with `font name <font>`.",
+    ),
+    (
+        "font_size",
+        "Text size kept for the next start. Change it with `font size <number>`.",
     ),
 ];
 
@@ -77,6 +102,33 @@ impl Config {
                     "The history limit must be a number from {MIN_HISTORY} to {MAX_HISTORY}."
                 )),
             },
+            "keep_font" => match parse_switch(value) {
+                Some(on) => {
+                    self.keep_font = on;
+                    if !on {
+                        self.font.clear();
+                        self.font_size = 0;
+                    }
+                    Ok(())
+                }
+                None => Err("The keep_font setting accepts on or off.".to_string()),
+            },
+            "font" => {
+                if value.is_empty() || value.eq_ignore_ascii_case(UNCHANGED) {
+                    self.font.clear();
+                } else {
+                    self.font = crate::console::parse_font_name(value)?;
+                }
+                Ok(())
+            }
+            "font_size" => {
+                if value.is_empty() || value == "0" || value.eq_ignore_ascii_case(UNCHANGED) {
+                    self.font_size = 0;
+                } else {
+                    self.font_size = crate::console::parse_font_size(value)?;
+                }
+                Ok(())
+            }
             _ => Err(format!(
                 "There is no setting named \"{key}\". Type `settings` to see them."
             )),
@@ -88,17 +140,31 @@ impl Config {
             "theme" => Some(self.theme.clone()),
             "banner" => Some(if self.banner { "on" } else { "off" }.to_string()),
             "history_limit" => Some(self.history_limit.to_string()),
+            "keep_font" => Some(if self.keep_font { "on" } else { "off" }.to_string()),
+            "font" => Some(if self.font.is_empty() {
+                UNCHANGED.to_string()
+            } else {
+                self.font.clone()
+            }),
+            "font_size" => Some(if self.font_size == 0 {
+                UNCHANGED.to_string()
+            } else {
+                self.font_size.to_string()
+            }),
             _ => None,
         }
     }
 
     pub fn to_text(&self) -> String {
         format!(
-            "# Settings of {}. Change them here or with the `settings` command.\ntheme = \"{}\"\nbanner = {}\nhistory_limit = {}\n",
+            "# Settings of {}. Change them here or with the `settings` command.\ntheme = \"{}\"\nbanner = {}\nhistory_limit = {}\nkeep_font = {}\nfont = \"{}\"\nfont_size = {}\n",
             brand::NAME,
             self.theme,
             self.banner,
-            self.history_limit
+            self.history_limit,
+            self.keep_font,
+            self.font,
+            self.font_size
         )
     }
 
@@ -109,7 +175,10 @@ impl Config {
         let Ok(table) = text.parse::<toml::Table>() else {
             return config;
         };
-        for (key, value) in table {
+        // `keep_font` first: switching it off also forgets the kept font.
+        let mut entries: Vec<(String, toml::Value)> = table.into_iter().collect();
+        entries.sort_by_key(|(key, _)| key != "keep_font");
+        for (key, value) in entries {
             let value = match value {
                 toml::Value::String(s) => s,
                 toml::Value::Boolean(b) => if b { "on" } else { "off" }.to_string(),
@@ -117,6 +186,10 @@ impl Config {
                 _ => continue,
             };
             let _ = config.set(&key, &value);
+        }
+        if !config.keep_font {
+            config.font.clear();
+            config.font_size = 0;
         }
         config
     }
@@ -169,6 +242,31 @@ mod tests {
         c.set("banner", "off").unwrap();
         c.set("history limit", "250").unwrap();
         assert_eq!(Config::from_text(&c.to_text()), c);
+        c.set("keep font", "on").unwrap();
+        c.set("font", "cascadia mono").unwrap();
+        c.set("font_size", "18").unwrap();
+        assert_eq!(c.font, "Cascadia Mono");
+        assert_eq!(Config::from_text(&c.to_text()), c);
+    }
+
+    #[test]
+    fn the_font_is_left_alone_unless_the_user_asks() {
+        let c = Config::default();
+        assert!(!c.keep_font);
+        assert_eq!(c.get("font").unwrap(), UNCHANGED);
+        assert_eq!(c.get("font_size").unwrap(), UNCHANGED);
+        let mut c = Config::default();
+        assert!(c.set("font_size", "99").is_err());
+        assert!(c.set("font", "a|b").is_err());
+        c.set("keep_font", "on").unwrap();
+        c.set("font", "Consolas").unwrap();
+        c.set("font_size", "22").unwrap();
+        // Switching the setting off forgets the kept font.
+        c.set("keep_font", "off").unwrap();
+        assert_eq!(c, Config::default());
+        // A kept font without the switch is not used.
+        let c = Config::from_text("font = \"Consolas\"\nfont_size = 22\nkeep_font = false\n");
+        assert_eq!(c, Config::default());
     }
 
     #[test]

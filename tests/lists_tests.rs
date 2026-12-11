@@ -473,7 +473,17 @@ fn value_is_inert(line: &str, run: &str, via_cmd: bool) -> Result<(), String> {
                 }
             }
         } else {
-            rest.rfind(next_fixed).ok_or("fixed text changed")?
+            // An unquoted value may hold spaces (a sum), so it normally ends
+            // at the last place the fixed text fits. When a quoted value
+            // follows directly, it ends where that quote opens.
+            let before_quote = rest.find(next_fixed).filter(|at| {
+                rest[at + next_fixed.len()..].starts_with(['"', '\''])
+                    && marks.get(index + 1).is_some()
+            });
+            match before_quote {
+                Some(at) => at,
+                None => rest.rfind(next_fixed).ok_or("fixed text changed")?,
+            }
         };
         values.push(&rest[..value_end]);
         rest = &rest[value_end..];

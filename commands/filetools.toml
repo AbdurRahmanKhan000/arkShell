@@ -1,0 +1,194 @@
+# File tools. Every command here is written entirely in this list.
+
+[group]
+id = "filetools"
+title = "File tools"
+summary = "Compare folders, inspect links, permissions and signatures, change file marks."
+
+[[command]]
+id = "filetools.compare-folders"
+name = "compare folders"
+summary = "Compares two folders, including their subfolders, by file name and size and lists the files that are missing or have a different size on one side."
+usage = "compare folders <first> and <second>"
+patterns = ["compare folders {first} and {second}", "compare folders {first} with {second}", "compare folder {first} with {second}", "compare folder {first} and {second}", "folder differences {first} and {second}", "differences between folders {first} and {second}"]
+examples = ["compare folders Reports and Backup"]
+behind = "Lists the files of both folders with `Get-ChildItem -Recurse` and compares relative names and sizes with `Compare-Object`. File content is not read, so two files of equal size count as the same here."
+run = "$p = (Resolve-Path -LiteralPath {first}).Path.TrimEnd('\\'); $q = (Resolve-Path -LiteralPath {second}).Path.TrimEnd('\\'); $a = @(Get-ChildItem -LiteralPath $p -File -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ File = $_.FullName.Substring($p.Length + 1); Size = $_.Length } }); $b = @(Get-ChildItem -LiteralPath $q -File -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ File = $_.FullName.Substring($q.Length + 1); Size = $_.Length } }); if ($a.Count -eq 0 -or $b.Count -eq 0) { 'Files in the first folder: ' + $a.Count; 'Files in the second folder: ' + $b.Count; 'At least one folder holds no files, so there is nothing to compare line by line.' } else { $d = @(Compare-Object -ReferenceObject $a -DifferenceObject $b -Property File, Size | Sort-Object File | Select-Object File, Size, @{ n = 'Found in'; e = { if ($_.SideIndicator -eq '<=') { 'first folder' } else { 'second folder' } } }); if ($d.Count -eq 0) { 'Both folders hold the same ' + $a.Count + ' files with the same sizes.' } else { $d | Format-Table -AutoSize } }"
+via = "powershell"
+slots = { first = "existing", second = "existing" }
+
+[[command]]
+id = "filetools.details"
+name = "file details"
+summary = "Shows the attributes, size and the created, modified and last-opened times of a file or folder."
+usage = "file details <file or folder>"
+patterns = ["file details {file}", "details of {file}", "attributes of {file}", "file attributes {file}", "properties of {file}", "file dates {file}", "dates of {file}"]
+examples = ["file details report.docx"]
+behind = "Reads the item with `Get-Item -Force`, so hidden and system items are shown as well. Attributes include ReadOnly, Hidden, System, Archive and ReparsePoint (a link)."
+run = "Get-Item -LiteralPath {file} -Force | Format-List FullName, Attributes, Length, CreationTime, LastWriteTime, LastAccessTime"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "filetools.make-read-only"
+name = "mark read-only"
+summary = "Marks a file as read-only so that programs do not overwrite it by accident."
+usage = "mark <file> as read-only"
+patterns = ["mark {file} as read-only", "mark {file} as read only", "mark file {file} as read-only", "mark file {file} as read only", "protect {file} from changes", "read-only on {file}", "turn on read-only for {file}"]
+examples = ["mark contract.docx as read-only"]
+risk = "caution"
+warning = "This marks {file} as read-only. Programs will refuse to save changes to it or will ask for another name until the mark is cleared again; the content itself is not changed."
+changes = true
+behind = "Runs `attrib +R` on the file. The mark is a convenience, not a security measure: anyone who may change the file may also clear the mark."
+run = "attrib +R {file}"
+slots = { file = "existing" }
+done = "{file} is now read-only."
+
+[[command]]
+id = "filetools.clear-read-only"
+name = "clear read-only"
+summary = "Clears the read-only mark of a file so that it can be changed and saved again."
+usage = "clear read-only on <file>"
+patterns = ["clear read-only on {file}", "clear read only on {file}", "mark {file} as writable", "unprotect {file}", "allow changes to {file}", "read-only off {file}", "turn off read-only for {file}"]
+examples = ["clear read-only on contract.docx"]
+risk = "caution"
+warning = "This clears the read-only mark of {file}, so any program can overwrite or change it from now on. Clear it only when the file was protected by mistake or must be edited."
+changes = true
+behind = "Runs `attrib -R` on the file."
+run = "attrib -R {file}"
+slots = { file = "existing" }
+done = "{file} can be changed again."
+
+[[command]]
+id = "filetools.hide"
+name = "hide file"
+summary = "Hides a file or folder from File Explorer and from ordinary listings."
+usage = "hide file <file or folder>"
+patterns = ["hide file {file}", "hide folder {file}", "hide {file}", "mark {file} as hidden"]
+examples = ["hide file notes.txt"]
+risk = "caution"
+warning = "This hides {file} from File Explorer and from ordinary listings. It is not deleted and not protected: anyone who turns on hidden items can still see and open it."
+changes = true
+behind = "Runs `attrib +H` on the item. It stays where it is and opens normally when its name is typed."
+run = "attrib +H {file}"
+slots = { file = "existing" }
+done = "{file} is now hidden."
+
+[[command]]
+id = "filetools.unhide"
+name = "unhide file"
+summary = "Makes a hidden file or folder visible again."
+usage = "unhide file <file or folder>"
+patterns = ["unhide file {file}", "unhide folder {file}", "unhide {file}", "mark {file} as visible", "reveal {file}"]
+examples = ["unhide file notes.txt"]
+risk = "caution"
+warning = "This makes {file} visible again in File Explorer and ordinary listings. Items that Windows itself keeps hidden are usually hidden for a reason and are best left alone."
+changes = true
+behind = "Runs `attrib -H` on the item. Windows refuses when the item also carries the System mark."
+run = "attrib -H {file}"
+slots = { file = "existing" }
+done = "{file} is visible again."
+
+[[command]]
+id = "filetools.create-link"
+name = "create link"
+summary = "Creates a symbolic link: a second name that leads to an existing file or folder without copying it. Windows asks for administrator permission."
+usage = "create link <new link> to <existing file or folder>"
+patterns = ["create link {link} to {target}", "create symbolic link {link} to {target}", "symbolic link {link} to {target}", "symlink {link} to {target}", "new link {link} pointing to {target}", "create link {link} pointing to {target}"]
+examples = ["create link current to release-2.4"]
+risk = "caution"
+warning = "This creates a symbolic link at {link} that points to {target}. Programs that follow the link change the real item, and the link breaks if {target} is moved or renamed."
+admin = true
+changes = true
+behind = "Runs `New-Item -ItemType SymbolicLink` in an administrator window; it is the same kind of link that `mklink` and `mklink /D` create. Windows allows symbolic links only to administrators, or to everyone when Developer Mode is switched on. An existing item is never replaced."
+run = "New-Item -ItemType SymbolicLink -Path {link} -Target {target} | Format-List FullName, LinkType, Target"
+via = "powershell"
+slots = { link = "path", target = "existing" }
+
+[[command]]
+id = "filetools.link-target"
+name = "link target"
+summary = "Shows whether a file or folder is a symbolic link or junction and where it points."
+usage = "link target of <file or folder>"
+patterns = ["link target of {file}", "link target {file}", "target of link {file}", "what does {file} point to", "what does link {file} point to", "is {file} a link"]
+examples = ["link target of current"]
+behind = "Reads the `LinkType` and `Target` of the item with `Get-Item -Force`. Shortcut files (.lnk) are ordinary files and are not followed."
+run = "$i = Get-Item -LiteralPath {file} -Force; if ($i.LinkType) { $i | Format-List FullName, LinkType, Target } else { $i.FullName + ' is an ordinary item, not a symbolic link or junction.' }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "filetools.permissions"
+name = "permissions of"
+summary = "Shows the owner of a file or folder and who is allowed or denied which kind of access to it."
+usage = "permissions of <file or folder>"
+patterns = ["permissions of {target}", "permissions on {target}", "permissions for {target}", "file permissions {target}", "access rights of {target}", "owner of {target}", "who owns {target}", "who can access {target}"]
+examples = ["permissions of payroll.xlsx"]
+behind = "Reads the access control list with `Get-Acl`, the same information that `icacls` prints. Nothing is changed."
+run = "$a = Get-Acl -LiteralPath {target}; 'Owner: ' + $a.Owner; $a.Access | Select-Object IdentityReference, AccessControlType, FileSystemRights, IsInherited | Format-Table -AutoSize"
+via = "powershell"
+slots = { target = "existing" }
+
+[[command]]
+id = "filetools.newest-files"
+name = "newest files"
+summary = "Lists the 20 most recently changed files in a folder and its subfolders. Type a dot for the current folder."
+usage = "newest files in <folder>"
+patterns = ["newest files in {folder}", "latest files in {folder}", "recent files in {folder}", "recently changed files in {folder}", "last modified files in {folder}", "newest files {folder}"]
+examples = ["newest files in Downloads"]
+behind = "Lists the files with `Get-ChildItem -Recurse` and sorts them by their last-modified time, newest first."
+run = "Get-ChildItem -LiteralPath {folder} -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 20 LastWriteTime, Length, FullName | Format-Table -AutoSize"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "filetools.duplicate-files"
+name = "duplicate files"
+summary = "Finds files with exactly the same content in a folder and its subfolders and lists them in sets. Nothing is deleted."
+usage = "duplicate files in <folder>"
+patterns = ["duplicate files in {folder}", "duplicates in {folder}", "identical files in {folder}", "repeated files in {folder}", "files with same content in {folder}", "duplicate files {folder}"]
+examples = ["duplicate files in Pictures"]
+behind = "Groups the files by size first, then compares the SHA-256 value from `Get-FileHash` of files that share a size. Empty files are left out. Large folders take time because the files must be read."
+run = "$g = @(Get-ChildItem -LiteralPath {folder} -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 } | Group-Object Length | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Group } | Get-FileHash -Algorithm SHA256 -ErrorAction SilentlyContinue | Group-Object Hash | Where-Object { $_.Count -gt 1 }); if ($g.Count -eq 0) { 'No files with the same content were found.' } else { $n = 0; $g | ForEach-Object { $n++; $s = $n; $_.Group | ForEach-Object { [pscustomobject]@{ Set = $s; File = $_.Path } } } | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "filetools.rename-preview"
+name = "preview rename"
+summary = "Shows what replacing a piece of text in the file names of a folder would do. It is a preview only: no file is renamed."
+usage = "preview rename <old text> to <new text> in <folder>"
+patterns = ["preview rename {old} to {new} in {folder}", "preview renaming {old} to {new} in {folder}", "test rename {old} to {new} in {folder}", "what would renaming {old} to {new} do in {folder}", "bulk rename preview {old} to {new} in {folder}"]
+examples = ["preview rename IMG to Holiday in Pictures"]
+behind = "Lists the files directly inside the folder whose names contain the old text, with the name each one would get. Upper and lower case must match. Subfolders are not included."
+run = "$o = {old}; $n = {new}; $m = @(Get-ChildItem -LiteralPath {folder} -File | Where-Object { $_.Name.Contains($o) }); if ($m.Count -eq 0) { 'No file name in this folder contains that text.' } else { $m | Select-Object @{ n = 'Current name'; e = { $_.Name } }, @{ n = 'Name after renaming'; e = { $_.Name.Replace($o, $n) } } | Format-Table -AutoSize; 'Preview only. Nothing was renamed.' }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "filetools.signature"
+name = "signature of"
+summary = "Shows whether a program or script file carries a valid digital signature and who signed it."
+usage = "signature of <file>"
+patterns = ["signature of {file}", "digital signature of {file}", "check signature of {file}", "is {file} signed", "who signed {file}", "publisher of {file}"]
+examples = ["signature of setup.exe"]
+behind = "Checks the Authenticode signature with `Get-AuthenticodeSignature`. Status Valid means the file is unchanged since the named publisher signed it; NotSigned means it carries no signature."
+run = "$s = Get-AuthenticodeSignature -LiteralPath {file}; [pscustomobject]@{ Status = $s.Status; Detail = $s.StatusMessage; 'Signed by' = $s.SignerCertificate.Subject; 'Certificate valid until' = $s.SignerCertificate.NotAfter } | Format-List"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "filetools.unblock"
+name = "unblock file"
+summary = "Removes the mark Windows puts on a file that was downloaded from the internet, so it opens without the security warning."
+usage = "unblock file <file>"
+patterns = ["unblock file {file}", "unblock download {file}", "unblock downloaded file {file}", "trust downloaded file {file}", "clear download mark of {file}"]
+examples = ["unblock file tool.zip"]
+risk = "caution"
+warning = "This removes the downloaded-from-the-internet mark from {file}, so Windows stops warning before it is opened or run. Do it only for a file whose source you trust."
+changes = true
+behind = "Runs `Unblock-File`, the same as ticking Unblock in the Properties window of the file. Unblock a .zip before unpacking it, otherwise every unpacked file carries the mark."
+run = "Unblock-File -LiteralPath {file}"
+via = "powershell"
+slots = { file = "existing" }
+done = "The download mark of {file} was removed."

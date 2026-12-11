@@ -1,0 +1,102 @@
+# CSV, JSON and XML data. Every command here is written entirely in this list.
+
+[group]
+id = "data"
+title = "CSV, JSON and XML data"
+summary = "Sort, filter and total CSV files, read JSON, check XML and find a file's encoding."
+
+[[command]]
+id = "data.csv-sort"
+name = "csv sorted by"
+summary = "Shows a CSV file as a table with its rows sorted by one column. The file itself is not changed."
+usage = "csv <file> sorted by <column>"
+patterns = ["csv {file} sorted by {column}", "csv {file} ordered by {column}", "csv table {file} sorted by {column}", "csv sort {file} by {column}", "order csv {file} by {column}"]
+examples = ["csv sales.csv sorted by Region"]
+behind = "Reads the file with `Import-Csv` and sorts with `Sort-Object`. Values are compared as text, so 10 comes before 9; for totals of a numeric column use `csv total of`."
+run = "Import-Csv -LiteralPath {file} | Sort-Object -Property {column} | Format-Table -AutoSize"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.csv-filter"
+name = "csv rows where"
+summary = "Shows only the rows of a CSV file in which one column has exactly the value you name. Upper and lower case are treated the same."
+usage = "csv rows of <file> where <column> is <value>"
+patterns = ["csv rows of {file} where {column} is {value}", "csv rows in {file} where {column} is {value}", "csv rows of {file} where {column} equals {value}", "csv {file} where {column} is {value}", "csv {file} where {column} equals {value}", "csv filter {file} where {column} is {value}"]
+examples = ["csv rows of sales.csv where Region is North"]
+behind = "Reads the file with `Import-Csv` and keeps the matching rows with `Where-Object`. The file itself is not changed."
+run = "$c = {column}; $v = {value}; $r = @(Import-Csv -LiteralPath {file} | Where-Object { $_.$c -eq $v }); if ($r.Count -eq 0) { 'No row has that value in that column.' } else { $r | Format-Table -AutoSize; 'Rows: ' + $r.Count }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.csv-total"
+name = "csv total of"
+summary = "Adds up one numeric column of a CSV file and also shows its average, smallest and largest value."
+usage = "csv total of <column> in <file>"
+patterns = ["csv total of {column} in {file}", "csv sum of {column} in {file}", "csv average of {column} in {file}", "csv statistics of {column} in {file}", "csv minimum and maximum of {column} in {file}"]
+examples = ["csv total of Amount in sales.csv"]
+behind = "Reads the file with `Import-Csv` and measures the column with `Measure-Object -Sum -Average -Minimum -Maximum`. Windows reports an error when a value in the column is not a number."
+run = "$c = {column}; Import-Csv -LiteralPath {file} | Measure-Object -Property $c -Sum -Average -Minimum -Maximum | Format-List Count, Sum, Average, Minimum, Maximum"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.json-to-csv"
+name = "json to csv"
+summary = "Prints a JSON file that holds a list of records as CSV text. No file is written."
+usage = "json to csv <file>"
+patterns = ["json to csv {file}", "json {file} to csv", "json {file} as csv", "csv from json {file}", "csv of json {file}"]
+examples = ["json to csv customers.json"]
+behind = "Reads the file with `ConvertFrom-Json` and prints the records with `ConvertTo-Csv`. The columns come from the first record; nested objects appear only as a type name."
+run = "Get-Content -Raw -Encoding UTF8 -LiteralPath {file} | ConvertFrom-Json | ForEach-Object { $_ } | ConvertTo-Csv -NoTypeInformation"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.json-value"
+name = "json value"
+summary = "Reads one property from a JSON file. Use dots for a property inside another one, for example database.port."
+usage = "json value <property> in <file>"
+patterns = ["json value {property} in {file}", "json value of {property} in {file}", "json property {property} of {file}", "json property {property} in {file}", "json field {property} of {file}", "json read {property} from {file}"]
+examples = ["json value version in package.json"]
+behind = "Reads the file with `ConvertFrom-Json` and follows the property names one after another. A value that is itself an object or a list is printed as JSON."
+run = "$o = Get-Content -Raw -Encoding UTF8 -LiteralPath {file} | ConvertFrom-Json; foreach ($k in ({property}).Split('.')) { if ($null -ne $o) { $o = $o.$k } }; if ($null -eq $o) { 'That property was not found or it is empty.' } elseif ($o -is [string] -or $o -is [valuetype]) { $o } else { ConvertTo-Json -InputObject $o -Depth 100 }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.check-xml"
+name = "check xml"
+summary = "Checks whether a file is well-formed XML and reports the first problem with its line number if it is not."
+usage = "check xml <file>"
+patterns = ["check xml {file}", "validate xml {file}", "is {file} valid xml", "xml check {file}", "test xml {file}"]
+examples = ["check xml config.xml"]
+behind = "Loads the file into a .NET `XmlDocument`. External references inside the file are not fetched. The check covers the XML rules only, not a schema."
+run = "try { $x = New-Object System.Xml.XmlDocument; $x.XmlResolver = $null; $x.Load({file}); 'Well-formed XML. Root element: ' + $x.DocumentElement.Name } catch { 'Not well-formed XML: ' + $_.Exception.Message }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.encoding"
+name = "encoding of"
+summary = "Shows which text encoding a file uses, judged by its byte-order mark and by whether its bytes are valid UTF-8."
+usage = "encoding of <file>"
+patterns = ["encoding of {file}", "file encoding {file}", "file encoding of {file}", "text encoding of {file}", "byte order mark of {file}", "bom of {file}"]
+examples = ["encoding of notes.txt"]
+behind = "Reads the file and looks at its first bytes for a byte-order mark; without one it tests whether the content is valid UTF-8. A file without a mark that is not UTF-8 is reported as probably ANSI, which is a judgement, not a certainty."
+run = "$b = [IO.File]::ReadAllBytes({file}); $h = (($b | Select-Object -First 4 | ForEach-Object { $_.ToString('X2') }) -join ' '); if ($b.Length -eq 0) { 'The file is empty.' } elseif ($h.StartsWith('EF BB BF')) { 'UTF-8 with a byte-order mark.' } elseif ($h.StartsWith('FF FE 00 00')) { 'UTF-32, little-endian, with a byte-order mark.' } elseif ($h.StartsWith('00 00 FE FF')) { 'UTF-32, big-endian, with a byte-order mark.' } elseif ($h.StartsWith('FF FE')) { 'UTF-16, little-endian, with a byte-order mark (called Unicode in Windows).' } elseif ($h.StartsWith('FE FF')) { 'UTF-16, big-endian, with a byte-order mark.' } else { try { $s = (New-Object System.Text.UTF8Encoding($false, $true)).GetString($b); if ($s.Length -ne $b.Length) { 'UTF-8 without a byte-order mark.' } else { 'Plain ASCII text without a byte-order mark (valid as UTF-8 and as ANSI).' } } catch { 'No byte-order mark and not valid UTF-8: probably ANSI (a Windows code page) or a binary file.' } }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.regex-lines"
+name = "lines matching"
+summary = "Shows the lines of one file that match a regular expression, each with its line number."
+usage = "lines matching <pattern> in <file>"
+patterns = ["lines matching {pattern} in {file}", "lines matching pattern {pattern} in {file}", "lines that match {pattern} in {file}", "regex {pattern} in {file}", "regex search {pattern} in {file}", "grep {pattern} in {file}"]
+examples = ["lines matching error|failed in server.log"]
+behind = "Searches the file with `Select-String`, which reads the pattern as a regular expression and ignores upper and lower case. For a plain word or sentence in many files use `find text`."
+run = "$m = @(Select-String -LiteralPath {file} -Pattern {pattern}); if ($m.Count -eq 0) { 'No line matches.' } else { $m | ForEach-Object { ([string]$_.LineNumber).PadLeft(5) + '  ' + $_.Line }; 'Matching lines: ' + $m.Count }"
+via = "powershell"
+slots = { file = "existing" }

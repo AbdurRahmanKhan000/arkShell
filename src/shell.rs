@@ -3,6 +3,7 @@
 use crate::brand;
 use crate::commands;
 use crate::config::Config;
+use crate::console::{self, ConsoleControl, Guard};
 use crate::history::History;
 use crate::platform;
 use crate::registry::{CommandSpec, PatTok, Registry, Risk};
@@ -39,6 +40,10 @@ pub struct Session<'a> {
     /// The exact item a command found while it looked at the situation
     /// (a package id, a service name), kept for the step after the question.
     pub picked: Option<String>,
+    /// The console window, for the code that keeps its font and code page.
+    pub console: Box<dyn ConsoleControl>,
+    /// How the console looked at the start, and the font the user chose.
+    pub guard: Guard,
 }
 
 impl<'a> Session<'a> {
@@ -65,7 +70,45 @@ impl<'a> Session<'a> {
             last_exit_code: 0,
             tools: Box::new(SystemTools),
             picked: None,
+            console: Box::new(console::NoConsole),
+            guard: Guard::default(),
         })
+    }
+
+    /// Gives the shell its console window. The look of the window at this
+    /// moment is what the shell keeps for the whole session. A font kept
+    /// in the settings is applied here, and only when the user asked for
+    /// that with `keep_font`.
+    pub fn attach_console(&mut self, console: Box<dyn ConsoleControl>) {
+        self.console = console;
+        self.guard = Guard::begin(self.console.as_mut());
+        if !self.config.keep_font {
+            return;
+        }
+        let Some(mut wish) = self.guard.start_font().cloned() else {
+            return;
+        };
+        if !self.config.font.is_empty() {
+            wish = console::renamed(&wish, &self.config.font);
+        }
+        if self.config.font_size != 0 && wish.is_truetype() {
+            wish.height = self.config.font_size;
+            wish.width = 0;
+        }
+        if self
+            .guard
+            .start_font()
+            .is_some_and(|start| !start.same_look(&wish))
+        {
+            // A font that is no longer installed leaves the window as it is.
+            let _ = self.guard.choose_font(self.console.as_mut(), &wish);
+        }
+    }
+
+    /// Puts back the font, code page or colour mode when a program that
+    /// just ran changed them.
+    pub fn keep_console(&mut self) -> console::Repair {
+        self.guard.check(self.console.as_mut())
     }
 
     pub fn theme(&self) -> Theme {
@@ -168,6 +211,8 @@ impl<'a> Session<'a> {
     /// Clears the window and its scroll-back, then puts the banner back at
     /// the top. With the banner switched off the window is left empty.
     pub fn clear_screen(&mut self) {
+        // The banner must be drawn for the font that will stay.
+        let _ = self.keep_console();
         self.io.write(platform::clear_screen());
         self.show_banner();
     }
@@ -188,8 +233,28 @@ impl<'a> Session<'a> {
         }
     }
 
-    /// Understands one typed line and acts on it.
+    /// Understands one typed line and acts on it. Afterwards the console
+    /// is given back the look it had, should a program have changed it.
     pub fn execute_line(&mut self, line: &str) {
+        self.dispatch_line(line);
+        let repair = self.keep_console();
+        // `chcp 65001` typed by the user is undone like any other change
+        // of the code page; that deserves a word of explanation.
+        let (word, rest) = runner::first_word(line.trim());
+        if let (Some((page, _)), true) = (
+            repair.code_pages,
+            word.eq_ignore_ascii_case("chcp") && !rest.trim().is_empty(),
+        ) {
+            self.say_styled(
+                Style::Dim,
+                &format!(
+                    "The code page of this window stays at {page}, so that its font and text size do not change."
+                ),
+            );
+        }
+    }
+
+    fn dispatch_line(&mut self, line: &str) {
         let line = line.trim();
         if line.is_empty() {
             return;

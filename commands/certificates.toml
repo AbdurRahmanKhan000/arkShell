@@ -1,0 +1,73 @@
+# Certificates. Every command here is written entirely in this list.
+
+[group]
+id = "certificates"
+title = "Certificates"
+summary = "Look at certificates of your account, this PC or a website, without changing any."
+
+[[command]]
+id = "certificates.personal"
+name = "personal certificates"
+summary = "Lists the certificates in the personal store of your account with their expiry date."
+usage = "personal certificates"
+patterns = ["personal certificates", "user certificates", "certificates", "certificates of this user", "certificates of this account"]
+examples = ["personal certificates"]
+behind = "Reads the store `Cert:\\CurrentUser\\My`, the Personal folder of the certificate manager. Nothing is changed and no private key is read."
+run = "$c = @(Get-ChildItem -Path Cert:\\CurrentUser\\My); if ($c.Count -eq 0) { Write-Output 'Your account has no personal certificates.' } else { $c | Sort-Object NotAfter | Select-Object Subject, NotAfter, HasPrivateKey, Thumbprint | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "certificates.computer"
+name = "computer certificates"
+summary = "Lists the certificates in the personal store of this computer with their expiry date."
+usage = "computer certificates"
+patterns = ["computer certificates", "machine certificates", "local machine certificates", "certificates of this computer", "certificates of this pc"]
+examples = ["computer certificates"]
+behind = "Reads the store `Cert:\\LocalMachine\\My`, the Personal folder of the computer certificate manager. Nothing is changed and no private key is read."
+run = "$c = @(Get-ChildItem -Path Cert:\\LocalMachine\\My); if ($c.Count -eq 0) { Write-Output 'This computer has no certificates in its personal store.' } else { $c | Sort-Object NotAfter | Select-Object Subject, NotAfter, HasPrivateKey, Thumbprint | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "certificates.expiring"
+name = "expiring certificates"
+summary = "Lists the personal certificates of your account and of this computer that expire within a number of days or have already expired."
+usage = "certificates expiring in <days> days"
+patterns = ["certificates expiring in {days} days", "certificates expiring within {days} days", "certificates that expire in {days} days", "certificates that expire within {days} days", "expiring certificates {days}"]
+examples = ["certificates expiring in 30 days"]
+behind = "Reads `Cert:\\CurrentUser\\My` and `Cert:\\LocalMachine\\My` and keeps the certificates whose end date is before today plus the number of days. Nothing is changed."
+run = "$d = (Get-Date).AddDays({days}); $c = @(Get-ChildItem -Path Cert:\\CurrentUser\\My, Cert:\\LocalMachine\\My | Where-Object { $_.NotAfter -le $d }); if ($c.Count -eq 0) { Write-Output 'No personal certificate expires in that period.' } else { $c | Sort-Object NotAfter | Select-Object @{ n = 'Store'; e = { $_.PSParentPath -replace '^.*::', '' } }, Subject, NotAfter, Thumbprint | Format-Table -AutoSize }"
+via = "powershell"
+slots = { days = "number" }
+
+[[command]]
+id = "certificates.details"
+name = "certificate details"
+summary = "Shows the subject, issuer, validity dates and purposes of one certificate, found by its thumbprint."
+usage = "certificate details <thumbprint>"
+patterns = ["certificate details {thumb}", "certificate info {thumb}", "details of certificate {thumb}", "certificate with thumbprint {thumb}", "certificate thumbprint {thumb}"]
+examples = ["certificate details 8F43288AD272F3103B6FB1428485EA3014C0BCFE"]
+behind = "Searches every certificate store of your account and of this computer for the thumbprint and prints the first match and the stores that hold it. Spaces in the thumbprint are ignored. Nothing is changed."
+run = "$t = ({thumb} -replace '[^0-9A-Fa-f]', '').ToUpper(); $c = @(Get-ChildItem -Path Cert:\\ -Recurse | Where-Object { $_.Thumbprint -eq $t }); if ($c.Count -eq 0) { Write-Output 'No certificate with that thumbprint was found in the stores of your account or of this computer.' } else { $c | Select-Object -First 1 | Format-List Subject, Issuer, NotBefore, NotAfter, SerialNumber, Thumbprint, HasPrivateKey, @{ n = 'Purposes'; e = { $_.EnhancedKeyUsageList.FriendlyName -join ', ' } }; Write-Output ('Found in: ' + (($c | ForEach-Object { $_.PSParentPath -replace '^.*::', '' }) -join ', ')) }"
+via = "powershell"
+
+[[command]]
+id = "certificates.manager"
+name = "certificate manager"
+summary = "Opens the certificate manager for your own account."
+usage = "certificate manager"
+patterns = ["certificate manager", "user certificate manager", "manage certificates", "manage user certificates", "certificates window"]
+examples = ["certificate manager"]
+behind = "Opens the `certmgr.msc` console. A certificate changes only when you act on it in that window."
+run = "start certmgr.msc"
+
+[[command]]
+id = "certificates.website"
+name = "website certificate"
+summary = "Shows who issued the certificate of a website, the names it covers and when it expires."
+usage = "website certificate <website name>"
+patterns = ["website certificate {host}", "site certificate {host}", "certificate of {host}", "certificate of website {host}", "tls certificate of {host}", "ssl certificate of {host}", "when does certificate of {host} expire"]
+examples = ["website certificate github.com", "certificate of microsoft.com"]
+behind = "Opens one TLS 1.2 connection to port 443 of the website, reads the certificate the server presents and closes the connection. No page is requested and nothing is stored. The certificate is shown even when it is expired or not trusted."
+run = "$h = [string](Write-Output {host}); $t = New-Object System.Net.Sockets.TcpClient; try { $t.Connect($h, 443); $s = New-Object System.Net.Security.SslStream($t.GetStream(), $false, ({ $true } -as [System.Net.Security.RemoteCertificateValidationCallback])); $s.AuthenticateAsClient($h, $null, [System.Security.Authentication.SslProtocols]::Tls12, $false); $c = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($s.RemoteCertificate); $c | Format-List Subject, Issuer, NotBefore, NotAfter, Thumbprint, @{ n = 'Names'; e = { $_.DnsNameList -join ', ' } }; Write-Output ('Days until it expires: ' + [int]($c.NotAfter - (Get-Date)).TotalDays); $s.Dispose() } catch { Write-Output ('The certificate could not be read: ' + $_.Exception.Message) } finally { $t.Close() }"
+via = "powershell"
+slots = { host = "host" }

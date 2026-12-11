@@ -64,6 +64,7 @@ fn main() -> ExitCode {
             return ExitCode::from(3);
         }
     };
+    session.attach_console(Box::new(platform::SystemConsole));
     match one_line {
         Some(line) => {
             session.execute_line(&line);

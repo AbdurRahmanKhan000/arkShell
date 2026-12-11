@@ -1,0 +1,92 @@
+# Features. Every command here is written entirely in this list.
+
+[group]
+id = "features"
+title = "Features"
+summary = "See and switch optional Windows features, and list Store apps and .NET versions."
+
+[[command]]
+id = "features.enabled-features"
+name = "enabled features"
+summary = "Lists the optional Windows features that are switched on."
+usage = "enabled features"
+patterns = ["enabled features", "enabled windows features", "windows features enabled", "optional features enabled", "features turned on", "which windows features are on"]
+examples = ["enabled features"]
+behind = "Reads the optional features from Windows management (`Win32_OptionalFeature`) and keeps those whose state is enabled. Nothing is changed; the list can take a few seconds."
+run = "Get-CimInstance -ClassName Win32_OptionalFeature | Where-Object { $_.InstallState -eq 1 } | Sort-Object Name | Select-Object Name, Caption | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "features.feature-status"
+name = "feature status"
+summary = "Shows whether the optional Windows features whose name contains a word are enabled."
+usage = "feature status <name>"
+patterns = ["feature status {name}", "is feature {name} enabled", "is feature {name} on", "is windows feature {name} enabled", "search features {name}", "search windows features {name}"]
+examples = ["feature status hyper-v", "is feature telnet enabled"]
+behind = "Reads the optional features from Windows management (`Win32_OptionalFeature`) and shows those whose name or description contains the word. Nothing is changed."
+run = "$f = @(Get-CimInstance -ClassName Win32_OptionalFeature | Where-Object { $_.Name -like ('*' + {name} + '*') -or $_.Caption -like ('*' + {name} + '*') }); if ($f.Count -eq 0) { Write-Output 'No optional Windows feature has that word in its name.' } else { $f | Sort-Object Name | Select-Object Name, @{ n = 'State'; e = { switch ($_.InstallState) { 1 { 'Enabled' } 2 { 'Disabled' } 3 { 'Absent' } default { 'Unknown' } } } }, Caption | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "features.enable-feature"
+name = "enable feature"
+summary = "Switches on one optional Windows feature, given by its exact feature name."
+usage = "enable feature <feature name>"
+patterns = ["enable feature {name}", "enable windows feature {name}", "turn on feature {name}", "turn on windows feature {name}", "add windows feature {name}"]
+examples = ["enable feature TelnetClient"]
+risk = "caution"
+warning = "This switches on the Windows feature {name} together with every feature it depends on. Windows may download files for it, and many features only start working after a restart."
+admin = true
+changes = true
+behind = "Runs `Enable-WindowsOptionalFeature -Online -All -NoRestart` in an administrator window. The PC is not restarted by this command. Use `feature status` to find the exact feature name."
+run = "Enable-WindowsOptionalFeature -Online -FeatureName {name} -All -NoRestart | Format-List"
+via = "powershell"
+slots = { name = "word" }
+
+[[command]]
+id = "features.disable-feature"
+name = "disable feature"
+summary = "Switches off one optional Windows feature, given by its exact feature name."
+usage = "disable feature <feature name>"
+patterns = ["disable feature {name}", "disable windows feature {name}", "turn off feature {name}", "turn off windows feature {name}"]
+examples = ["disable feature TelnetClient"]
+risk = "caution"
+warning = "This switches off the Windows feature {name}. Programs and settings that rely on it stop working, and the change may only be complete after a restart."
+admin = true
+changes = true
+behind = "Runs `Disable-WindowsOptionalFeature -Online -NoRestart` in an administrator window. The PC is not restarted by this command and the feature can be enabled again later."
+run = "Disable-WindowsOptionalFeature -Online -FeatureName {name} -NoRestart | Format-List"
+via = "powershell"
+slots = { name = "word" }
+
+[[command]]
+id = "features.features-window"
+name = "windows features window"
+summary = "Opens the classic window \"Turn Windows features on or off\"."
+usage = "windows features"
+patterns = ["windows features", "windows features window", "windows features dialog", "optional features window", "turn windows features on or off"]
+examples = ["windows features"]
+behind = "Starts `optionalfeatures`, the Windows Features window; Windows may ask for administrator permission first. A feature changes only when you tick or clear it there and press OK."
+run = "start optionalfeatures"
+
+[[command]]
+id = "features.store-apps"
+name = "store apps"
+summary = "Lists the Microsoft Store (Appx) apps installed for your account with their versions."
+usage = "store apps"
+patterns = ["store apps", "installed store apps", "microsoft store apps", "appx apps", "appx packages", "modern apps"]
+examples = ["store apps"]
+behind = "Reads the packages of your account with `Get-AppxPackage` and leaves out shared framework packages. Nothing is changed."
+run = "Get-AppxPackage | Where-Object { -not $_.IsFramework } | Sort-Object Name | Select-Object Name, Version | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "features.dotnet-versions"
+name = "installed .net versions"
+summary = "Shows the .NET Framework versions of Windows and the modern .NET runtimes, if any are installed."
+usage = ".net versions"
+patterns = [".net versions", ".net version", ".net framework version", "installed .net versions", "installed dotnet versions", "which .net is installed", "framework versions"]
+examples = [".net versions"]
+behind = "Reads the .NET Framework entries under `HKLM\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP` in the Registry and, when the `dotnet` program exists, runs `dotnet --list-runtimes`. Nothing is changed."
+run = "Get-ChildItem -Path 'HKLM:\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP' -Recurse | Where-Object { $_.PSChildName -match '^(v|Full$|Client$)' } | Get-ItemProperty | Where-Object { $_.Version } | Select-Object @{ n = 'Framework'; e = { $_.PSPath -replace '^.*\\\\NDP\\\\', '' } }, Version, Release | Format-Table -AutoSize; if (Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue) { Write-Output 'Modern .NET runtimes:'; dotnet --list-runtimes } else { Write-Output 'No modern .NET runtime (the dotnet program) is installed.' }"
+via = "powershell"

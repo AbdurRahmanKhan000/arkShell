@@ -27,21 +27,15 @@ pub trait Io {
 
 /// The real console.
 pub struct ConsoleIo {
+    terminal: bool,
     colour: bool,
-    blocks: bool,
-    width: Option<usize>,
 }
 
 impl ConsoleIo {
     pub fn new() -> Self {
         let terminal = std::io::stdout().is_terminal();
         let colour = terminal && std::env::var_os("NO_COLOR").is_none();
-        let facts = crate::platform::console_facts();
-        ConsoleIo {
-            colour,
-            blocks: terminal && facts.blocks,
-            width: if terminal { facts.width } else { None },
-        }
+        ConsoleIo { terminal, colour }
     }
 }
 
@@ -89,12 +83,18 @@ impl Io for ConsoleIo {
         self.colour
     }
 
+    // The window can be resized and its font changed while the shell runs,
+    // so both are asked for each time.
     fn blocks(&self) -> bool {
-        self.blocks
+        self.terminal && crate::platform::console_facts().blocks
     }
 
     fn width(&self) -> Option<usize> {
-        self.width
+        if self.terminal {
+            crate::platform::console_facts().width
+        } else {
+            None
+        }
     }
 }
 

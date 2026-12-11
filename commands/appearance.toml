@@ -1,0 +1,66 @@
+# Appearance: the font and text size of the console window.
+# Words in braces are blanks the user fills in. {app} is replaced by the product name.
+
+[group]
+id = "appearance"
+title = "Appearance"
+summary = "The font and the text size of this window. They change only when you ask."
+
+[[command]]
+id = "appearance.font"
+name = "font"
+summary = "Shows the font and text size of this window and the fonts you can choose."
+usage = "font"
+patterns = ["font", "current font", "font info", "which font", "text font", "console font", "fonts"]
+examples = ["font"]
+behind = "Asks Windows for the font of the console window. Nothing is changed."
+
+[[command]]
+id = "appearance.font-size"
+name = "font size"
+summary = "Sets the text size of this window, from 10 to 36."
+usage = "font size <number>"
+patterns = ["font size {size}", "set font size to {size}", "change font size to {size}", "text size {size}", "set text size to {size}", "change text size to {size}"]
+examples = ["font size 20", "set text size to 16"]
+changes = true
+behind = "Asks Windows to draw the console window with the same font at the new height in pixels. Only this window changes; other windows and the Windows settings stay as they are."
+
+[[command]]
+id = "appearance.font-name"
+name = "font name"
+summary = "Switches this window to another fixed-width font, for example Consolas."
+usage = "font name <font>"
+patterns = ["font name {name}", "font {name}", "set font to {name}", "change font to {name}", "use font {name}", "text font {name}"]
+examples = ["font name Consolas", "set font to Cascadia Mono", "use font Lucida Console"]
+changes = true
+behind = "Asks Windows to draw the console window with the named font at the current size. The console accepts fixed-width fonts that are installed on this PC; when Windows cannot use the font, the old one stays."
+
+[[command]]
+id = "appearance.bigger-text"
+name = "bigger text"
+summary = "Makes the text of this window one step larger."
+usage = "bigger text"
+patterns = ["bigger text", "larger text", "bigger font", "larger font", "increase font size", "increase text size", "make text bigger", "make text larger", "zoom in"]
+examples = ["bigger text"]
+changes = true
+behind = "Raises the font height of the console window by two pixels, up to 36."
+
+[[command]]
+id = "appearance.smaller-text"
+name = "smaller text"
+summary = "Makes the text of this window one step smaller."
+usage = "smaller text"
+patterns = ["smaller text", "smaller font", "decrease font size", "decrease text size", "reduce font size", "reduce text size", "make text smaller", "zoom out"]
+examples = ["smaller text"]
+changes = true
+behind = "Lowers the font height of the console window by two pixels, down to 10."
+
+[[command]]
+id = "appearance.reset-font"
+name = "reset font"
+summary = "Puts back the font and text size this window had when {app} started."
+usage = "reset font"
+patterns = ["reset font", "reset text size", "reset font size", "default font", "restore font", "original font", "normal text size", "reset zoom"]
+examples = ["reset font"]
+changes = true
+behind = "Asks Windows to draw the console window with the font and size that were in use when {app} started, and forgets a font kept in the settings."

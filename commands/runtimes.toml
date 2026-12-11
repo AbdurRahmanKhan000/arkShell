@@ -1,0 +1,99 @@
+# Node.js and Python. Every command here is written entirely in this list.
+
+[group]
+id = "runtimes"
+title = "Node.js and Python"
+summary = "Node.js and Python helpers: versions, project packages and virtual environments."
+
+[[command]]
+id = "runtimes.node-setup"
+name = "setup of node"
+summary = "Shows the Node.js and npm versions, the folder for global packages and the package registry in use."
+usage = "setup of node"
+patterns = ["setup of node", "setup of nodejs", "version of node and npm", "versions of node and npm", "configuration of npm", "global packages folder of npm"]
+examples = ["setup of node"]
+behind = "Runs `node --version`, `npm --version`, `npm config get prefix` and `npm config get registry`, each under a label."
+run = "echo Node.js version: & node --version & echo npm version: & npm --version & echo Folder for global packages: & npm config get prefix & echo Package registry: & npm config get registry"
+needs = "node"
+needs_message = "Node.js is not installed on this PC. Install it from nodejs.org, open a new window and try again."
+
+[[command]]
+id = "runtimes.project-packages"
+name = "project packages"
+summary = "Lists the packages installed for the Node.js project in the current folder, without their sub-packages."
+usage = "project packages"
+patterns = ["project packages", "packages in project", "packages of this project", "project dependencies", "dependencies of this project", "installed project packages"]
+examples = ["project packages"]
+behind = "Runs `npm list --depth=0` in the current folder. It reads package.json and the node_modules folder."
+run = "npm list --depth=0"
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+fail = "npm reported a problem. The current folder must hold a package.json file, and missing packages are listed as errors."
+
+[[command]]
+id = "runtimes.project-outdated"
+name = "outdated project packages"
+summary = "Lists the packages of the Node.js project in the current folder that have a newer version available."
+usage = "outdated project packages"
+patterns = ["outdated project packages", "outdated packages in project", "outdated project dependencies", "outdated dependencies", "updates for project packages", "which project packages are outdated"]
+examples = ["outdated project packages"]
+behind = "Runs `npm outdated` in the current folder. An empty result means everything is up to date. Nothing is installed or changed."
+run = "npm outdated"
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+
+[[command]]
+id = "runtimes.project-scripts"
+name = "project scripts"
+summary = "Lists the scripts that the package.json file in the current folder defines, with the command each one runs."
+usage = "project scripts"
+patterns = ["project scripts", "scripts in project", "scripts in package.json", "scripts of this project", "available project scripts", "package scripts"]
+examples = ["project scripts"]
+behind = "Runs `npm run` without a script name, which only prints the list and starts nothing."
+run = "npm run"
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+fail = "npm could not read the scripts. The current folder must hold a package.json file."
+
+[[command]]
+id = "runtimes.install-dependencies"
+name = "restore project packages"
+summary = "Downloads and installs every package that the package.json file in the current folder asks for."
+usage = "restore project packages"
+patterns = ["restore project packages", "restore project dependencies", "get project dependencies", "download project dependencies", "project install", "dependencies install"]
+examples = ["restore project packages"]
+risk = "caution"
+warning = "This downloads the project's packages from the internet into node_modules and may rewrite package-lock.json. Packages can run their own install scripts on this PC, so use it only on a project you trust."
+changes = true
+behind = "Runs `npm install` in the current folder."
+run = "npm install"
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+
+[[command]]
+id = "runtimes.venv"
+name = "create virtual environment"
+summary = "Creates a Python virtual environment in a new .venv folder inside the current folder."
+usage = "create virtual environment"
+patterns = ["create virtual environment", "new virtual environment", "prepare virtual environment", "create venv", "new venv", "virtual environment here"]
+examples = ["create virtual environment"]
+risk = "caution"
+warning = "This creates a folder named .venv in the current folder holding a private copy of Python and pip, a few dozen megabytes. Files of an existing .venv folder can be overwritten."
+changes = true
+behind = "Runs `python -m venv .venv`. Packages installed with the Python inside .venv stay separate from the rest of the PC."
+run = "python -m venv .venv"
+needs = "python"
+needs_message = "Python is not installed on this PC. Install it from python.org with the option that adds it to PATH, open a new window and try again."
+done = "The virtual environment is in the .venv folder. Its Python is .venv\\Scripts\\python.exe."
+
+[[command]]
+id = "runtimes.pip-check"
+name = "check python packages"
+summary = "Checks whether the installed Python packages have missing or conflicting requirements."
+usage = "check python packages"
+patterns = ["check python packages", "check pip packages", "conflicts in python packages", "broken python packages", "requirements check of python packages"]
+examples = ["check python packages"]
+behind = "Runs `pip check`. It only reports; nothing is installed or removed."
+run = "pip check"
+needs = "pip"
+needs_message = "pip is not installed on this PC. It comes with Python: install Python from python.org with the option that adds it to PATH, open a new window and try again."

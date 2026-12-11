@@ -1,0 +1,256 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "power plans"
+id = "energy.power-plans"
+line = "cmd: powercfg /list"
+
+[[case]]
+type = "show all power plans"
+id = "energy.power-plans"
+line = "cmd: powercfg /list"
+
+[[case]]
+type = "what is the active power plan"
+id = "energy.active-plan"
+line = "cmd: powercfg /getactivescheme"
+
+[[case]]
+type = "switch power plan to balanced"
+id = "energy.switch-plan"
+line = "ps: $n = 'balanced'; $l = @(powercfg /list | Where-Object { $_ -like ('*(' + $n + ')*') }); if ($l.Count -ne 1) { 'No single power plan has that name. Type power plans to see the names.' } else { $g = @($l[0] -split '\\s+' | Where-Object { $_.Length -eq 36 -and $_ -like '*-*-*-*-*' })[0]; powercfg /setactive $g; powercfg /getactivescheme }"
+
+[[case]]
+type = "change power plan to high performance"
+id = "energy.switch-plan"
+line = "ps: $n = 'high performance'; $l = @(powercfg /list | Where-Object { $_ -like ('*(' + $n + ')*') }); if ($l.Count -ne 1) { 'No single power plan has that name. Type power plans to see the names.' } else { $g = @($l[0] -split '\\s+' | Where-Object { $_.Length -eq 36 -and $_ -like '*-*-*-*-*' })[0]; powercfg /setactive $g; powercfg /getactivescheme }"
+
+[[case]]
+type = "battery report"
+id = "energy.battery-report"
+line = "cmd: powercfg /batteryreport /output \"%USERPROFILE%\\battery-report.html\" && start \"\" \"%USERPROFILE%\\battery-report.html\""
+
+[[case]]
+type = "create battery report"
+id = "energy.battery-report"
+line = "cmd: powercfg /batteryreport /output \"%USERPROFILE%\\battery-report.html\" && start \"\" \"%USERPROFILE%\\battery-report.html\""
+
+[[case]]
+type = "energy report"
+id = "energy.energy-report"
+line = "admin: powercfg /energy /output \"%USERPROFILE%\\energy-report.html\" & start \"\" \"%USERPROFILE%\\energy-report.html\""
+
+[[case]]
+type = "what can wake my pc"
+id = "energy.wake-devices"
+line = "cmd: powercfg /devicequery wake_armed"
+
+[[case]]
+type = "supported sleep states"
+id = "energy.sleep-states"
+line = "cmd: powercfg /a"
+
+[[case]]
+type = "enable hibernation"
+id = "energy.hibernation-on"
+line = "admin: powercfg /hibernate on"
+
+[[case]]
+type = "turn off hibernation"
+id = "energy.hibernation-off"
+line = "admin: powercfg /hibernate off"
+
+[[case]]
+type = "screen timeout 15 when plugged in"
+id = "energy.screen-timeout-plugged"
+line = "cmd: powercfg /change monitor-timeout-ac 15"
+
+[[case]]
+type = "turn off screen after 20 minutes when plugged in"
+id = "energy.screen-timeout-plugged"
+line = "cmd: powercfg /change monitor-timeout-ac 20"
+
+[[case]]
+type = "screen timeout 5 on battery"
+id = "energy.screen-timeout-battery"
+line = "cmd: powercfg /change monitor-timeout-dc 5"
+
+[[case]]
+type = "screen timeout 3 minutes on battery"
+id = "energy.screen-timeout-battery"
+line = "cmd: powercfg /change monitor-timeout-dc 3"
+
+[[case]]
+type = "pc sleep timeout 30 when plugged in"
+id = "energy.sleep-timeout-plugged"
+line = "cmd: powercfg /change standby-timeout-ac 30"
+
+[[case]]
+type = "standby timeout 0 on mains"
+id = "energy.sleep-timeout-plugged"
+line = "cmd: powercfg /change standby-timeout-ac 0"
+
+[[case]]
+type = "pc sleep timeout 10 on battery"
+id = "energy.sleep-timeout-battery"
+line = "cmd: powercfg /change standby-timeout-dc 10"
+
+[[case]]
+type = "put pc to sleep after 15 minutes on battery"
+id = "energy.sleep-timeout-battery"
+line = "cmd: powercfg /change standby-timeout-dc 15"
+
+[[case]]
+type = "partitions"
+id = "storage.partitions"
+line = "ps: Get-Partition | Sort-Object DiskNumber, PartitionNumber | Format-Table DiskNumber, PartitionNumber, DriveLetter, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB, 1) } }, Type, IsBoot, IsSystem -AutoSize"
+
+[[case]]
+type = "volume details"
+id = "storage.volume-details"
+line = "ps: Get-Volume | Sort-Object DriveLetter | Format-Table DriveLetter, FileSystemLabel, FileSystem, DriveType, HealthStatus, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB, 1) } }, @{ Name = 'FreeGB'; Expression = { [math]::Round($_.SizeRemaining / 1GB, 1) } } -AutoSize"
+
+[[case]]
+type = "show all volumes"
+id = "storage.volume-details"
+line = "ps: Get-Volume | Sort-Object DriveLetter | Format-Table DriveLetter, FileSystemLabel, FileSystem, DriveType, HealthStatus, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB, 1) } }, @{ Name = 'FreeGB'; Expression = { [math]::Round($_.SizeRemaining / 1GB, 1) } } -AutoSize"
+
+[[case]]
+type = "gpt or mbr"
+id = "storage.disk-layout"
+line = "ps: Get-Disk | Sort-Object Number | Format-Table Number, FriendlyName, PartitionStyle, BusType, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB) } }, IsBoot, IsSystem, OperationalStatus -AutoSize"
+
+[[case]]
+type = "is trim enabled"
+id = "storage.trim-status"
+line = "cmd: fsutil behavior query DisableDeleteNotify"
+
+[[case]]
+type = "optimise drive d"
+id = "storage.optimise-drive"
+line = "admin: defrag D: /O"
+
+[[case]]
+type = "defragment e:"
+id = "storage.optimise-drive"
+line = "admin: defrag E: /O"
+
+[[case]]
+type = "disk cleanup"
+id = "storage.disk-cleanup"
+line = "cmd: start cleanmgr"
+
+[[case]]
+type = "change label of e to Backup"
+id = "storage.change-label"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-Volume -DriveLetter (Write-Output E:).Substring(0, 1) -NewFileSystemLabel 'Backup'; Get-Volume -DriveLetter (Write-Output E:).Substring(0, 1) | Format-Table DriveLetter, FileSystemLabel, FileSystem -AutoSize\""
+
+[[case]]
+type = "name drive f: as Photo Archive 2026"
+id = "storage.change-label"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Set-Volume -DriveLetter (Write-Output F:).Substring(0, 1) -NewFileSystemLabel 'Photo Archive 2026'; Get-Volume -DriveLetter (Write-Output F:).Substring(0, 1) | Format-Table DriveLetter, FileSystemLabel, FileSystem -AutoSize\""
+
+[[case]]
+type = "mount image ubuntu.iso"
+id = "storage.mount-image"
+line = "ps: Mount-DiskImage -ImagePath 'C:\\Work\\ubuntu.iso' -PassThru | Get-Volume | Format-Table DriveLetter, FileSystemLabel, FileSystem, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB, 2) } } -AutoSize"
+
+[[case]]
+type = "mount iso windows 11 setup.iso"
+id = "storage.mount-image"
+line = "ps: Mount-DiskImage -ImagePath 'C:\\Work\\windows 11 setup.iso' -PassThru | Get-Volume | Format-Table DriveLetter, FileSystemLabel, FileSystem, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB, 2) } } -AutoSize"
+
+[[case]]
+type = "dismount image ubuntu.iso"
+id = "storage.dismount-image"
+line = "ps: Dismount-DiskImage -ImagePath 'C:\\Work\\ubuntu.iso' -ErrorAction Stop | Out-Null; 'The disk image was dismounted and its drive letter is free again.'"
+
+[[case]]
+type = "eject image windows 11 setup.iso"
+id = "storage.dismount-image"
+line = "ps: Dismount-DiskImage -ImagePath 'C:\\Work\\windows 11 setup.iso' -ErrorAction Stop | Out-Null; 'The disk image was dismounted and its drive letter is free again.'"
+
+[[case]]
+type = "performance monitor"
+id = "performance.performance-monitor"
+line = "cmd: start perfmon"
+
+[[case]]
+type = "reliability history"
+id = "performance.reliability-monitor"
+line = "cmd: start perfmon /rel"
+
+[[case]]
+type = "check system files"
+id = "performance.system-file-check"
+line = "admin: sfc /scannow"
+
+[[case]]
+type = "image health check"
+id = "performance.image-health-check"
+line = "admin: DISM /Online /Cleanup-Image /CheckHealth"
+
+[[case]]
+type = "repair windows image"
+id = "performance.image-repair"
+line = "admin: DISM /Online /Cleanup-Image /RestoreHealth"
+
+[[case]]
+type = "test ram"
+id = "performance.memory-diagnostic"
+line = "cmd: start mdsched"
+
+[[case]]
+type = "top disk"
+id = "performance.top-disk"
+line = "ps: Get-CimInstance Win32_Process | Sort-Object { $_.ReadTransferCount + $_.WriteTransferCount } -Descending | Select-Object -First 15 ProcessId, Name, @{ Name = 'ReadMB'; Expression = { [math]::Round($_.ReadTransferCount / 1MB) } }, @{ Name = 'WrittenMB'; Expression = { [math]::Round($_.WriteTransferCount / 1MB) } } | Format-Table -AutoSize"
+
+[[case]]
+type = "page file"
+id = "performance.page-file"
+line = "ps: $p = @(Get-CimInstance Win32_PageFileUsage); if ($p.Count -eq 0) { 'This PC has no page file.' } else { $p | Format-Table Name, @{ Name = 'SizeMB'; Expression = { $_.AllocatedBaseSize } }, @{ Name = 'InUseMB'; Expression = { $_.CurrentUsage } }, @{ Name = 'PeakMB'; Expression = { $_.PeakUsage } } -AutoSize }; if ((Get-CimInstance Win32_ComputerSystem).AutomaticManagedPagefile) { 'Windows manages the page file size automatically.' } else { 'The page file size is set by hand.' }"
+
+[[case]]
+type = "what is the page file size"
+id = "performance.page-file"
+line = "ps: $p = @(Get-CimInstance Win32_PageFileUsage); if ($p.Count -eq 0) { 'This PC has no page file.' } else { $p | Format-Table Name, @{ Name = 'SizeMB'; Expression = { $_.AllocatedBaseSize } }, @{ Name = 'InUseMB'; Expression = { $_.CurrentUsage } }, @{ Name = 'PeakMB'; Expression = { $_.PeakUsage } } -AutoSize }; if ((Get-CimInstance Win32_ComputerSystem).AutomaticManagedPagefile) { 'Windows manages the page file size automatically.' } else { 'The page file size is set by hand.' }"
+
+[[case]]
+type = "uefi or bios"
+id = "boot.boot-mode"
+line = "ps: $t = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control' -ErrorAction SilentlyContinue).PEFirmwareType; if ($t -eq 2) { 'This PC starts in UEFI mode.' } elseif ($t -eq 1) { 'This PC starts in legacy BIOS mode.' } else { 'Windows does not report the firmware type on this PC.' }"
+
+[[case]]
+type = "bios version"
+id = "boot.firmware-version"
+line = "ps: Get-CimInstance Win32_BIOS | Format-List Manufacturer, SMBIOSBIOSVersion, @{ Name = 'ReleaseDate'; Expression = { $_.ReleaseDate.ToString('yyyy-MM-dd') } }, SerialNumber"
+
+[[case]]
+type = "boot entries"
+id = "boot.boot-configuration"
+line = "admin: bcdedit /enum"
+
+[[case]]
+type = "restart to advanced startup"
+id = "boot.restart-advanced"
+line = "cmd: shutdown /r /o /t 0"
+
+[[case]]
+type = "restart into safe mode"
+id = "boot.restart-advanced"
+line = "cmd: shutdown /r /o /t 0"
+
+[[case]]
+type = "restart to bios"
+id = "boot.restart-firmware"
+line = "admin: shutdown /r /fw /t 0"
+
+[[case]]
+type = "startup folder"
+id = "boot.startup-folder"
+line = "cmd: start shell:startup"
+
+[[case]]
+type = "show my startup folder"
+id = "boot.startup-folder"
+line = "cmd: start shell:startup"

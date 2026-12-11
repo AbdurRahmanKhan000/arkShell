@@ -1,0 +1,64 @@
+# Bluetooth and wireless devices. Every command here is written entirely in this list.
+
+[group]
+id = "bluetooth"
+title = "Bluetooth and wireless devices"
+summary = "Check and restart Bluetooth, see its driver, send files and list input devices."
+
+[[command]]
+id = "bluetooth.bluetooth-services"
+name = "bluetooth services"
+summary = "Shows the Windows services that Bluetooth depends on and whether each one is running."
+usage = "bluetooth services"
+patterns = ["bluetooth services", "bluetooth service", "bluetooth service status", "is bluetooth service running", "bluetooth status", "state of bluetooth services"]
+examples = ["bluetooth service status"]
+behind = "Reads the Bluetooth Support Service (`bthserv`), the audio gateway and AVCTP services and the per-user Bluetooth service with `Get-Service`. Nothing is changed. A running service does not prove that the Bluetooth switch in Settings is on."
+run = "Get-Service -Name bthserv, BTAGService, BthAvctpSvc, BluetoothUserService* -ErrorAction SilentlyContinue | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "bluetooth.restart-bluetooth"
+name = "restart bluetooth"
+summary = "Stops the Bluetooth Support Service and starts it again, a common cure when devices will not connect."
+usage = "restart bluetooth"
+patterns = ["restart bluetooth", "restart bluetooth service", "restart bluetooth support service", "reset bluetooth service", "fix bluetooth", "bluetooth restart"]
+examples = ["restart bluetooth"]
+risk = "caution"
+warning = "This restarts the Bluetooth Support Service. Every Bluetooth mouse, keyboard, headset and phone disconnects for a few seconds, and a call or music over Bluetooth is interrupted."
+admin = true
+changes = true
+behind = "Runs `Restart-Service -Name bthserv -Force` in an administrator window and then shows the state of the service. Paired devices stay paired and no setting is changed."
+run = "Restart-Service -Name bthserv -Force; Get-Service -Name bthserv | Select-Object Name, DisplayName, Status | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "bluetooth.bluetooth-driver"
+name = "bluetooth driver"
+summary = "Shows the Bluetooth hardware of this PC with the maker and the version and date of each driver."
+usage = "bluetooth driver"
+patterns = ["bluetooth driver", "bluetooth drivers", "bluetooth driver version", "bluetooth hardware", "bluetooth chip", "bluetooth radio driver"]
+examples = ["bluetooth driver"]
+behind = "Reads the installed drivers of the device class BLUETOOTH from `Win32_PnPSignedDriver`. Nothing is changed."
+run = "$d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -eq 'BLUETOOTH' -and $_.DeviceName }); if ($d.Count -eq 0) { 'No Bluetooth driver is installed on this PC.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, Manufacturer, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } } -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "bluetooth.bluetooth-file-transfer"
+name = "bluetooth file transfer"
+summary = "Opens the Bluetooth File Transfer wizard to send a file to, or receive a file from, a paired phone or PC."
+usage = "bluetooth file transfer"
+patterns = ["bluetooth file transfer", "send file by bluetooth", "send file over bluetooth", "send files via bluetooth", "receive file by bluetooth", "receive files over bluetooth", "bluetooth send file"]
+examples = ["send file by bluetooth"]
+behind = "Starts `fsquirt`, the Bluetooth File Transfer wizard of Windows. Nothing is sent until you choose a device and a file there."
+run = "start fsquirt"
+
+[[command]]
+id = "bluetooth.input-devices"
+name = "input devices"
+summary = "Lists the keyboards, mice and other pointing devices that are connected now, wired or wireless."
+usage = "input devices"
+patterns = ["input devices", "keyboards and mice", "keyboards", "mice", "connected keyboards", "connected mice", "pointing devices", "keyboard and mouse devices"]
+examples = ["input devices"]
+behind = "Reads the connected devices of the classes Keyboard and Mouse with `Get-PnpDevice`. One physical device often appears as several entries. Nothing is changed."
+run = "Get-PnpDevice -Class Keyboard, Mouse -PresentOnly -ErrorAction SilentlyContinue | Sort-Object Class, FriendlyName | Select-Object Class, FriendlyName, Status | Format-Table -AutoSize"
+via = "powershell"

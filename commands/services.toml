@@ -1,0 +1,84 @@
+# Services in depth. Every command here is written entirely in this list.
+
+[group]
+id = "services"
+title = "Services in depth"
+summary = "Inspect one service, find services that did not start, change how a service starts."
+
+[[command]]
+id = "services.details"
+name = "service details"
+summary = "Shows the program path, account, start type, state and description of one service."
+usage = "service details <service name>"
+patterns = ["service details {name}", "service info {name}", "service path {name}", "details of service {name}", "about service {name}", "which account runs service {name}"]
+examples = ["service details Spooler"]
+behind = "Reads the service from Windows management (`Win32_Service`) by its service name or its display name, the information `sc qc` and `sc queryex` show. Nothing is changed."
+run = "$n = {name}; $s = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -eq 0) { Write-Output 'No service has exactly that name or display name.' } else { $s | Format-List Name, DisplayName, State, StartMode, DelayedAutoStart, StartName, PathName, ProcessId, Description }"
+via = "powershell"
+
+[[command]]
+id = "services.not-started"
+name = "stopped automatic services"
+summary = "Lists the services that are set to start with Windows but are not running now."
+usage = "stopped automatic services"
+patterns = ["stopped automatic services", "automatic services not running", "failed services", "which services failed to start", "which automatic services are stopped"]
+examples = ["stopped automatic services"]
+behind = "Reads the services from Windows management (`Win32_Service`) and keeps those with start type Auto whose state is not Running, with their last exit code. Some services stop by design once their work is done, so an entry is not always a fault."
+run = "$s = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.StartMode -eq 'Auto' -and $_.State -ne 'Running' }); if ($s.Count -eq 0) { Write-Output 'Every automatic service is running.' } else { $s | Sort-Object Name | Select-Object Name, DisplayName, State, ExitCode | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "services.start-automatic"
+name = "service automatic start"
+summary = "Sets one service to start by itself every time Windows starts."
+usage = "change service <service name> to automatic"
+patterns = ["change service {name} to automatic", "switch service {name} to automatic", "change start type of service {name} to automatic", "automatic start for service {name}", "service {name} start automatically"]
+examples = ["change service Spooler to automatic"]
+risk = "caution"
+warning = "This makes the {name} service start by itself every time Windows starts. It then uses memory and processor time in every session until its start type is changed back."
+admin = true
+changes = true
+behind = "Finds the service by its exact service name or display name and runs `Set-Service -StartupType Automatic`, the same as `sc config <name> start= auto`, and then shows the service. The service is not started now; only its start type changes."
+run = "$n = {name}; $s = @(Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -ne 1) { Write-Output 'No single service has exactly that name or display name. Nothing was changed.' } else { Set-Service -Name $s[0].Name -StartupType Automatic; Get-Service -Name $s[0].Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "services.start-manual"
+name = "service manual start"
+summary = "Sets one service to start only when Windows, a program or a person asks for it."
+usage = "change service <service name> to manual"
+patterns = ["change service {name} to manual", "switch service {name} to manual", "change start type of service {name} to manual", "manual start for service {name}", "service {name} start manually"]
+examples = ["change service Spooler to manual"]
+risk = "caution"
+warning = "This sets the {name} service to start only on request instead of with Windows. Anything that expects it to be running straight after sign-in may fail until the service is started."
+admin = true
+changes = true
+behind = "Finds the service by its exact service name or display name and runs `Set-Service -StartupType Manual`, the same as `sc config <name> start= demand`, and then shows the service. A running service keeps running; only its start type changes."
+run = "$n = {name}; $s = @(Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -ne 1) { Write-Output 'No single service has exactly that name or display name. Nothing was changed.' } else { Set-Service -Name $s[0].Name -StartupType Manual; Get-Service -Name $s[0].Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "services.disable"
+name = "disable service"
+summary = "Sets one service to disabled so that nothing can start it."
+usage = "disable service <service name>"
+patterns = ["disable service {name}", "change service {name} to disabled", "switch service {name} to disabled", "change start type of service {name} to disabled", "prevent service {name} from starting"]
+examples = ["disable service Fax"]
+risk = "caution"
+warning = "This blocks the {name} service from being started by Windows or by any program. Features that depend on it fail until the start type is set back; a copy that is running now is not stopped."
+admin = true
+changes = true
+behind = "Finds the service by its exact service name or display name and runs `Set-Service -StartupType Disabled`, the same as `sc config <name> start= disabled`, and then shows the service. It is undone with `change service <name> to manual` or `change service <name> to automatic`."
+run = "$n = {name}; $s = @(Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n }); if ($s.Count -ne 1) { Write-Output 'No single service has exactly that name or display name. Nothing was changed.' } else { Set-Service -Name $s[0].Name -StartupType Disabled; Get-Service -Name $s[0].Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "services.dependencies"
+name = "service dependencies"
+summary = "Shows which services one service needs and which services need it."
+usage = "service dependencies <service name>"
+patterns = ["service dependencies {name}", "dependencies of service {name}", "what does service {name} need", "what depends on service {name}", "what needs service {name}"]
+examples = ["service dependencies Spooler"]
+behind = "Finds the service by its service name or display name with `Get-Service` and prints its ServicesDependedOn and DependentServices lists, the information on the Dependencies tab of the Services console. Nothing is changed."
+run = "$n = {name}; $s = Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n } | Select-Object -First 1; if (-not $s) { Write-Output 'No service has exactly that name or display name.'; exit 1 }; Write-Output ('The ' + $s.Name + ' service needs these services:'); $s.ServicesDependedOn | Select-Object Name, DisplayName, Status | Format-Table -AutoSize; Write-Output ('These services need the ' + $s.Name + ' service:'); $s.DependentServices | Select-Object Name, DisplayName, Status | Format-Table -AutoSize"
+via = "powershell"

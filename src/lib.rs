@@ -5,6 +5,7 @@ pub mod admin;
 pub mod brand;
 pub mod commands;
 pub mod config;
+pub mod console;
 pub mod help;
 pub mod history;
 pub mod platform;

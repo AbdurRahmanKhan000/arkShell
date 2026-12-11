@@ -1,0 +1,79 @@
+# Startup and boot. Every command here is written entirely in this list.
+
+[group]
+id = "boot"
+title = "Startup and boot"
+summary = "See the boot mode and BIOS version, open the Startup folder, restart into recovery."
+
+[[command]]
+id = "boot.boot-mode"
+name = "boot mode"
+summary = "Shows whether this PC starts in UEFI mode or in legacy BIOS mode."
+usage = "boot mode"
+patterns = ["boot mode", "bios mode", "firmware type", "uefi or bios", "uefi or legacy", "is this pc uefi"]
+examples = ["boot mode"]
+behind = "Reads the value PEFirmwareType under HKLM\\SYSTEM\\CurrentControlSet\\Control (1 is legacy BIOS, 2 is UEFI), the value System Information shows as BIOS Mode."
+run = "$t = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control' -ErrorAction SilentlyContinue).PEFirmwareType; if ($t -eq 2) { 'This PC starts in UEFI mode.' } elseif ($t -eq 1) { 'This PC starts in legacy BIOS mode.' } else { 'Windows does not report the firmware type on this PC.' }"
+via = "powershell"
+
+[[command]]
+id = "boot.firmware-version"
+name = "bios version"
+summary = "Shows the maker, version and release date of the BIOS or UEFI firmware, and the serial number of the PC."
+usage = "bios version"
+patterns = ["bios version", "bios info", "bios date", "bios", "firmware version", "uefi version", "pc serial number"]
+examples = ["bios version"]
+behind = "Reads `Win32_BIOS`. Compare the version with the maker's support page to see whether a firmware update exists."
+run = "Get-CimInstance Win32_BIOS | Format-List Manufacturer, SMBIOSBIOSVersion, @{ Name = 'ReleaseDate'; Expression = { $_.ReleaseDate.ToString('yyyy-MM-dd') } }, SerialNumber"
+via = "powershell"
+
+[[command]]
+id = "boot.boot-configuration"
+name = "boot configuration"
+summary = "Lists the entries of the Windows boot menu and the boot manager settings, without changing them."
+usage = "boot configuration"
+patterns = ["boot configuration", "boot configuration data", "boot entries", "boot menu entries", "boot loader entries"]
+examples = ["boot configuration"]
+risk = "caution"
+warning = "This only lists the boot entries and changes nothing, but Windows shows the boot configuration to administrators alone, so a permission prompt appears first."
+admin = true
+behind = "Runs `bcdedit /enum` in an administrator window."
+run = "bcdedit /enum"
+
+[[command]]
+id = "boot.restart-advanced"
+name = "restart to advanced startup"
+summary = "Restarts the PC into the blue Advanced startup menu, from which safe mode, startup repair and recovery tools are reached."
+usage = "restart to advanced startup"
+patterns = ["restart to advanced startup", "restart into advanced startup", "restart to recovery", "restart into recovery", "restart to safe mode", "restart into safe mode", "advanced startup", "boot to recovery"]
+examples = ["restart to advanced startup"]
+risk = "caution"
+warning = "This restarts the PC at once into the Advanced startup menu. Every open app closes and unsaved work is lost; choose Continue in that menu to return to Windows normally."
+changes = true
+behind = "Runs `shutdown /r /o /t 0`. For safe mode choose Troubleshoot > Advanced options > Startup Settings > Restart in the menu. A drive protected by BitLocker may ask for its recovery key."
+run = "shutdown /r /o /t 0"
+
+[[command]]
+id = "boot.restart-firmware"
+name = "restart to bios"
+summary = "Restarts the PC straight into its BIOS or UEFI firmware settings."
+usage = "restart to bios"
+patterns = ["restart to bios", "restart into bios", "restart to uefi", "restart into uefi", "restart to firmware settings", "restart into firmware settings", "boot to bios", "enter bios"]
+examples = ["restart to bios"]
+risk = "caution"
+warning = "This restarts the PC at once into the firmware settings screen. Every open app closes and unsaved work is lost; a wrong change in that screen can stop the PC from starting."
+admin = true
+changes = true
+behind = "Runs `shutdown /r /fw /t 0` in an administrator window. It works only on PCs that start in UEFI mode."
+run = "shutdown /r /fw /t 0"
+fail = "Windows could not restart into the firmware settings. This works only on PCs that start in UEFI mode."
+
+[[command]]
+id = "boot.startup-folder"
+name = "startup folder"
+summary = "Opens your own Startup folder; shortcuts placed in it start when you sign in."
+usage = "startup folder"
+patterns = ["startup folder", "user startup folder", "personal startup folder", "launch startup folder", "startup shortcuts folder"]
+examples = ["startup folder"]
+behind = "Opens `shell:startup` in File Explorer."
+run = "start shell:startup"

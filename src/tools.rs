@@ -98,8 +98,8 @@ impl Tools for SystemTools {
             .stdin(std::process::Stdio::null())
             .output()
             .map_err(start_error)?;
-        let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-        let errors = String::from_utf8_lossy(&output.stderr);
+        let mut text = crate::platform::decode_tool_output(&output.stdout);
+        let errors = crate::platform::decode_tool_output(&output.stderr);
         if !errors.trim().is_empty() {
             if !text.is_empty() && !text.ends_with('\n') {
                 text.push('\n');

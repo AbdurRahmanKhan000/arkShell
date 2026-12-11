@@ -1,0 +1,77 @@
+# System reports. Every command here is written entirely in this list.
+
+[group]
+id = "reports"
+title = "System reports"
+summary = "Save reports about this PC to Documents and show activation and install date."
+
+[[command]]
+id = "reports.system"
+name = "system report"
+summary = "Saves the full Windows system summary (hardware, Windows version, memory, network cards, installed fixes) to a dated text file in Documents."
+usage = "system report"
+patterns = ["system report", "save system report", "system summary report", "system summary to file", "complete system report", "pc report"]
+examples = ["system report"]
+changes = true
+behind = "Runs `systeminfo`, which takes a few seconds to collect its data. The result is written with `Out-File` to a new file whose name carries the date and time; if that name is already taken, nothing is written."
+run = "$f = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('pc-report-system-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss') + '.txt'); if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Wait a second and try again.' } else { systeminfo | Out-File -LiteralPath $f -Encoding utf8 -Width 300; 'Saved: ' + $f }"
+via = "powershell"
+
+[[command]]
+id = "reports.programs"
+name = "installed programs report"
+summary = "Saves the list of installed desktop programs with version and publisher to a dated text file in Documents."
+usage = "installed programs report"
+patterns = ["installed programs report", "save installed programs", "installed programs to file", "programs report", "software report", "installed software report"]
+examples = ["installed programs report"]
+changes = true
+behind = "Reads the Uninstall entries of the Registry for all users and for your account, the same entries that Programs and Features shows. Apps from the Microsoft Store are not part of this list. The result is written with `Out-File` to a new file whose name carries the date and time; if that name is already taken, nothing is written."
+run = "$f = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('pc-report-programs-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss') + '.txt'); if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Wait a second and try again.' } else { Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | Sort-Object DisplayName -Unique | Select-Object DisplayName, DisplayVersion, Publisher | Format-Table -AutoSize | Out-File -LiteralPath $f -Encoding utf8 -Width 300; 'Saved: ' + $f }"
+via = "powershell"
+
+[[command]]
+id = "reports.network"
+name = "network report"
+summary = "Saves the full network configuration (addresses, DNS servers, gateways and network adapters) to a dated text file in Documents."
+usage = "network report"
+patterns = ["network report", "save network report", "network configuration report", "network configuration to file", "ip configuration report"]
+examples = ["network report"]
+changes = true
+behind = "Runs `ipconfig /all` and adds the adapter list from `Get-NetAdapter`. The file contains the MAC addresses and IP addresses of this PC. The result is written with `Out-File` to a new file whose name carries the date and time; if that name is already taken, nothing is written."
+run = "$f = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('pc-report-network-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss') + '.txt'); if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Wait a second and try again.' } else { $(ipconfig /all; Get-NetAdapter | Sort-Object Name | Format-Table -AutoSize Name, InterfaceDescription, Status, LinkSpeed, MacAddress) | Out-File -LiteralPath $f -Encoding utf8 -Width 300; 'Saved: ' + $f }"
+via = "powershell"
+
+[[command]]
+id = "reports.wifi-report"
+name = "wifi report"
+summary = "Asks Windows to build its Wi-Fi history report for the last three days: connections, disconnections and errors, as a web page."
+usage = "wifi report"
+patterns = ["wifi report", "wi-fi report", "wireless report", "wlan report", "wifi history report", "wifi connection report"]
+examples = ["wifi report"]
+risk = "caution"
+warning = "This asks Windows for a Wi-Fi history report of the last three days. It replaces the previous wlan-report-latest.html, and the report names the networks this PC used and when."
+admin = true
+changes = true
+behind = "Runs `netsh wlan show wlanreport` in an administrator window. Windows writes the report to C:\\ProgramData\\Microsoft\\Windows\\WlanReport\\wlan-report-latest.html and prints that path."
+run = "netsh wlan show wlanreport"
+
+[[command]]
+id = "reports.activation"
+name = "activation status"
+summary = "Shows the Windows licence: edition, licence channel, part of the product key and whether Windows is activated permanently."
+usage = "activation status"
+patterns = ["activation status", "windows activation", "windows activation status", "is windows activated", "windows licence", "windows license", "licence status", "license status"]
+examples = ["activation status"]
+behind = "Runs the Windows licensing script twice through `cscript`: `slmgr.vbs /dli` for the licence details and `slmgr.vbs /xpr` for the activation state. Only the last five characters of the product key are shown. Nothing is changed."
+run = "cscript //nologo %SystemRoot%\\System32\\slmgr.vbs /dli & cscript //nologo %SystemRoot%\\System32\\slmgr.vbs /xpr"
+
+[[command]]
+id = "reports.install-date"
+name = "windows install date"
+summary = "Shows when this copy of Windows was installed, with its edition, version and build, and how many days ago that was."
+usage = "windows install date"
+patterns = ["windows install date", "windows installation date", "when was windows installed", "installation date of windows", "windows age", "how old is this windows"]
+examples = ["windows install date"]
+behind = "Reads `Win32_OperatingSystem` with `Get-CimInstance`. After a large feature update Windows records the date of that update as the installation date."
+run = "$o = Get-CimInstance Win32_OperatingSystem; [pscustomobject]@{ Edition = $o.Caption; Version = $o.Version; Build = $o.BuildNumber; 'Installed on' = $o.InstallDate.ToString('dddd, d MMMM yyyy, HH:mm'); 'Days since installation' = ((Get-Date) - $o.InstallDate).Days } | Format-List"
+via = "powershell"

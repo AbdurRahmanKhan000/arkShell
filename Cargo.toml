@@ -1,6 +1,6 @@
 [package]
 name = "arkshell"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 authors = ["Abdur Rahman Khan"]
 description = "arkShell - easy commands for Windows"
@@ -24,6 +24,7 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
+    "Win32_Globalization",
     "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Console",

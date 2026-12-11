@@ -1,0 +1,155 @@
+# Connections. Every command here is written entirely in this list.
+
+[group]
+id = "connections"
+title = "Connections"
+summary = "Network profile, proxy, DNS servers, routes, and switching an adapter on or off."
+
+[[command]]
+id = "connections.network-profile"
+name = "network profile"
+summary = "Shows whether each connected network is treated as public or private."
+usage = "network profile"
+patterns = ["network profile", "network profiles", "network category", "connection profile", "is network public or private", "is network private", "is network public"]
+examples = ["network profile"]
+behind = "Reads the profile of each connected network with `Get-NetConnectionProfile`. Nothing is changed."
+run = "Get-NetConnectionProfile | Select-Object Name, InterfaceAlias, NetworkCategory, IPv4Connectivity, IPv6Connectivity | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "connections.make-private"
+name = "mark connection private"
+summary = "Marks the network of one connection as private, for a home or office network you trust."
+usage = "mark connection <connection name> as private"
+patterns = ["mark connection {adapter} as private", "mark network {adapter} as private", "change connection {adapter} to private", "change network {adapter} to private", "private network on {adapter}"]
+examples = ["mark connection Wi-Fi as private"]
+risk = "caution"
+warning = "This marks the network on {adapter} as private. Other devices on that network can then find this PC and reach the folders and printers it shares, so use it only on a network you trust."
+admin = true
+changes = true
+behind = "Runs `Set-NetConnectionProfile -NetworkCategory Private` for the connection and then shows its new profile. The firewall rules of the private profile apply from that moment."
+run = "Set-NetConnectionProfile -InterfaceAlias {adapter} -NetworkCategory Private; Get-NetConnectionProfile -InterfaceAlias {adapter} | Select-Object Name, InterfaceAlias, NetworkCategory | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "connections.make-public"
+name = "mark connection public"
+summary = "Marks the network of one connection as public, for cafes, airports and other shared networks."
+usage = "mark connection <connection name> as public"
+patterns = ["mark connection {adapter} as public", "mark network {adapter} as public", "change connection {adapter} to public", "change network {adapter} to public", "public network on {adapter}"]
+examples = ["mark connection Wi-Fi as public"]
+risk = "caution"
+warning = "This marks the network on {adapter} as public. This PC is hidden from other devices there, so shared folders, shared printers and screen casting to it stop working on that network."
+admin = true
+changes = true
+behind = "Runs `Set-NetConnectionProfile -NetworkCategory Public` for the connection and then shows its new profile. The firewall rules of the public profile apply from that moment."
+run = "Set-NetConnectionProfile -InterfaceAlias {adapter} -NetworkCategory Public; Get-NetConnectionProfile -InterfaceAlias {adapter} | Select-Object Name, InterfaceAlias, NetworkCategory | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "connections.proxy-status"
+name = "proxy status"
+summary = "Shows the proxy that Windows services use and the proxy set for your own account."
+usage = "proxy status"
+patterns = ["proxy status", "proxy", "current proxy", "proxy in use", "is proxy on", "which proxy is used"]
+examples = ["proxy status"]
+behind = "Runs `netsh winhttp show proxy` for the system proxy and reads ProxyEnable, ProxyServer, ProxyOverride and AutoConfigURL from the Internet Settings key of your account in the Registry. Nothing is changed."
+run = "netsh winhttp show proxy; Write-Output 'Proxy of your account (ProxyEnable 1 = on, 0 = off):'; Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings' | Select-Object ProxyEnable, ProxyServer, ProxyOverride, AutoConfigURL | Format-List"
+via = "powershell"
+
+[[command]]
+id = "connections.reset-system-proxy"
+name = "reset system proxy"
+summary = "Removes the system (WinHTTP) proxy so that Windows services connect directly."
+usage = "reset system proxy"
+patterns = ["reset system proxy", "reset winhttp proxy", "clear system proxy", "clear winhttp proxy", "direct access for system proxy"]
+examples = ["reset system proxy"]
+risk = "caution"
+warning = "This removes the WinHTTP proxy that Windows Update and other services use, so they connect directly. On a network that only allows access through a proxy they lose their internet connection."
+admin = true
+changes = true
+behind = "Runs `netsh winhttp reset proxy` in an administrator window. The proxy of your own account in Settings is not touched."
+run = "netsh winhttp reset proxy"
+done = "The system proxy was removed. Windows services now connect directly."
+
+[[command]]
+id = "connections.dns-servers"
+name = "dns servers"
+summary = "Shows the DNS servers each network adapter uses."
+usage = "dns servers"
+patterns = ["dns servers", "dns server", "dns settings", "name servers", "which dns", "which dns server is used"]
+examples = ["dns servers"]
+behind = "Reads the DNS server addresses of every adapter that has any with `Get-DnsClientServerAddress`. Nothing is changed."
+run = "Get-DnsClientServerAddress | Where-Object { $_.ServerAddresses } | Select-Object InterfaceAlias, @{ n = 'Family'; e = { if ($_.AddressFamily -eq 2) { 'IPv4' } else { 'IPv6' } } }, @{ n = 'Servers'; e = { $_.ServerAddresses -join ', ' } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "connections.change-dns"
+name = "change dns"
+summary = "Sets the first and second DNS server of one network adapter to the addresses you give."
+usage = "change dns of <adapter> to <first address> and <second address>"
+patterns = ["change dns of {adapter} to {primary} and {secondary}", "change dns servers of {adapter} to {primary} and {secondary}", "change dns on {adapter} to {primary} and {secondary}", "use dns {primary} and {secondary} on {adapter}"]
+examples = ["change dns of Wi-Fi to 1.1.1.1 and 1.0.0.1"]
+risk = "caution"
+warning = "This replaces the DNS servers of {adapter} with {primary} and {secondary}. If those addresses are wrong or unreachable, websites stop opening by name until DNS is set back to automatic."
+admin = true
+changes = true
+behind = "Runs `Set-DnsClientServerAddress -ServerAddresses` for the adapter and then shows the servers it now uses. The addresses the router hands out are ignored from then on."
+run = "Set-DnsClientServerAddress -InterfaceAlias {adapter} -ServerAddresses {primary},{secondary}; Get-DnsClientServerAddress -InterfaceAlias {adapter} | Where-Object { $_.ServerAddresses } | ForEach-Object { $_.InterfaceAlias + ': ' + ($_.ServerAddresses -join ' and ') }"
+via = "powershell"
+slots = { primary = "host", secondary = "host" }
+
+[[command]]
+id = "connections.automatic-dns"
+name = "automatic dns"
+summary = "Returns one network adapter to the DNS servers that the router or network hands out."
+usage = "automatic dns on <adapter>"
+patterns = ["automatic dns on {adapter}", "automatic dns for {adapter}", "dns automatic on {adapter}", "reset dns servers of {adapter}", "obtain dns automatically on {adapter}"]
+examples = ["automatic dns on Wi-Fi"]
+risk = "caution"
+warning = "This deletes the DNS servers entered by hand for {adapter} and uses the ones the network hands out. A custom filter or private DNS service you had set there stops being used."
+admin = true
+changes = true
+behind = "Runs `Set-DnsClientServerAddress -ResetServerAddresses` for the adapter and then shows the servers it now uses."
+run = "Set-DnsClientServerAddress -InterfaceAlias {adapter} -ResetServerAddresses; Get-DnsClientServerAddress -InterfaceAlias {adapter} | Select-Object InterfaceAlias, @{ n = 'Servers'; e = { $_.ServerAddresses -join ', ' } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "connections.routing-table"
+name = "routing table"
+summary = "Shows the routes this PC uses to decide where network traffic is sent."
+usage = "routing table"
+patterns = ["routing table", "routes", "network routes", "ip routes", "routing"]
+examples = ["routing table"]
+behind = "Runs `route print`, which lists the interfaces and the IPv4 and IPv6 route tables. Nothing is changed."
+run = "route print"
+
+[[command]]
+id = "connections.enable-adapter"
+name = "enable adapter"
+summary = "Switches a disabled network adapter back on."
+usage = "enable adapter <adapter name>"
+patterns = ["enable adapter {adapter}", "enable network adapter {adapter}", "enable connection {adapter}", "turn on adapter {adapter}", "switch on adapter {adapter}"]
+examples = ["enable adapter Ethernet"]
+risk = "caution"
+warning = "This switches the network adapter {adapter} back on. The PC may join a network through it straight away, including a network you had deliberately disconnected from."
+admin = true
+changes = true
+behind = "Finds the adapter by its exact name, runs `Enable-NetAdapter` for it and then shows its state and link speed."
+run = "$n = {adapter}; $a = @(Get-NetAdapter | Where-Object { $_.Name -eq $n }); if ($a.Count -ne 1) { Write-Output 'No network adapter has exactly that name. Nothing was changed.' } else { $a | Enable-NetAdapter -Confirm:$false; Get-NetAdapter | Where-Object { $_.Name -eq $n } | Select-Object Name, Status, LinkSpeed | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "connections.disable-adapter"
+name = "disable adapter"
+summary = "Switches a network adapter off until it is enabled again."
+usage = "disable adapter <adapter name>"
+patterns = ["disable adapter {adapter}", "disable network adapter {adapter}", "disable connection {adapter}", "turn off adapter {adapter}", "switch off adapter {adapter}"]
+examples = ["disable adapter Ethernet"]
+risk = "caution"
+warning = "This switches the network adapter {adapter} off. Every connection through it drops at once, downloads and calls included, and it stays off after a restart until you enable it again."
+admin = true
+changes = true
+behind = "Finds the adapter by its exact name, runs `Disable-NetAdapter` for it and then shows its state. The adapter and its settings are kept; `enable adapter` switches it on again."
+run = "$n = {adapter}; $a = @(Get-NetAdapter | Where-Object { $_.Name -eq $n }); if ($a.Count -ne 1) { Write-Output 'No network adapter has exactly that name. Nothing was changed.' } else { $a | Disable-NetAdapter -Confirm:$false; Get-NetAdapter | Where-Object { $_.Name -eq $n } | Select-Object Name, Status | Format-Table -AutoSize }"
+via = "powershell"

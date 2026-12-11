@@ -1,0 +1,120 @@
+# Storage and volumes. Every command here is written entirely in this list.
+
+[group]
+id = "storage"
+title = "Storage and volumes"
+summary = "See partitions and volumes, optimise a drive, change its label, mount a disk image."
+
+[[command]]
+id = "storage.partitions"
+name = "partitions"
+summary = "Lists the partitions of every disk with their number, drive letter, size and type."
+usage = "partitions"
+patterns = ["partitions", "partition list", "disk partitions", "all partitions", "partition table", "partitions on disks"]
+examples = ["partitions"]
+behind = "Reads the partitions with `Get-Partition`, the same list Disk Management shows, including recovery and system partitions that have no drive letter."
+run = "Get-Partition | Sort-Object DiskNumber, PartitionNumber | Format-Table DiskNumber, PartitionNumber, DriveLetter, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB, 1) } }, Type, IsBoot, IsSystem -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "storage.volume-details"
+name = "volume details"
+summary = "Lists every volume, including those without a drive letter, with its label, file system, health, size and free space."
+usage = "volume details"
+patterns = ["volume details", "volume list", "all volumes", "file systems", "volume health", "volumes with file system", "hidden volumes"]
+examples = ["volume details"]
+behind = "Reads the volumes with `Get-Volume`. Unlike the drive list, this includes recovery and EFI volumes and the health Windows reports for each file system."
+run = "Get-Volume | Sort-Object DriveLetter | Format-Table DriveLetter, FileSystemLabel, FileSystem, DriveType, HealthStatus, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB, 1) } }, @{ Name = 'FreeGB'; Expression = { [math]::Round($_.SizeRemaining / 1GB, 1) } } -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "storage.disk-layout"
+name = "disk layout"
+summary = "Shows each disk with its number, partition style (GPT or MBR), connection type, size and whether Windows starts from it."
+usage = "disk layout"
+patterns = ["disk layout", "partition style", "disk partition style", "gpt or mbr", "is disk gpt", "disk numbers"]
+examples = ["disk layout"]
+behind = "Reads the disks with `Get-Disk`. The disk numbers are the ones Disk Management and diskpart use."
+run = "Get-Disk | Sort-Object Number | Format-Table Number, FriendlyName, PartitionStyle, BusType, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB) } }, IsBoot, IsSystem, OperationalStatus -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "storage.trim-status"
+name = "trim status"
+summary = "Shows whether Windows sends TRIM commands to solid-state drives."
+usage = "trim status"
+patterns = ["trim status", "is trim on", "is trim enabled", "ssd trim", "ssd trim status", "check trim"]
+examples = ["trim status"]
+behind = "Runs `fsutil behavior query DisableDeleteNotify`. The value 0 means TRIM is on; 1 means it is off."
+run = "fsutil behavior query DisableDeleteNotify"
+
+[[command]]
+id = "storage.optimise-drive"
+name = "optimise drive"
+summary = "Optimises one drive in the way that suits it: TRIM for a solid-state drive, defragmentation for a hard disk."
+usage = "optimise drive <drive>"
+patterns = ["optimise drive {drive}", "optimize drive {drive}", "defragment drive {drive}", "defragment {drive}", "trim drive {drive}"]
+examples = ["optimise drive d"]
+risk = "caution"
+warning = "This optimises drive {drive} in an administrator window. On a hard disk the defragmentation can take hours and slows the PC meanwhile; closing the window stops it safely."
+admin = true
+changes = true
+behind = "Runs `defrag <drive> /O`, which lets Windows choose the proper optimisation for the media type, the same as the Optimise button in the Optimise Drives window."
+run = "defrag {drive} /O"
+slots = { drive = "drive" }
+
+[[command]]
+id = "storage.disk-cleanup"
+name = "disk cleanup"
+summary = "Opens the Windows Disk Clean-up tool, where you choose which kinds of unneeded files to delete."
+usage = "disk cleanup"
+patterns = ["disk cleanup", "disk clean-up", "disk cleanup tool", "windows disk cleanup", "launch disk cleanup", "clean up disk", "free up disk space"]
+examples = ["disk cleanup"]
+behind = "Starts `cleanmgr.exe`. Nothing is deleted until you tick the file types and press OK in that window."
+run = "start cleanmgr"
+
+[[command]]
+id = "storage.change-label"
+name = "change drive label"
+summary = "Changes the name (volume label) that File Explorer shows for a drive."
+usage = "change label of <drive> to <name>"
+patterns = ["change label of {drive} to {name}", "change drive label {drive} to {name}", "change volume label {drive} to {name}", "relabel drive {drive} to {name}", "name drive {drive} as {name}"]
+examples = ["change label of e to Backup"]
+risk = "caution"
+warning = "This replaces the volume label of drive {drive}. Files are untouched, but backup jobs and scripts that find the drive by its old label will no longer find it."
+admin = true
+changes = true
+behind = "Runs `Set-Volume -NewFileSystemLabel` for that drive letter in an administrator window, then shows the result. NTFS accepts up to 32 characters and FAT32 up to 11."
+run = "Set-Volume -DriveLetter (Write-Output {drive}).Substring(0, 1) -NewFileSystemLabel {name}; Get-Volume -DriveLetter (Write-Output {drive}).Substring(0, 1) | Format-Table DriveLetter, FileSystemLabel, FileSystem -AutoSize"
+via = "powershell"
+slots = { drive = "drive", name = "text" }
+
+[[command]]
+id = "storage.mount-image"
+name = "mount image"
+summary = "Mounts an ISO disk image as a virtual drive and shows the drive letter it received."
+usage = "mount image <file>"
+patterns = ["mount image {file}", "mount iso {file}", "mount disk image {file}", "attach image {file}", "attach iso {file}"]
+examples = ["mount image ubuntu.iso"]
+risk = "caution"
+warning = "This attaches the image file as a new virtual drive with its own letter. Programs on the image become runnable, so mount only images from a source you trust."
+changes = true
+behind = "Runs `Mount-DiskImage -ImagePath` and reads the new volume with `Get-Volume`, the same as Mount in the right-click menu of File Explorer. An ISO is mounted read-only."
+run = "Mount-DiskImage -ImagePath {file} -PassThru | Get-Volume | Format-Table DriveLetter, FileSystemLabel, FileSystem, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB, 2) } } -AutoSize"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "storage.dismount-image"
+name = "dismount image"
+summary = "Detaches a mounted disk image so that its virtual drive disappears."
+usage = "dismount image <file>"
+patterns = ["dismount image {file}", "dismount iso {file}", "unmount image {file}", "unmount iso {file}", "detach image {file}", "eject image {file}"]
+examples = ["dismount image ubuntu.iso"]
+risk = "caution"
+warning = "This detaches the image and removes its virtual drive at once. A program that is installing or copying from that drive fails, so finish such work first."
+changes = true
+behind = "Runs `Dismount-DiskImage -ImagePath`, the same as Eject on the virtual drive in File Explorer. The image file itself is not changed."
+run = "Dismount-DiskImage -ImagePath {file} -ErrorAction Stop | Out-Null; 'The disk image was dismounted and its drive letter is free again.'"
+via = "powershell"
+slots = { file = "existing" }
