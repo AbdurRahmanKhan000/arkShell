@@ -1,0 +1,91 @@
+# Apps: installed programs and the Windows package manager (winget).
+
+[group]
+id = "apps"
+title = "Apps"
+summary = "See what is installed, and find, install, update or remove apps with the Windows package manager."
+
+[[command]]
+id = "apps.installed-apps"
+name = "installed apps"
+summary = "Lists the apps installed on this PC, or only those whose name contains a word."
+usage = "installed apps [name]"
+patterns = ["installed apps", "installed apps {name}", "installed programs", "installed programs {name}", "installed software", "list apps", "list installed apps", "apps", "is {name} installed", "do i have {name}"]
+examples = ["installed apps", "installed apps office", "is git installed"]
+behind = "Reads the uninstall entries of the Registry, the list Settings > Apps > Installed apps is built from. Apps from the Microsoft Store are not in that list; `winget list` shows those too."
+
+[[command]]
+id = "apps.search-apps"
+name = "search apps"
+summary = "Searches the Windows package manager for apps that can be installed."
+usage = "search apps <name>"
+patterns = ["search apps {name}", "search app {name}", "search for app {name}", "search for apps {name}", "find app to install {name}", "find software {name}", "look up app {name}", "available apps {name}"]
+examples = ["search apps vlc", "find software pdf reader"]
+behind = "Searches the winget catalogue over the internet, the same as `winget search`. Nothing is downloaded or installed."
+
+[[command]]
+id = "apps.app-info"
+name = "app info"
+summary = "Shows the details of an app: publisher, version, home page and where it is downloaded from."
+usage = "app info <name>"
+patterns = ["app info {name}", "app information {name}", "app details {name}", "info about app {name}", "details of app {name}", "about app {name}"]
+examples = ["app info vlc"]
+behind = "Reads the package details from the winget catalogue, the same as `winget show`. Nothing is installed."
+
+[[command]]
+id = "apps.install-app"
+name = "install app"
+summary = "Downloads and installs an app with the Windows package manager."
+usage = "install app <name>"
+patterns = ["install app {name}", "install {name}", "install program {name}", "install software {name}", "download and install {name}", "get app {name}", "add app {name}"]
+examples = ["install app vlc", "install 7zip"]
+risk = "caution"
+warning = "This downloads {name} from the internet and installs it on this PC. Install only software you know and trust, because an installer can change system settings."
+changes = true
+behind = "Installs the exact package found for the name, the same as `winget install --id <package> --exact`. The installer may show its own windows and Windows may ask for administrator permission."
+
+[[command]]
+id = "apps.uninstall-app"
+name = "uninstall app"
+summary = "Removes an installed app from this PC."
+usage = "uninstall app <name>"
+patterns = ["uninstall app {name}", "uninstall {name}", "uninstall program {name}", "uninstall software {name}", "remove app {name}", "remove program {name}", "remove software {name}"]
+examples = ["uninstall app vlc"]
+risk = "caution"
+warning = "This removes {name} from this PC. Settings and data stored inside the app may be deleted with it, and it must be installed again before it can be used."
+changes = true
+behind = "Runs the uninstaller of the app, the same as `winget uninstall --id <package> --exact` or Uninstall in Settings > Apps."
+
+[[command]]
+id = "apps.update-app"
+name = "update app"
+summary = "Updates one installed app to its newest version."
+usage = "update app <name>"
+patterns = ["update app {name}", "update {name}", "update program {name}", "update software {name}", "upgrade app {name}", "upgrade {name}", "upgrade program {name}"]
+examples = ["update app vlc"]
+risk = "caution"
+warning = "This replaces {name} with its newest version. The app is closed while it is updated, so save your work in it first; returning to the old version is not offered."
+changes = true
+behind = "Updates the package, the same as `winget upgrade --id <package> --exact`. Windows may ask for administrator permission."
+
+[[command]]
+id = "apps.update-all-apps"
+name = "update all apps"
+summary = "Updates every installed app that has a newer version."
+usage = "update all apps"
+patterns = ["update all apps", "update all", "update all programs", "update all software", "update everything", "upgrade all apps", "upgrade all", "upgrade everything", "update apps"]
+examples = ["update all apps"]
+risk = "caution"
+warning = "This updates every app that has a newer version, one after another. It can take a long time, uses a lot of internet data and closes open apps while they are updated."
+changes = true
+behind = "Shows the apps with a newer version, like `winget upgrade`, then updates them all, the same as `winget upgrade --all`."
+
+[[command]]
+id = "apps.default-apps"
+name = "default apps"
+summary = "Opens the Windows page where the default browser, mail app and other default apps are chosen."
+usage = "default apps"
+patterns = ["default apps", "default programs", "default app settings", "change default apps", "choose default apps", "default browser"]
+examples = ["default apps"]
+changes = true
+behind = "Opens Settings > Apps > Default apps, the same as `start ms-settings:defaultapps`. Windows lets only the user change a default, so nothing is changed by the shell."

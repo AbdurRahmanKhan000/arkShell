@@ -13,6 +13,10 @@ pub const SOURCES: &[(&str, &str)] = &[
     ("files.toml", include_str!("../commands/files.toml")),
     ("processes.toml", include_str!("../commands/processes.toml")),
     ("disk.toml", include_str!("../commands/disk.toml")),
+    ("network.toml", include_str!("../commands/network.toml")),
+    ("system.toml", include_str!("../commands/system.toml")),
+    ("apps.toml", include_str!("../commands/apps.toml")),
+    ("power.toml", include_str!("../commands/power.toml")),
 ];
 
 /// The watch-list of dangerous raw Windows commands.

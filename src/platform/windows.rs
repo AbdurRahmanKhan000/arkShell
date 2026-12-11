@@ -1,8 +1,9 @@
 //! The Windows side: every direct call into Windows is in this file.
 
 use super::{
-    civil_from_unix, note_interrupt, parse_listener_table, AppWindow, DriveInfo, DriveKind,
-    LocalTime, PlatformError, PlatformResult, ProcessInfo, RecycleInfo, TCP4_ROW, TCP6_ROW,
+    battery_from_status, civil_from_unix, note_interrupt, parse_listener_table, AppWindow, Battery,
+    ConsoleFacts, DriveInfo, DriveKind, LocalTime, Memory, PlatformError, PlatformResult,
+    ProcessInfo, RecycleInfo, TCP4_ROW, TCP6_ROW,
 };
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
@@ -21,8 +22,9 @@ use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
 };
 use windows_sys::Win32::System::Console::{
-    GetConsoleMode, GetStdHandle, SetConsoleCP, SetConsoleCtrlHandler, SetConsoleMode,
-    SetConsoleOutputCP, SetConsoleTitleW, STD_OUTPUT_HANDLE,
+    GetConsoleMode, GetConsoleOutputCP, GetConsoleScreenBufferInfo, GetCurrentConsoleFontEx,
+    GetStdHandle, SetConsoleCP, SetConsoleCtrlHandler, SetConsoleMode, SetConsoleOutputCP,
+    SetConsoleTitleW, CONSOLE_FONT_INFOEX, CONSOLE_SCREEN_BUFFER_INFO, STD_OUTPUT_HANDLE,
 };
 use windows_sys::Win32::System::Diagnostics::Debug::SetErrorMode;
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
@@ -30,7 +32,8 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows_sys::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
 use windows_sys::Win32::System::Threading::{
-    GetCurrentProcess, GetProcessTimes, OpenProcess, OpenProcessToken, TerminateProcess,
+    GetCurrentProcess, GetProcessTimes, GetSystemTimes, OpenProcess, OpenProcessToken,
+    TerminateProcess,
 };
 use windows_sys::Win32::System::Time::SystemTimeToTzSpecificLocalTime;
 use windows_sys::Win32::System::IO::DeviceIoControl;
@@ -645,6 +648,159 @@ pub fn eject(letter: char) -> PlatformResult<()> {
     // One byte: 0 = removal is allowed.
     volume_control(&volume, IOCTL_STORAGE_MEDIA_REMOVAL, Some(&[0]));
     if !volume_control(&volume, IOCTL_STORAGE_EJECT_MEDIA, None) {
+        return Err(last_error());
+    }
+    Ok(())
+}
+
+// ---------- console facts, memory, uptime, processor load, power ----------
+
+/// The font family bit Windows sets for fonts that can draw every character.
+const TMPF_TRUETYPE: u32 = 0x04;
+
+/// What the console window can show: its width, and whether block
+/// characters are drawn correctly (UTF-8 output, colour codes understood
+/// and not one of the old raster fonts).
+pub fn console_facts() -> ConsoleFacts {
+    // SAFETY: plain console calls; every structure is a valid, correctly
+    // sized place for the result and is only read after a success.
+    unsafe {
+        let output = GetStdHandle(STD_OUTPUT_HANDLE);
+        let mut mode = 0u32;
+        if GetConsoleMode(output, &mut mode) == 0 {
+            return ConsoleFacts {
+                width: None,
+                blocks: false,
+            };
+        }
+        let mut info: CONSOLE_SCREEN_BUFFER_INFO = std::mem::zeroed();
+        let width = if GetConsoleScreenBufferInfo(output, &mut info) != 0 {
+            let columns = i32::from(info.srWindow.Right) - i32::from(info.srWindow.Left) + 1;
+            (columns > 0).then_some(columns as usize)
+        } else {
+            None
+        };
+        let mut font: CONSOLE_FONT_INFOEX = std::mem::zeroed();
+        font.cbSize = std::mem::size_of::<CONSOLE_FONT_INFOEX>() as u32;
+        let raster_font = GetCurrentConsoleFontEx(output, 0, &mut font) != 0
+            && font.FontFamily & TMPF_TRUETYPE == 0
+            && font.FaceName[0] != 0;
+        let blocks = GetConsoleOutputCP() == CODE_PAGE_UTF8
+            && mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING != 0
+            && !raster_font;
+        ConsoleFacts { width, blocks }
+    }
+}
+
+/// The memory numbers of Windows (`MEMORYSTATUSEX`).
+#[repr(C)]
+struct MemoryStatus {
+    length: u32,
+    load: u32,
+    total_physical: u64,
+    available_physical: u64,
+    total_page_file: u64,
+    available_page_file: u64,
+    total_virtual: u64,
+    available_virtual: u64,
+    available_extended_virtual: u64,
+}
+
+/// The power numbers of Windows (`SYSTEM_POWER_STATUS`).
+#[repr(C)]
+struct PowerStatus {
+    line: u8,
+    flag: u8,
+    percent: u8,
+    system_flag: u8,
+    seconds_left: u32,
+    seconds_full: u32,
+}
+
+#[link(name = "kernel32")]
+extern "system" {
+    fn GlobalMemoryStatusEx(status: *mut MemoryStatus) -> i32;
+    fn GetTickCount64() -> u64;
+    fn GetSystemPowerStatus(status: *mut PowerStatus) -> i32;
+}
+
+#[link(name = "powrprof")]
+extern "system" {
+    fn IsPwrSuspendAllowed() -> u8;
+    fn IsPwrHibernateAllowed() -> u8;
+    fn SetSuspendState(hibernate: u8, force: u8, wake_events_disabled: u8) -> u8;
+}
+
+pub fn memory() -> PlatformResult<Memory> {
+    // SAFETY: `status` is a valid structure of the size written in `length`.
+    unsafe {
+        let mut status: MemoryStatus = std::mem::zeroed();
+        status.length = std::mem::size_of::<MemoryStatus>() as u32;
+        if GlobalMemoryStatusEx(&mut status) == 0 {
+            return Err(last_error());
+        }
+        Ok(Memory {
+            total: status.total_physical,
+            available: status.available_physical,
+        })
+    }
+}
+
+/// Seconds since Windows started.
+pub fn uptime_seconds() -> PlatformResult<u64> {
+    // SAFETY: the call takes no arguments and cannot fail.
+    Ok(unsafe { GetTickCount64() } / 1000)
+}
+
+/// Idle time and total time of all processors, in the same unit.
+pub fn cpu_times() -> PlatformResult<(u64, u64)> {
+    let zero = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let (mut idle, mut kernel, mut user) = (zero, zero, zero);
+    // SAFETY: the three pointers are valid places for the results.
+    if unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) } == 0 {
+        return Err(last_error());
+    }
+    // Windows counts idle time as part of kernel time.
+    Ok((
+        filetime_units(&idle),
+        filetime_units(&kernel) + filetime_units(&user),
+    ))
+}
+
+pub fn battery() -> PlatformResult<Battery> {
+    // SAFETY: `status` is a valid place for the result.
+    unsafe {
+        let mut status: PowerStatus = std::mem::zeroed();
+        if GetSystemPowerStatus(&mut status) == 0 {
+            return Err(last_error());
+        }
+        Ok(battery_from_status(
+            status.line,
+            status.flag,
+            status.percent,
+            status.seconds_left,
+        ))
+    }
+}
+
+pub fn can_sleep() -> bool {
+    // SAFETY: the call takes no arguments.
+    unsafe { IsPwrSuspendAllowed() != 0 }
+}
+
+pub fn can_hibernate() -> bool {
+    // SAFETY: the call takes no arguments.
+    unsafe { IsPwrHibernateAllowed() != 0 }
+}
+
+/// Puts the PC to sleep, or into hibernation. Returns after it wakes.
+pub fn suspend(hibernate: bool) -> PlatformResult<()> {
+    // SAFETY: three plain flags; apps are asked, not forced, and wake
+    // events stay enabled.
+    if unsafe { SetSuspendState(u8::from(hibernate), 0, 0) } == 0 {
         return Err(last_error());
     }
     Ok(())

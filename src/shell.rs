@@ -8,6 +8,7 @@ use crate::platform;
 use crate::registry::{CommandSpec, PatTok, Registry, Risk};
 use crate::risk::{self, Question};
 use crate::runner::{self, Internal, Route, SystemLookup, Via};
+use crate::tools::{SystemTools, Tools};
 use crate::ui::{self, Io, Style, Theme};
 use crate::understand::{self, Args, Match, Outcome};
 use std::path::{Path, PathBuf};
@@ -32,6 +33,11 @@ pub struct Session<'a> {
     pub temp_override: Option<PathBuf>,
     pub exit_requested: bool,
     pub last_exit_code: i32,
+    /// The Windows tools the commands use. Tests put prepared answers here.
+    pub tools: Box<dyn Tools>,
+    /// The exact item a command found while it looked at the situation
+    /// (a package id, a service name), kept for the step after the question.
+    pub picked: Option<String>,
 }
 
 impl<'a> Session<'a> {
@@ -56,6 +62,8 @@ impl<'a> Session<'a> {
             temp_override: None,
             exit_requested: false,
             last_exit_code: 0,
+            tools: Box::new(SystemTools),
+            picked: None,
         })
     }
 
@@ -144,7 +152,12 @@ impl<'a> Session<'a> {
     /// Runs the shell until the user leaves.
     pub fn run(&mut self) {
         if self.config.banner {
-            let banner = ui::banner(&self.theme(), self.io.colour());
+            let look = ui::BannerLook {
+                colour: self.io.colour(),
+                blocks: self.io.blocks(),
+                width: self.io.width(),
+            };
+            let banner = ui::banner(&self.theme(), look, &self.folder);
             self.io.write(&banner);
         }
         while !self.exit_requested {
@@ -181,10 +194,18 @@ impl<'a> Session<'a> {
             }
         }
 
+        let (word, rest) = runner::first_word(line);
+        // `ping -t host` and `shutdown /s /t 0` are Windows' own forms:
+        // they go to Windows unchanged (through the watch-list).
+        if runner::raw_windows_form(word, rest) {
+            return self.run_windows(line, Via::Cmd);
+        }
+        if let Some(advice) = runner::restart_service_advice(line) {
+            return self.say(&advice);
+        }
         if let Some(outcome) = understand::exact(&self.reg, line) {
             return self.act_on(outcome);
         }
-        let (word, rest) = runner::first_word(line);
         let bare_windows_command =
             rest.is_empty() && runner::WORKS_ALONE.contains(&word.to_lowercase().as_str());
         if !bare_windows_command {
@@ -343,6 +364,7 @@ impl<'a> Session<'a> {
             return;
         };
 
+        self.picked = None;
         let detail = match handler.preview {
             Some(preview) => match preview(self, &m.args) {
                 Ok(detail) => detail,

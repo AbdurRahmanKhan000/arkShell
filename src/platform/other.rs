@@ -1,8 +1,8 @@
 //! Stand-ins used when the program is built for a system other than Windows.
 
 use super::{
-    civil_from_unix, AppWindow, DriveInfo, LocalTime, PlatformError, PlatformResult, ProcessInfo,
-    RecycleInfo,
+    civil_from_unix, AppWindow, Battery, ConsoleFacts, DriveInfo, LocalTime, Memory, PlatformError,
+    PlatformResult, ProcessInfo, RecycleInfo,
 };
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -85,5 +85,41 @@ pub fn drives() -> PlatformResult<Vec<DriveInfo>> {
 }
 
 pub fn eject(_letter: char) -> PlatformResult<()> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn console_facts() -> ConsoleFacts {
+    ConsoleFacts {
+        width: std::env::var("COLUMNS").ok().and_then(|c| c.parse().ok()),
+        blocks: true,
+    }
+}
+
+pub fn memory() -> PlatformResult<Memory> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn uptime_seconds() -> PlatformResult<u64> {
+    Err(PlatformError::Unsupported)
+}
+
+/// Idle time and total time of all processors, in the same unit.
+pub fn cpu_times() -> PlatformResult<(u64, u64)> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn battery() -> PlatformResult<Battery> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn can_sleep() -> bool {
+    false
+}
+
+pub fn can_hibernate() -> bool {
+    false
+}
+
+pub fn suspend(_hibernate: bool) -> PlatformResult<()> {
     Err(PlatformError::Unsupported)
 }

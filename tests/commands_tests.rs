@@ -91,7 +91,7 @@ fn about_shows_name_version_and_author() {
     let output = run(&dir, &["about"]);
     assert!(output.contains(&format!("{} {}", brand::NAME, arkshell::VERSION)));
     assert!(output.contains(&format!("Author: {}", brand::AUTHOR)));
-    assert!(output.contains("Commands in this version: 44, in 4 groups."));
+    assert!(output.contains("Commands in this version: 92, in 8 groups."));
     assert!(output.contains("There is no tracking of any kind."));
     fs::remove_dir_all(&dir).unwrap();
 }

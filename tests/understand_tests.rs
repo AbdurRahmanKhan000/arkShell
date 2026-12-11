@@ -45,8 +45,12 @@ fn there_are_exactly_the_planned_commands() {
     assert_eq!(count("files"), 18);
     assert_eq!(count("processes"), 10);
     assert_eq!(count("disk"), 8);
-    assert_eq!(reg.commands.len(), 44);
-    assert_eq!(reg.groups.len(), 4);
+    assert_eq!(count("network"), 18);
+    assert_eq!(count("system"), 14);
+    assert_eq!(count("apps"), 8);
+    assert_eq!(count("power"), 8);
+    assert_eq!(reg.commands.len(), 92);
+    assert_eq!(reg.groups.len(), 8);
 }
 
 #[test]
@@ -257,11 +261,17 @@ fn an_unfinished_command_offers_choices_or_shows_how_to_type_it() {
     );
     assert_eq!(
         names(&reg, understand::partial(&reg, "find")),
-        ["find file", "find text", "find process"]
+        [
+            "find file",
+            "find text",
+            "find process",
+            "who uses port",
+            "search apps"
+        ]
     );
     assert_eq!(
         names(&reg, understand::partial(&reg, "delete")),
-        ["delete", "delete forever", "clean temp"]
+        ["delete", "delete forever", "clean temp", "wifi forget"]
     );
     for (line, name) in [
         ("copy", "copy"),

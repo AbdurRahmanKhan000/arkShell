@@ -1,0 +1,94 @@
+# Power: lock, sleep, sign out, restart and shut down.
+
+[group]
+id = "power"
+title = "Power"
+summary = "Lock the PC, put it to sleep, sign out, restart it or shut it down, now or after a delay."
+
+[[command]]
+id = "power.lock"
+name = "lock"
+summary = "Locks the PC. Apps stay open and the password or PIN is needed to return."
+usage = "lock"
+patterns = ["lock", "lock pc", "lock computer", "lock screen", "lock this pc", "lock windows"]
+examples = ["lock"]
+changes = true
+behind = "Locks the session, the same as pressing Windows+L or `rundll32.exe user32.dll,LockWorkStation`."
+
+[[command]]
+id = "power.sleep"
+name = "sleep"
+summary = "Puts the PC to sleep. Open apps are kept in memory and return when the PC wakes."
+usage = "sleep"
+patterns = ["sleep", "sleep pc", "sleep computer", "sleep mode", "put pc to sleep", "put computer to sleep", "suspend", "standby"]
+examples = ["sleep"]
+changes = true
+behind = "Asks Windows to enter sleep, the same as Power > Sleep in the Start menu."
+
+[[command]]
+id = "power.hibernate"
+name = "hibernate"
+summary = "Saves the open session to disk and turns the PC off. Everything returns at the next start."
+usage = "hibernate"
+patterns = ["hibernate", "hibernate pc", "hibernate computer", "hibernation", "put pc to hibernate"]
+examples = ["hibernate"]
+changes = true
+behind = "Asks Windows to hibernate, the same as `shutdown /h`. It works only when hibernation is switched on (`powercfg /a` lists what the PC supports)."
+
+[[command]]
+id = "power.sign-out"
+name = "sign out"
+summary = "Signs you out of Windows. The PC stays on."
+usage = "sign out"
+patterns = ["sign out", "sign off", "log out", "log off", "sign out of windows", "log out of windows"]
+examples = ["sign out"]
+risk = "caution"
+warning = "This signs you out of Windows and closes every app in your session. Work that has not been saved in an open app will be lost."
+changes = true
+behind = "Ends your Windows session, the same as `shutdown /l` or Sign out in the Start menu."
+
+[[command]]
+id = "power.restart"
+name = "restart"
+summary = "Restarts the PC immediately."
+usage = "restart"
+patterns = ["restart", "restart pc", "restart computer", "restart windows", "restart this pc", "reboot", "reboot pc", "reboot computer"]
+examples = ["restart"]
+risk = "caution"
+warning = "This restarts the PC straight away. Every open app is closed, unsaved work is lost, and downloads or file copies in progress are interrupted."
+changes = true
+behind = "Restarts Windows, the same as `shutdown /r /t 0` or Power > Restart in the Start menu."
+
+[[command]]
+id = "power.shutdown"
+name = "shutdown"
+summary = "Turns the PC off immediately."
+usage = "shutdown"
+patterns = ["shutdown", "shut down", "shutdown pc", "shut down pc", "shut down computer", "shutdown computer", "turn off pc", "turn off computer", "power off", "switch off pc"]
+examples = ["shutdown"]
+risk = "caution"
+warning = "This turns the PC off now. Unsaved work in open apps is lost, and the PC stays off until the power button is pressed."
+changes = true
+behind = "Shuts Windows down, the same as `shutdown /s /t 0` or Power > Shut down in the Start menu."
+
+[[command]]
+id = "power.shutdown-timer"
+name = "shutdown timer"
+summary = "Schedules the PC to turn off after a number of minutes."
+usage = "shutdown in <minutes> minutes"
+patterns = ["shutdown in {minutes} minutes", "shutdown in {minutes}", "shut down in {minutes} minutes", "shut down in {minutes}", "shutdown after {minutes} minutes", "shut down after {minutes} minutes", "shutdown timer {minutes}", "turn off pc in {minutes} minutes", "turn off in {minutes} minutes", "power off in {minutes} minutes", "schedule shutdown in {minutes} minutes"]
+examples = ["shutdown in 30 minutes", "shutdown timer 90"]
+risk = "caution"
+warning = "This schedules the PC to turn off in {minutes} minutes. Anything still unsaved at that moment is lost; type cancel shutdown before then to stop the timer."
+changes = true
+behind = "Starts the Windows shutdown timer, the same as `shutdown /s /t <seconds>`. Windows shows a notice shortly before the PC turns off."
+
+[[command]]
+id = "power.cancel-shutdown"
+name = "cancel shutdown"
+summary = "Cancels a shutdown or restart that was scheduled with a timer."
+usage = "cancel shutdown"
+patterns = ["cancel shutdown", "cancel shut down", "cancel shutdown timer", "cancel restart", "abort shutdown", "stop shutdown", "stop shutdown timer", "do not shut down"]
+examples = ["cancel shutdown"]
+changes = true
+behind = "Cancels the Windows shutdown timer, the same as `shutdown /a`. When no shutdown is scheduled, the shell says so."

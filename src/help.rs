@@ -274,8 +274,14 @@ mod tests {
         for group in &reg.groups {
             assert!(text.contains(&group.title), "{}", group.title);
         }
+        let width = reg
+            .commands
+            .iter()
+            .map(|c| c.name.chars().count())
+            .max()
+            .unwrap();
         for command in &reg.commands {
-            let line = format!("{}  {}", ui::fit(&command.name, 17), command.summary);
+            let line = format!("    {}  {}", ui::fit(&command.name, width), command.summary);
             assert_eq!(text.matches(&line).count(), 1, "{}", command.name);
         }
         assert!(!text.contains('\x1b'));

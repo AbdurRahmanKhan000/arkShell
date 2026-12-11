@@ -134,6 +134,54 @@ impl fmt::Display for LocalTime {
     }
 }
 
+/// Memory of the PC, in bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Memory {
+    /// The memory Windows can use.
+    pub total: u64,
+    /// The part that is free for programs right now.
+    pub available: u64,
+}
+
+/// The state of the battery.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Battery {
+    pub present: bool,
+    /// Charge from 0 to 100, when Windows knows it.
+    pub percent: Option<u8>,
+    /// True on mains power, false on battery, `None` when not known.
+    pub plugged_in: Option<bool>,
+    pub charging: bool,
+    /// Estimated seconds left on battery, when Windows knows it.
+    pub seconds_left: Option<u32>,
+}
+
+/// Turns the four numbers Windows reports about power into a `Battery`.
+/// 255 and `u32::MAX` are how Windows says "not known".
+pub fn battery_from_status(line: u8, flag: u8, percent: u8, seconds: u32) -> Battery {
+    let present = flag == 255 || flag & 128 == 0;
+    Battery {
+        present,
+        percent: (present && percent <= 100).then_some(percent),
+        plugged_in: match line {
+            0 => Some(false),
+            1 => Some(true),
+            _ => None,
+        },
+        charging: present && flag != 255 && flag & 8 != 0,
+        seconds_left: (present && seconds != u32::MAX).then_some(seconds),
+    }
+}
+
+/// What the console window can show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ConsoleFacts {
+    /// Width of the window in characters, when it is known.
+    pub width: Option<usize>,
+    /// True when block characters are drawn correctly.
+    pub blocks: bool,
+}
+
 static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 
 /// Called when Ctrl+C is pressed.
@@ -260,6 +308,29 @@ mod tests {
         // A table that is cut short gives what is complete, without failing.
         assert_eq!(parse_listener_table(&table[..30], size, port, pid), vec![]);
         assert_eq!(parse_listener_table(&[], size, port, pid), vec![]);
+    }
+
+    #[test]
+    fn battery_numbers_are_read_as_windows_means_them() {
+        // A desktop PC: flag 128 means there is no battery.
+        let b = battery_from_status(1, 128, 255, u32::MAX);
+        assert!(!b.present);
+        assert_eq!((b.percent, b.seconds_left), (None, None));
+        // A laptop on battery with a known time.
+        let b = battery_from_status(0, 0, 76, 5400);
+        assert!(b.present && !b.charging);
+        assert_eq!(b.percent, Some(76));
+        assert_eq!(b.plugged_in, Some(false));
+        assert_eq!(b.seconds_left, Some(5400));
+        // Charging: the time is not known.
+        let b = battery_from_status(1, 8, 40, u32::MAX);
+        assert!(b.charging);
+        assert_eq!(b.plugged_in, Some(true));
+        assert_eq!(b.seconds_left, None);
+        // Everything unknown still counts as a battery that may exist.
+        let b = battery_from_status(255, 255, 255, u32::MAX);
+        assert!(b.present && !b.charging);
+        assert_eq!((b.percent, b.plugged_in), (None, None));
     }
 
     #[test]

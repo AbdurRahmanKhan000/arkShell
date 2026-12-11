@@ -1,0 +1,183 @@
+# Network: addresses, Wi-Fi, connection tests and ports.
+
+[group]
+id = "network"
+title = "Network"
+summary = "See your addresses, manage Wi-Fi, test a connection and find what uses a port."
+
+[[command]]
+id = "network.my-ip"
+name = "my ip"
+summary = "Shows the address of this PC on your local network."
+usage = "my ip"
+patterns = ["my ip", "ip", "ip address", "local ip", "local ip address", "show ip", "show ip address", "what is my ip", "what is my ip address"]
+examples = ["my ip"]
+behind = "Reads the IPv4 and IPv6 address, subnet mask and gateway of each connected adapter from Windows, the information `ipconfig` shows."
+
+[[command]]
+id = "network.public-ip"
+name = "public ip"
+summary = "Shows the address the internet sees for your connection."
+usage = "public ip"
+patterns = ["public ip", "public ip address", "external ip", "external ip address", "internet ip", "what is my public ip", "show public ip"]
+examples = ["public ip"]
+behind = "Sends one request to the public address service api.ipify.org and shows the address it answers with, like `curl https://api.ipify.org`. This is the only command of {app} that asks an internet service for information by itself; nothing about you or this PC is sent with it."
+
+[[command]]
+id = "network.wifi-list"
+name = "wifi list"
+summary = "Lists the Wi-Fi networks in range with their signal strength and security."
+usage = "wifi list"
+patterns = ["wifi list", "list wifi", "wifi networks", "list wifi networks", "available wifi", "available networks", "nearby wifi", "scan wifi", "show wifi networks"]
+examples = ["wifi list"]
+behind = "Asks the Wi-Fi adapter which networks it can see, the same as `netsh wlan show networks mode=bssid`."
+
+[[command]]
+id = "network.wifi-saved"
+name = "wifi saved"
+summary = "Lists the Wi-Fi networks this PC remembers."
+usage = "wifi saved"
+patterns = ["wifi saved", "saved wifi", "saved wifi networks", "saved networks", "known wifi", "known networks", "wifi profiles", "remembered wifi"]
+examples = ["wifi saved"]
+behind = "Reads the saved Wi-Fi profiles, the same as `netsh wlan show profiles`."
+
+[[command]]
+id = "network.wifi-password"
+name = "wifi password"
+summary = "Shows the saved password of the current Wi-Fi network or of a saved network you name."
+usage = "wifi password [network name]"
+patterns = ["wifi password", "wifi password {name}", "wifi password of {name}", "wifi password for {name}", "show wifi password", "show wifi password of {name}", "password of wifi {name}", "wifi key", "wifi key {name}"]
+examples = ["wifi password", "wifi password \"Home Network\""]
+risk = "caution"
+warning = "This shows the saved Wi-Fi password on screen. Anyone who can see your screen can read it."
+behind = "Reads the saved profile with its key, the same as `netsh wlan show profile name=\"<network>\" key=clear`."
+
+[[command]]
+id = "network.wifi-connect"
+name = "wifi connect"
+summary = "Connects to a Wi-Fi network that this PC already remembers."
+usage = "wifi connect <network name>"
+patterns = ["wifi connect {name}", "wifi connect to {name}", "connect wifi {name}", "connect to wifi {name}", "connect to network {name}", "join wifi {name}", "join network {name}"]
+examples = ["wifi connect \"Home Network\""]
+changes = true
+behind = "Asks Windows to join the saved network, the same as `netsh wlan connect name=\"<network>\"`."
+
+[[command]]
+id = "network.wifi-disconnect"
+name = "wifi disconnect"
+summary = "Disconnects this PC from the current Wi-Fi network."
+usage = "wifi disconnect"
+patterns = ["wifi disconnect", "disconnect wifi", "disconnect from wifi", "wifi off", "leave wifi", "leave network"]
+examples = ["wifi disconnect"]
+changes = true
+behind = "Asks Windows to leave the current Wi-Fi network, the same as `netsh wlan disconnect`. The network stays saved."
+
+[[command]]
+id = "network.wifi-forget"
+name = "wifi forget"
+summary = "Removes a saved Wi-Fi network and its password from this PC."
+usage = "wifi forget <network name>"
+patterns = ["wifi forget {name}", "forget wifi {name}", "forget network {name}", "forget wifi network {name}", "remove wifi {name}", "remove saved wifi {name}", "delete wifi {name}", "delete saved wifi {name}"]
+examples = ["wifi forget \"Cafe Guest\""]
+risk = "caution"
+warning = "This removes the saved network {name} and its password from this PC. To use that network again you must type its password again."
+changes = true
+behind = "Deletes the saved profile, the same as `netsh wlan delete profile name=\"<network>\"`."
+
+[[command]]
+id = "network.ping"
+name = "ping"
+summary = "Tests whether a website or device answers, and how quickly."
+usage = "ping <address> [number of times]"
+patterns = ["ping {host}", "is {host} reachable", "can i reach {host}", "check connection to {host}", "test connection to {host}"]
+examples = ["ping google.com", "ping 192.168.1.1 10 times"]
+behind = "Sends four small test messages to the address and times the replies, the same as `ping -n 4 <address>`. A line with ping switches, such as `ping -t google.com`, goes to the Windows ping unchanged."
+
+[[command]]
+id = "network.internet-check"
+name = "internet check"
+summary = "Checks step by step whether this PC can reach the internet."
+usage = "internet check"
+patterns = ["internet check", "check internet", "check internet connection", "internet status", "test internet", "am i online", "am i connected", "is internet working", "connection check"]
+examples = ["internet check"]
+behind = "Checks in order that this PC has a network address, that the router answers, that the public address 1.1.1.1 answers and that a website name can be found, like `ipconfig`, `ping` and `nslookup` run one after another."
+
+[[command]]
+id = "network.trace-route"
+name = "trace route"
+summary = "Shows each step the connection takes to reach a website or device."
+usage = "trace route <address>"
+patterns = ["trace route {host}", "trace route to {host}", "trace {host}", "route to {host}", "path to {host}", "show route to {host}"]
+examples = ["trace route google.com"]
+behind = "Follows the route hop by hop, the same as `tracert <address>`. It can take a minute, and Ctrl+C stops it."
+
+[[command]]
+id = "network.dns-lookup"
+name = "dns lookup"
+summary = "Finds the addresses that belong to a website name."
+usage = "dns lookup <website name>"
+patterns = ["dns lookup {host}", "dns {host}", "lookup {host}", "look up {host}", "resolve {host}", "ip of {host}", "what is ip of {host}", "address of {host}"]
+examples = ["dns lookup microsoft.com", "ip of github.com"]
+behind = "Asks Windows to find the addresses of the name through your DNS server, like `nslookup <name>` or `Resolve-DnsName`."
+
+[[command]]
+id = "network.flush-dns"
+name = "flush dns"
+summary = "Clears the list of website addresses that Windows remembers."
+usage = "flush dns"
+patterns = ["flush dns", "clear dns", "clear dns cache", "flush dns cache", "reset dns cache", "empty dns cache"]
+examples = ["flush dns"]
+risk = "caution"
+warning = "This clears the website addresses Windows has remembered. The next visit to each site is slightly slower while its address is looked up again."
+changes = true
+behind = "Empties the DNS resolver cache, the same as `ipconfig /flushdns`."
+
+[[command]]
+id = "network.open-ports"
+name = "open ports"
+summary = "Lists the TCP ports on this PC that programs are listening on."
+usage = "open ports"
+patterns = ["open ports", "listening ports", "list ports", "list open ports", "ports in use", "used ports", "show open ports", "which ports are open"]
+examples = ["open ports"]
+behind = "Reads the listening TCP ports with the program behind each one, the information `netstat -ano` and `tasklist` show together."
+
+[[command]]
+id = "network.who-uses-port"
+name = "who uses port"
+summary = "Shows which program is using a network port."
+usage = "who uses port <number>"
+patterns = ["who uses port {port}", "who is using port {port}", "what uses port {port}", "what is using port {port}", "which app uses port {port}", "which program uses port {port}", "port {port}", "find port {port}", "check port {port}"]
+examples = ["who uses port 3000"]
+behind = "Finds the connection on that port and the program that owns it, like `netstat -ano | findstr :<port>` followed by `tasklist /fi \"pid eq <number>\"`."
+
+[[command]]
+id = "network.network-adapters"
+name = "network adapters"
+summary = "Lists every network adapter of this PC with its addresses and details."
+usage = "network adapters"
+patterns = ["network adapters", "adapters", "list adapters", "list network adapters", "network cards", "network interfaces", "network connections", "show adapters"]
+examples = ["network adapters"]
+behind = "Reads every network adapter with its description, addresses and state from Windows, the information `ipconfig /all` shows."
+
+[[command]]
+id = "network.mac-address"
+name = "mac address"
+summary = "Shows the hardware (MAC) address of each network adapter."
+usage = "mac address"
+patterns = ["mac address", "mac addresses", "mac", "physical address", "hardware address", "show mac address", "what is my mac address"]
+examples = ["mac address"]
+behind = "Reads the physical address of each adapter from Windows, the information `getmac /v` and `ipconfig /all` show."
+
+[[command]]
+id = "network.network-reset"
+name = "network reset"
+summary = "Removes and reinstalls all network adapters and returns network settings to their defaults."
+usage = "network reset"
+patterns = ["network reset", "reset network", "reset network settings", "reset all network settings", "reset network adapters", "full network reset"]
+examples = ["network reset"]
+risk = "critical"
+admin = true
+confirm_word = "RESET"
+warning = "This removes all saved Wi-Fi networks and network settings. You will have to reconnect and the PC must restart."
+changes = true
+behind = "Runs `netcfg -d` in a separate administrator window, the same clean-up as Network reset in Windows Settings. The PC is not restarted for you; restart it yourself to finish."

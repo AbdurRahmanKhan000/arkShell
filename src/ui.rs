@@ -15,17 +15,33 @@ pub trait Io {
     fn colour(&self) -> bool {
         false
     }
+    /// True when block characters are drawn correctly.
+    fn blocks(&self) -> bool {
+        false
+    }
+    /// Width of the window in characters, when it is known.
+    fn width(&self) -> Option<usize> {
+        None
+    }
 }
 
 /// The real console.
 pub struct ConsoleIo {
     colour: bool,
+    blocks: bool,
+    width: Option<usize>,
 }
 
 impl ConsoleIo {
     pub fn new() -> Self {
-        let colour = std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none();
-        ConsoleIo { colour }
+        let terminal = std::io::stdout().is_terminal();
+        let colour = terminal && std::env::var_os("NO_COLOR").is_none();
+        let facts = crate::platform::console_facts();
+        ConsoleIo {
+            colour,
+            blocks: terminal && facts.blocks,
+            width: if terminal { facts.width } else { None },
+        }
     }
 }
 
@@ -72,6 +88,14 @@ impl Io for ConsoleIo {
     fn colour(&self) -> bool {
         self.colour
     }
+
+    fn blocks(&self) -> bool {
+        self.blocks
+    }
+
+    fn width(&self) -> Option<usize> {
+        self.width
+    }
 }
 
 /// A console driven by a list of prepared lines. Everything written is kept
@@ -80,13 +104,17 @@ impl Io for ConsoleIo {
 pub struct ScriptIo {
     pub input: VecDeque<String>,
     pub output: String,
+    /// What the pretend window can show. All off unless a test sets them.
+    pub colour: bool,
+    pub blocks: bool,
+    pub width: Option<usize>,
 }
 
 impl ScriptIo {
     pub fn new(lines: &[&str]) -> Self {
         ScriptIo {
             input: lines.iter().map(|l| l.to_string()).collect(),
-            output: String::new(),
+            ..ScriptIo::default()
         }
     }
 }
@@ -101,6 +129,18 @@ impl Io for ScriptIo {
         self.output.push_str(&line);
         self.output.push('\n');
         Some(line)
+    }
+
+    fn colour(&self) -> bool {
+        self.colour
+    }
+
+    fn blocks(&self) -> bool {
+        self.blocks
+    }
+
+    fn width(&self) -> Option<usize> {
+        self.width
     }
 }
 
@@ -130,6 +170,9 @@ pub struct Theme {
     good: &'static str,
     caution: &'static str,
     danger: &'static str,
+    /// The two ends of the colour run across the logo, as red, green, blue.
+    /// It starts at the accent colour of the theme.
+    logo: Option<([u8; 3], [u8; 3])>,
 }
 
 pub const THEMES: &[Theme] = &[
@@ -141,6 +184,7 @@ pub const THEMES: &[Theme] = &[
         good: "38;5;114",
         caution: "38;5;221",
         danger: "38;5;203",
+        logo: Some(([95, 215, 255], [135, 95, 255])),
     },
     Theme {
         name: "forest",
@@ -150,6 +194,7 @@ pub const THEMES: &[Theme] = &[
         good: "38;5;150",
         caution: "38;5;222",
         danger: "38;5;209",
+        logo: Some(([95, 215, 135], [0, 135, 175])),
     },
     Theme {
         name: "ember",
@@ -159,6 +204,7 @@ pub const THEMES: &[Theme] = &[
         good: "38;5;149",
         caution: "38;5;227",
         danger: "38;5;196",
+        logo: Some(([255, 175, 95], [255, 60, 80])),
     },
     Theme {
         name: "paper",
@@ -168,6 +214,7 @@ pub const THEMES: &[Theme] = &[
         good: "38;5;28",
         caution: "38;5;130",
         danger: "38;5;124",
+        logo: Some(([0, 95, 175], [95, 0, 135])),
     },
     Theme {
         name: "plain",
@@ -177,6 +224,7 @@ pub const THEMES: &[Theme] = &[
         good: "",
         caution: "",
         danger: "",
+        logo: None,
     },
 ];
 
@@ -211,8 +259,82 @@ pub fn window_title() -> String {
     format!("{} - {}", brand::NAME, brand::TAGLINE)
 }
 
-/// The lines shown when the shell starts.
-pub fn banner(theme: &Theme, colour: bool) -> String {
+/// The logo: three letters drawn as pixels, five rows high. `#` is a
+/// filled pixel. Every pixel is two characters wide on screen.
+const LOGO: [&str; 5] = [
+    ".###. ####. #...#",
+    "#...# #...# #..#.",
+    "##### ####. ###..",
+    "#...# #..#. #..#.",
+    "#...# #...# #...#",
+];
+
+/// Width of the logo on screen, in characters.
+pub const LOGO_WIDTH: usize = 34;
+/// Space left of the logo and between the logo and the text.
+const LOGO_MARGIN: usize = 2;
+const LOGO_GAP: usize = 3;
+/// Below this window width the banner is shown as plain lines.
+pub const BANNER_MIN_WIDTH: usize = 66;
+
+/// What the window can show, for the banner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BannerLook {
+    /// Colours may be used.
+    pub colour: bool,
+    /// Block characters are drawn correctly.
+    pub blocks: bool,
+    /// Width of the window in characters; `None` when it is not known
+    /// (for example when the output goes to a file).
+    pub width: Option<usize>,
+}
+
+/// One row of the logo. With colour, every column gets its own step of the
+/// colour run of the theme; without, the pixels are `#` characters.
+fn logo_row(theme: &Theme, row: &str, block: bool) -> String {
+    let mut out = String::new();
+    let mut column = 0usize;
+    let mut coloured = false;
+    for pixel in row.chars() {
+        for _ in 0..2 {
+            if pixel == '#' {
+                match (block, theme.logo) {
+                    (true, Some((from, to))) => {
+                        let mix = |i: usize| {
+                            let (a, b) = (f64::from(from[i]), f64::from(to[i]));
+                            (a + (b - a) * column as f64 / (LOGO_WIDTH - 1) as f64).round() as u8
+                        };
+                        out.push_str(&format!(
+                            "\x1b[38;2;{};{};{}m\u{2588}",
+                            mix(0),
+                            mix(1),
+                            mix(2)
+                        ));
+                        coloured = true;
+                    }
+                    (true, None) => out.push('\u{2588}'),
+                    (false, _) => out.push('#'),
+                }
+            } else {
+                out.push(' ');
+            }
+            column += 1;
+        }
+    }
+    if coloured {
+        out.push_str("\x1b[0m");
+    }
+    out
+}
+
+/// The lines shown when the shell starts: the logo on the left, and the
+/// name, version, tagline, current folder and a hint on the right.
+///
+/// The logo is drawn with coloured block characters when the window can
+/// show them, with `#` characters when it cannot (colour off, output sent
+/// to a file, an old console font), and not at all in a narrow window.
+pub fn banner(theme: &Theme, look: BannerLook, folder: &Path) -> String {
+    let colour = look.colour;
     let name = theme.paint(Style::Accent, brand::NAME, colour);
     let version = theme.paint(Style::Dim, crate::VERSION, colour);
     let tagline = theme.paint(Style::Dim, brand::TAGLINE, colour);
@@ -221,7 +343,52 @@ pub fn banner(theme: &Theme, colour: bool) -> String {
         theme.paint(Style::Accent, "help", colour),
         theme.paint(Style::Accent, "exit", colour)
     );
-    format!("\n  {name} {version}  -  {tagline}\n  {hint}\n\n")
+    const HINT_LENGTH: usize = 51;
+    let text_column = LOGO_MARGIN + LOGO_WIDTH + LOGO_GAP;
+
+    if look.width.is_some_and(|w| w < BANNER_MIN_WIDTH) {
+        return format!("\n  {name} {version}  -  {tagline}\n  {hint}\n\n");
+    }
+
+    let block = colour && look.blocks;
+    // The folder is shortened from the left so its end stays readable.
+    let room = look.width.unwrap_or(120).saturating_sub(text_column + 1);
+    let folder_text = folder.display().to_string();
+    let length = folder_text.chars().count();
+    let folder_text = if length > room && room > 3 {
+        let tail: String = folder_text.chars().skip(length - (room - 3)).collect();
+        format!("...{tail}")
+    } else {
+        folder_text
+    };
+    let hint_fits = look.width.is_none_or(|w| w > text_column + HINT_LENGTH);
+    let right = [
+        format!("{name} {version}"),
+        tagline,
+        String::new(),
+        theme.paint(Style::Dim, &folder_text, colour),
+        if hint_fits {
+            hint.clone()
+        } else {
+            String::new()
+        },
+    ];
+    let mut out = String::from("\n");
+    for (row, text) in LOGO.iter().zip(right) {
+        let art = logo_row(theme, row, block);
+        let line = format!(
+            "{}{art}{}{text}",
+            " ".repeat(LOGO_MARGIN),
+            " ".repeat(LOGO_GAP)
+        );
+        out.push_str(line.trim_end());
+        out.push('\n');
+    }
+    if !hint_fits {
+        out.push_str(&format!("\n  {hint}\n"));
+    }
+    out.push('\n');
+    out
 }
 
 /// The prompt: the product name, the current folder and `>`.
@@ -342,10 +509,190 @@ mod tests {
     #[test]
     fn banner_and_title_use_the_brand_name() {
         let theme = theme_by_name("plain").unwrap();
-        assert!(banner(&theme, false).contains(brand::NAME));
+        let look = BannerLook {
+            colour: false,
+            blocks: false,
+            width: None,
+        };
+        assert!(banner(&theme, look, Path::new("/tmp")).contains(brand::NAME));
         assert!(window_title().starts_with(brand::NAME));
         let p = prompt(&theme, false, Path::new("/tmp"));
         assert_eq!(p, format!("{} /tmp> ", brand::NAME));
+    }
+
+    /// The text of a banner without its colour codes.
+    fn strip(text: &str) -> String {
+        let mut out = String::new();
+        let mut chars = text.chars();
+        while let Some(c) = chars.next() {
+            if c == '\x1b' {
+                for d in chars.by_ref() {
+                    if d == 'm' {
+                        break;
+                    }
+                }
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    }
+
+    const PLAIN_LOGO: [&str; 5] = [
+        "    ######    ########    ##      ##",
+        "  ##      ##  ##      ##  ##    ##",
+        "  ##########  ########    ######",
+        "  ##      ##  ##    ##    ##    ##",
+        "  ##      ##  ##      ##  ##      ##",
+    ];
+
+    #[test]
+    fn the_plain_banner_draws_the_logo_with_ordinary_characters() {
+        let theme = theme_by_name("midnight").unwrap();
+        // Colour off, or output sent to a file: no colour codes, no blocks.
+        for look in [
+            BannerLook {
+                colour: false,
+                blocks: true,
+                width: Some(120),
+            },
+            BannerLook {
+                colour: false,
+                blocks: false,
+                width: None,
+            },
+            // Colour on, but the console font cannot draw blocks.
+            BannerLook {
+                colour: true,
+                blocks: false,
+                width: Some(120),
+            },
+        ] {
+            let text = strip(&banner(&theme, look, Path::new("C:\\Users\\Ali")));
+            assert!(text.is_ascii(), "{text}");
+            let lines: Vec<&str> = text.lines().collect();
+            assert_eq!(lines.len(), 7, "{text}");
+            assert_eq!(lines[0], "");
+            for (line, art) in lines[1..6].iter().zip(PLAIN_LOGO) {
+                assert!(line.starts_with(art), "{line:?} / {art:?}");
+            }
+            assert_eq!(
+                lines[1],
+                format!(
+                    "{}   {} {}",
+                    fit(PLAIN_LOGO[0], 36),
+                    brand::NAME,
+                    crate::VERSION
+                )
+            );
+            assert!(lines[2].ends_with(brand::TAGLINE));
+            assert_eq!(lines[3], PLAIN_LOGO[2]);
+            assert!(lines[4].ends_with("C:\\Users\\Ali"));
+            assert!(lines[5].ends_with("Type help to see what you can do, or exit to close."));
+        }
+        let off = BannerLook {
+            colour: false,
+            blocks: true,
+            width: Some(120),
+        };
+        assert!(!banner(&theme, off, Path::new("/tmp")).contains('\x1b'));
+        // The plain theme has no colours, so its logo stays ordinary too
+        // unless blocks can be shown, and then they carry no colour codes.
+        let plain = theme_by_name("plain").unwrap();
+        let on = BannerLook {
+            colour: true,
+            blocks: true,
+            width: Some(120),
+        };
+        let text = banner(&plain, on, Path::new("/tmp"));
+        assert!(!text.contains('\x1b'));
+        assert!(text.contains('\u{2588}'));
+    }
+
+    #[test]
+    fn the_colour_banner_runs_the_theme_colours_across_block_characters() {
+        let look = BannerLook {
+            colour: true,
+            blocks: true,
+            width: Some(120),
+        };
+        for theme in THEMES.iter().filter(|t| t.logo.is_some()) {
+            let text = banner(theme, look, Path::new("/tmp"));
+            let (from, to) = theme.logo.unwrap();
+            // The run starts exactly at the first colour and ends at the last.
+            let first = format!("\x1b[38;2;{};{};{}m\u{2588}", from[0], from[1], from[2]);
+            let last = format!("\x1b[38;2;{};{};{}m\u{2588}", to[0], to[1], to[2]);
+            assert!(text.contains(&first), "{}", theme.name);
+            assert!(text.contains(&last), "{}", theme.name);
+            assert!(!text.contains('#'), "{}", theme.name);
+            // Same shape as the plain logo, pixel for pixel.
+            let stripped = strip(&text).replace('\u{2588}', "#");
+            let lines: Vec<&str> = stripped.lines().collect();
+            assert_eq!(lines.len(), 7);
+            for (line, art) in lines[1..6].iter().zip(PLAIN_LOGO) {
+                assert!(line.starts_with(art), "{line:?}");
+            }
+            // 39 filled pixels (A 14, R 14, K 11), two characters each.
+            assert_eq!(text.matches('\u{2588}').count(), 2 * 39);
+            // Every line that has colour ends with colours switched off.
+            for line in text.lines().filter(|l| l.contains('\x1b')) {
+                assert!(line.contains("\x1b[0m"));
+            }
+            assert!(stripped.contains(brand::NAME) && stripped.contains(brand::TAGLINE));
+        }
+        // Different themes give different colours.
+        let a = banner(&THEMES[0], look, Path::new("/tmp"));
+        let b = banner(&THEMES[1], look, Path::new("/tmp"));
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn a_narrow_window_gets_a_banner_that_fits() {
+        let theme = theme_by_name("midnight").unwrap();
+        // Narrower than the logo and its text: the short two-line banner.
+        for width in [20, 40, BANNER_MIN_WIDTH - 1] {
+            let look = BannerLook {
+                colour: true,
+                blocks: true,
+                width: Some(width),
+            };
+            let text = strip(&banner(&theme, look, Path::new("/tmp")));
+            assert!(!text.contains('\u{2588}') && !text.contains('#'));
+            assert_eq!(
+                text,
+                format!(
+                    "\n  {} {}  -  {}\n  Type help to see what you can do, or exit to close.\n\n",
+                    brand::NAME,
+                    crate::VERSION,
+                    brand::TAGLINE
+                )
+            );
+        }
+        // A window of 80 columns: the logo stays, the hint moves below it
+        // and a long folder is shortened, so no line is wider than the window.
+        let look = BannerLook {
+            colour: true,
+            blocks: true,
+            width: Some(80),
+        };
+        let long =
+            Path::new("C:\\Users\\Ali\\Documents\\Projects\\2026\\Semester 3\\Reports\\Final");
+        let text = strip(&banner(&theme, look, long));
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 9, "{text}");
+        assert!(lines.iter().all(|l| l.chars().count() < 80), "{text}");
+        assert!(lines[4].contains("...") && lines[4].ends_with("Reports\\Final"));
+        assert_eq!(
+            lines[7],
+            "  Type help to see what you can do, or exit to close."
+        );
+        // A wide window keeps everything beside the logo, in seven lines.
+        let wide = BannerLook {
+            colour: true,
+            blocks: true,
+            width: Some(100),
+        };
+        assert_eq!(strip(&banner(&theme, wide, long)).lines().count(), 7);
     }
 
     #[test]

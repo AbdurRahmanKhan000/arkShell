@@ -426,6 +426,42 @@ fn exit_code(status: std::process::ExitStatus) -> i32 {
     status.code().unwrap_or(1)
 }
 
+/// Windows programs whose name is also the first word of a command of the
+/// shell. A line that uses their own switches belongs to Windows.
+pub const SHARED_NAMES: &[&str] = &["ping", "shutdown"];
+
+/// True for lines such as `ping -t google.com` or `shutdown /s /t 0`: the
+/// first word is a Windows program that shares its name with a command of
+/// the shell, and a switch follows.
+pub fn raw_windows_form(word: &str, rest: &str) -> bool {
+    let name = word.to_lowercase();
+    let name = name.strip_suffix(".exe").unwrap_or(&name);
+    SHARED_NAMES.contains(&name)
+        && rest
+            .split_whitespace()
+            .any(|w| w.len() >= 2 && (w.starts_with('-') || w.starts_with('/')))
+}
+
+/// `restart service X` is not a command, and it must never be read as
+/// `restart` (which restarts the PC). It gets a plain answer instead.
+pub fn restart_service_advice(line: &str) -> Option<String> {
+    let words: Vec<String> = line.split_whitespace().map(str::to_lowercase).collect();
+    let first = words.first()?;
+    if !matches!(first.as_str(), "restart" | "reboot") || words.len() < 2 {
+        return None;
+    }
+    let name = if words[1] == "service" && words.len() >= 3 {
+        words[2..].join(" ")
+    } else if words.len() >= 3 && words[words.len() - 1] == "service" {
+        words[1..words.len() - 1].join(" ")
+    } else {
+        return None;
+    };
+    Some(format!(
+        "Restarting a service is two steps here: type `stop service {name}`, then `start service {name}`. The PC itself was not restarted."
+    ))
+}
+
 /// Runs a line through `cmd.exe` or PowerShell in the given folder and
 /// waits for it. The child shares the console. Returns the exit code.
 pub fn run(line: &str, folder: &Path, via: Via) -> std::io::Result<i32> {

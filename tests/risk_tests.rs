@@ -53,6 +53,21 @@ fn the_risky_commands_are_exactly_the_planned_ones() {
             "processes.run-as-admin",
             "disk.clean-temp",
             "disk.check-disk",
+            "network.wifi-password",
+            "network.wifi-forget",
+            "network.flush-dns",
+            "system.set-variable",
+            "system.disable-startup-app",
+            "system.start-service",
+            "system.stop-service",
+            "apps.install-app",
+            "apps.uninstall-app",
+            "apps.update-app",
+            "apps.update-all-apps",
+            "power.sign-out",
+            "power.restart",
+            "power.shutdown",
+            "power.shutdown-timer",
         ]
     );
     assert_eq!(
@@ -60,7 +75,8 @@ fn the_risky_commands_are_exactly_the_planned_ones() {
         [
             "files.delete-forever",
             "files.empty-recycle-bin",
-            "disk.format-drive"
+            "disk.format-drive",
+            "network.network-reset",
         ]
     );
     let admin: Vec<&str> = reg
@@ -74,7 +90,10 @@ fn the_risky_commands_are_exactly_the_planned_ones() {
         [
             "processes.run-as-admin",
             "disk.check-disk",
-            "disk.format-drive"
+            "disk.format-drive",
+            "network.network-reset",
+            "system.start-service",
+            "system.stop-service",
         ]
     );
 }
@@ -110,7 +129,7 @@ fn every_risky_command_has_its_own_warning() {
         );
         count += 1;
     }
-    assert_eq!(count, 10 + reg.watch.len());
+    assert_eq!(count, 26 + reg.watch.len());
     for command in reg.commands.iter().filter(|c| c.risk == Risk::Safe) {
         assert!(command.warning.is_none(), "{}", command.id);
         assert!(command.confirm_word.is_none(), "{}", command.id);

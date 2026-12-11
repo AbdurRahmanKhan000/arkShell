@@ -1,0 +1,146 @@
+# System: information about this PC, variables, startup apps and services.
+
+[group]
+id = "system"
+title = "System"
+summary = "See details of this PC and of Windows, and manage variables, startup apps and services."
+
+[[command]]
+id = "system.system-info"
+name = "system info"
+summary = "Shows a short overview of this PC: name, maker and model, Windows edition, processor and memory."
+usage = "system info"
+patterns = ["system info", "system information", "pc info", "computer info", "about this pc", "pc specs", "specs", "computer specs"]
+examples = ["system info", "pc specs"]
+behind = "Reads the computer name, model, Windows edition, processor and installed memory from Windows, a short form of what `systeminfo` and Settings > System > About show."
+
+[[command]]
+id = "system.windows-version"
+name = "windows version"
+summary = "Shows the Windows edition, version and build number."
+usage = "windows version"
+patterns = ["windows version", "windows build", "os version", "which windows", "which windows do i have", "which version of windows"]
+examples = ["windows version"]
+behind = "Reads the edition, version (for example 23H2) and build number from Windows, the same facts the `winver` window and the `ver` command show."
+
+[[command]]
+id = "system.uptime"
+name = "uptime"
+summary = "Shows how long the PC has been running since it last started."
+usage = "uptime"
+patterns = ["uptime", "up time", "last boot", "last restart", "how long has pc been on", "how long has computer been on", "when did pc start"]
+examples = ["uptime"]
+behind = "Reads the last start time from Windows, like `(Get-CimInstance Win32_OperatingSystem).LastBootUpTime`, and works out the time since then."
+
+[[command]]
+id = "system.cpu"
+name = "cpu"
+summary = "Shows the processor model, its logical processors and how busy it is right now."
+usage = "cpu"
+patterns = ["cpu", "cpu info", "cpu usage", "processor", "processor info", "processor usage", "how busy is cpu"]
+examples = ["cpu"]
+behind = "Reads the processor name and the number of logical processors from Windows, like `Get-CimInstance Win32_Processor`, and measures the load over one second, like the CPU graph in Task Manager."
+
+[[command]]
+id = "system.memory"
+name = "memory"
+summary = "Shows how much memory (RAM) is installed, in use and free."
+usage = "memory"
+patterns = ["memory", "memory info", "memory usage", "ram", "ram info", "ram usage", "how much ram", "how much memory", "free memory"]
+examples = ["memory"]
+behind = "Reads the installed, used and free memory from Windows, the numbers the Memory page of Task Manager shows."
+
+[[command]]
+id = "system.battery"
+name = "battery"
+summary = "Shows the battery charge, whether the charger is connected and the estimated time left."
+usage = "battery"
+patterns = ["battery", "battery level", "battery status", "battery percentage", "battery charge", "how much battery", "how much battery is left", "is pc charging"]
+examples = ["battery"]
+behind = "Reads the power status from Windows, the same information the battery icon in the taskbar shows. A PC without a battery is reported as such."
+
+[[command]]
+id = "system.who-am-i"
+name = "who am i"
+summary = "Shows the user account you are signed in with, the PC name and whether the account is an administrator."
+usage = "who am i"
+patterns = ["who am i", "current user", "user name", "username", "which user am i", "signed in user", "am i administrator", "am i admin"]
+examples = ["who am i"]
+behind = "Reads the signed-in account and its groups from Windows, like `whoami` and `whoami /groups`."
+
+[[command]]
+id = "system.variables"
+name = "variables"
+summary = "Lists the environment variables, or shows the value of one of them."
+usage = "variables | variable <name>"
+patterns = ["variables", "environment variables", "list variables", "env variables", "variable {name}", "environment variable {name}", "value of variable {name}", "value of {name} variable"]
+examples = ["variables", "variable TEMP"]
+behind = "Reads the environment variables this shell runs with, the same as `set` for all of them or `echo %NAME%` for one."
+
+[[command]]
+id = "system.set-variable"
+name = "set variable"
+summary = "Saves an environment variable for your user account."
+usage = "set variable <name> to <value>"
+patterns = ["set variable {name} to {value}", "set environment variable {name} to {value}", "change variable {name} to {value}", "create variable {name} with value {value}", "save variable {name} as {value}"]
+examples = ["set variable JAVA_HOME to \"C:\\Program Files\\Java\\jdk-21\"", "set variable EDITOR to notepad"]
+risk = "caution"
+warning = "This saves the variable {name} for your user account and replaces any value it already has. Programs that read it may behave differently the next time they start."
+changes = true
+behind = "Stores the variable for your account, the same as `setx NAME value`. Programs that are already open keep the old value until they are restarted."
+
+[[command]]
+id = "system.startup-apps"
+name = "startup apps"
+summary = "Lists the apps that start automatically when you sign in to Windows."
+usage = "startup apps"
+patterns = ["startup apps", "startup programs", "startup items", "apps at startup", "list startup apps", "what starts with windows", "what runs at startup"]
+examples = ["startup apps"]
+behind = "Reads the startup entries from the Run keys of the Registry and the Startup folders, the list the Startup apps page of Task Manager shows, with each entry marked enabled or disabled."
+
+[[command]]
+id = "system.disable-startup-app"
+name = "disable startup app"
+summary = "Stops an app from starting automatically when you sign in. The app itself stays installed."
+usage = "disable startup app <name>"
+patterns = ["disable startup app {name}", "disable startup {name}", "turn off startup app {name}", "remove {name} from startup", "stop {name} from starting with windows", "disable {name} at startup"]
+examples = ["disable startup app Spotify"]
+risk = "caution"
+warning = "This stops {name} from starting when you sign in to Windows. Background features it provides, such as syncing or update checks, will not run until you open the app yourself."
+changes = true
+behind = "Marks the startup entry as disabled, the same as Disable on the Startup apps page of Task Manager. The entry is kept, so it can be enabled there again."
+
+[[command]]
+id = "system.services"
+name = "services"
+summary = "Lists the Windows services with their state, or shows the details of one service."
+usage = "services | service <name>"
+patterns = ["services", "list services", "windows services", "running services", "all services", "service {name}", "service status {name}", "status of service {name}", "is service {name} running"]
+examples = ["services", "running services", "service Spooler"]
+behind = "Reads the service list from Windows, like `sc query` or `Get-Service`. Nothing is started or stopped."
+
+[[command]]
+id = "system.start-service"
+name = "start service"
+summary = "Starts a Windows service."
+usage = "start service <name>"
+patterns = ["start service {name}", "start {name} service", "start windows service {name}", "turn on service {name}", "enable service {name}"]
+examples = ["start service Spooler"]
+risk = "caution"
+admin = true
+warning = "This starts the {name} service with administrator rights. It keeps running in the background and uses memory and processor time until it is stopped again."
+changes = true
+behind = "Starts the service, the same as `sc start` or `net start` in an administrator window. The startup type of the service is not changed."
+
+[[command]]
+id = "system.stop-service"
+name = "stop service"
+summary = "Stops a running Windows service."
+usage = "stop service <name>"
+patterns = ["stop service {name}", "stop {name} service", "stop windows service {name}", "turn off service {name}", "end service {name}"]
+examples = ["stop service Spooler"]
+risk = "caution"
+admin = true
+warning = "This stops the {name} service. Windows features and apps that depend on it stop working until the service is started again or the PC restarts."
+changes = true
+behind = "Stops the service, the same as `sc stop` or `net stop` in an administrator window. Services that Windows needs in order to keep running are always refused."

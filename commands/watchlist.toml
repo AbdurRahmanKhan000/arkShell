@@ -97,3 +97,114 @@ programs = ["remove-partition"]
 risk = "critical"
 confirm_word = "REMOVE"
 warning = "Remove-Partition deletes a partition and the drive letter that belongs to it. All files stored on that partition become unreachable."
+
+[[watch]]
+id = "raw.netcfg-d"
+title = "netcfg -d (Windows command)"
+programs = ["netcfg", "netcfg.exe"]
+flags_any = ["-d", "/d"]
+risk = "critical"
+confirm_word = "RESET"
+warning = "netcfg -d removes every network adapter and its settings from Windows. Saved networks and VPN connections have to be set up again after a restart."
+
+[[watch]]
+id = "raw.netsh-reset"
+title = "netsh ... reset (Windows command)"
+programs = ["netsh", "netsh.exe"]
+flags_any = ["reset"]
+risk = "caution"
+warning = "A netsh reset returns part of the Windows network setup to factory values. Custom addresses, proxies or firewall rules in that part are lost."
+
+[[watch]]
+id = "raw.netsh-delete"
+title = "netsh ... delete (Windows command)"
+programs = ["netsh", "netsh.exe"]
+flags_any = ["delete"]
+risk = "caution"
+warning = "A netsh delete removes a saved network item such as a Wi-Fi profile. With name=* it removes all of them at once and their passwords are gone."
+
+[[watch]]
+id = "raw.ipconfig-release"
+title = "ipconfig /release (Windows command)"
+programs = ["ipconfig", "ipconfig.exe"]
+flags_any = ["/release", "/release6"]
+risk = "caution"
+warning = "ipconfig /release gives up the address of this PC, so the network connection stops at once. It stays offline until you run ipconfig /renew."
+
+[[watch]]
+id = "raw.shutdown-off"
+title = "shutdown /s (Windows command)"
+programs = ["shutdown", "shutdown.exe"]
+flags_any = ["/s", "-s", "/p", "-p", "/sg", "-sg", "/h", "-h"]
+risk = "caution"
+warning = "This shutdown line turns the PC off or hibernates it, at once or after the time given with /t. Apps are closed without waiting for unsaved work."
+
+[[watch]]
+id = "raw.shutdown-restart"
+title = "shutdown /r (Windows command)"
+programs = ["shutdown", "shutdown.exe"]
+flags_any = ["/r", "-r", "/g", "-g", "/o", "-o", "/fw", "-fw"]
+risk = "caution"
+warning = "This shutdown line restarts the PC, at once or after the time given with /t. Open apps are closed and running downloads or copies are cut off."
+
+[[watch]]
+id = "raw.shutdown-signout"
+title = "shutdown /l (Windows command)"
+programs = ["shutdown", "shutdown.exe"]
+flags_any = ["/l", "-l"]
+risk = "caution"
+warning = "shutdown /l signs you out immediately and gives no countdown. Every app in your session is closed, saved or not."
+
+[[watch]]
+id = "raw.stop-computer"
+title = "Stop-Computer (PowerShell command)"
+programs = ["stop-computer"]
+risk = "caution"
+warning = "Stop-Computer turns this PC off without a countdown. Documents that are open and not saved are lost when their apps are closed."
+
+[[watch]]
+id = "raw.restart-computer"
+title = "Restart-Computer (PowerShell command)"
+programs = ["restart-computer"]
+risk = "caution"
+warning = "Restart-Computer restarts this PC without a countdown. Anything not saved is lost and remote sessions to this PC are disconnected."
+
+[[watch]]
+id = "raw.sc-stop"
+title = "sc stop (Windows command)"
+programs = ["sc", "sc.exe"]
+flags_any = ["stop", "pause"]
+risk = "caution"
+warning = "sc stop halts a Windows service without checking what depends on it. Printing, networking, audio or updates can stop working until it is started again."
+
+[[watch]]
+id = "raw.sc-delete"
+title = "sc delete (Windows command)"
+programs = ["sc", "sc.exe"]
+flags_any = ["delete"]
+risk = "critical"
+confirm_word = "DELETE"
+warning = "sc delete removes a service from Windows permanently. If Windows or an app needs that service, it stays broken until the software is repaired or installed again."
+
+[[watch]]
+id = "raw.net-stop"
+title = "net stop (Windows command)"
+programs = ["net", "net.exe", "net1", "net1.exe"]
+flags_any = ["stop"]
+risk = "caution"
+warning = "net stop halts the named service and every service that depends on it. Features built on them stay unavailable until the services are started again."
+
+[[watch]]
+id = "raw.stop-service"
+title = "Stop-Service (PowerShell command)"
+programs = ["stop-service", "spsv"]
+risk = "caution"
+warning = "Stop-Service halts a Windows service, and with -Force also the services that rely on it. The features they provide are unavailable until they run again."
+
+[[watch]]
+id = "raw.winget-uninstall"
+title = "winget uninstall (Windows command)"
+programs = ["winget", "winget.exe"]
+flags_any = ["uninstall", "remove", "rm"]
+risk = "caution"
+warning = "winget uninstall removes the named app from this PC. If several apps match the name, check the exact id first, because data kept inside the app can go with it."

@@ -4,10 +4,14 @@
 use crate::shell::{CmdResult, Session};
 use crate::understand::Args;
 
+pub mod apps;
 pub mod basics;
 pub mod disk;
 pub mod files;
+pub mod network;
+pub mod power;
 pub mod processes;
+pub mod system;
 
 /// Looks at the situation before the user is asked. It returns facts to
 /// show above the warning, or a message that ends the command early (for
@@ -27,6 +31,10 @@ const GROUPS: &[&[Handler]] = &[
     files::HANDLERS,
     processes::HANDLERS,
     disk::HANDLERS,
+    network::HANDLERS,
+    system::HANDLERS,
+    apps::HANDLERS,
+    power::HANDLERS,
 ];
 
 /// Finds the code for a command id.
