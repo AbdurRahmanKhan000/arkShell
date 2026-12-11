@@ -1,0 +1,149 @@
+# Scheduled tasks. Every command here is written entirely in this list.
+
+[group]
+id = "tasks"
+title = "Scheduled tasks"
+summary = "See, run, switch on or off, create and delete scheduled tasks."
+
+[[command]]
+id = "tasks.scheduled-tasks"
+name = "scheduled tasks"
+summary = "Lists the scheduled tasks that do not belong to Windows itself, with their state, next run and last run."
+usage = "scheduled tasks"
+patterns = ["scheduled tasks", "scheduled tasks list", "my scheduled tasks", "scheduled jobs", "task scheduler tasks", "which tasks are scheduled", "list scheduled tasks"]
+examples = ["scheduled tasks"]
+behind = "Reads the task list with `Get-ScheduledTask` and `Get-ScheduledTaskInfo` and leaves out the built-in tasks stored under \\Microsoft\\. Nothing is changed."
+run = "Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\\Microsoft\\*' } | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; NextRun = $i.NextRunTime; LastRun = $(if ($i.LastRunTime -gt (Get-Date).AddYears(-20)) { $i.LastRunTime }) } } | Sort-Object Folder, Name | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "tasks.running-tasks"
+name = "running scheduled tasks"
+summary = "Lists the scheduled tasks that are running at this moment."
+usage = "running scheduled tasks"
+patterns = ["running scheduled tasks", "scheduled tasks running now", "active scheduled tasks", "which scheduled tasks are running"]
+examples = ["running scheduled tasks"]
+behind = "Reads the task list with `Get-ScheduledTask` and keeps the tasks whose state is Running, the same list Task Scheduler shows under Display All Running Tasks."
+run = "$t = @(Get-ScheduledTask | Where-Object { $_.State -eq 'Running' }); if ($t.Count -eq 0) { 'No scheduled task is running at the moment.' } else { $t | Sort-Object TaskPath, TaskName | Format-Table TaskName, TaskPath -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "tasks.failed-tasks"
+name = "failed tasks"
+summary = "Lists the scheduled tasks whose last run ended with an error code, newest first. Built-in Windows tasks are left out."
+usage = "failed tasks"
+patterns = ["failed tasks", "failed scheduled tasks", "tasks that failed", "scheduled tasks that failed", "task failures", "which tasks failed"]
+examples = ["failed tasks"]
+behind = "Reads the last result of every task outside \\Microsoft\\ with `Get-ScheduledTaskInfo` and keeps those that ran and did not return 0. Tasks that are running or have never run are not counted."
+run = "$r = @(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\\Microsoft\\*' } | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue | Where-Object { $_.LastRunTime -gt (Get-Date).AddYears(-20) -and @(0, 267009, 267011) -notcontains $_.LastTaskResult }); if ($r.Count -eq 0) { 'No scheduled task reported an error on its last run.' } else { $r | Sort-Object LastRunTime -Descending | Select-Object TaskName, TaskPath, LastRunTime, @{ Name = 'Result'; Expression = { '0x' + $_.LastTaskResult.ToString('X') } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "tasks.task-details"
+name = "task details"
+summary = "Shows one scheduled task in detail: state, author, account, the program it runs, its triggers, last run, last result and next run."
+usage = "task details <name>"
+patterns = ["task details {name}", "task info {name}", "details of task {name}", "info about task {name}", "scheduled task {name}", "about task {name}"]
+examples = ["task details GoogleUpdateTaskMachineCore"]
+behind = "Finds the task by its exact name (or its full path such as \\Folder\\Name) with `Get-ScheduledTask` and reads its run times with `Get-ScheduledTaskInfo`. A last result of 0 means success."
+run = "$n = {name}; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { $t | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; Author = $_.Author; RunsAs = $_.Principal.UserId; Action = (($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + $_.Arguments).Trim() }) -join '; '); Triggers = (($_.Triggers | ForEach-Object { $_.CimClass.CimClassName -replace 'MSFT_Task|Trigger', '' }) -join ', '); LastRun = $i.LastRunTime; LastResult = $i.LastTaskResult; NextRun = $i.NextRunTime } } | Format-List }"
+via = "powershell"
+
+[[command]]
+id = "tasks.run-task"
+name = "task run"
+summary = "Starts a scheduled task immediately, without waiting for its schedule."
+usage = "task run <name>"
+patterns = ["task run {name}", "trigger task {name}", "execute task {name}", "launch task {name}", "task start {name}", "run task {name}", "start task {name}"]
+examples = ["task run Nightly Backup"]
+risk = "caution"
+warning = "This starts the scheduled task {name} immediately, outside its normal schedule. Whatever program the task launches will run now with the account and rights stored in the task."
+changes = true
+behind = "Finds the task by its exact name or full path and starts it with `Start-ScheduledTask`, the same as Run in Task Scheduler. If two tasks share the name, nothing is started."
+run = "$n = {name}; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Start-ScheduledTask; if ($?) { 'Started: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was started. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+via = "powershell"
+
+[[command]]
+id = "tasks.stop-task"
+name = "task stop"
+summary = "Stops a scheduled task that is running now."
+usage = "task stop <name>"
+patterns = ["task stop {name}", "end scheduled task {name}", "halt task {name}", "cancel running task {name}", "task end {name}", "stop task {name}"]
+examples = ["task stop Nightly Backup"]
+risk = "caution"
+warning = "This ends the running instance of the scheduled task {name}. The program it started is closed at once, so work it had not finished, such as a backup or update, is left incomplete."
+changes = true
+behind = "Finds the task by its exact name or full path and ends its running instances with `Stop-ScheduledTask`, the same as End in Task Scheduler. The task stays enabled and runs again at its next scheduled time."
+run = "$n = {name}; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Stop-ScheduledTask; if ($?) { 'Stopped: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was stopped. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+via = "powershell"
+
+[[command]]
+id = "tasks.enable-task"
+name = "enable task"
+summary = "Switches a disabled scheduled task back on."
+usage = "enable task <name>"
+patterns = ["enable task {name}", "enable scheduled task {name}", "turn on task {name}", "turn on scheduled task {name}", "task enable {name}"]
+examples = ["enable task Nightly Backup"]
+risk = "caution"
+warning = "This switches the scheduled task {name} back on. From now on Windows starts its program automatically whenever the triggers of the task fire, without asking you again."
+admin = true
+changes = true
+behind = "Finds the task by its exact name or full path and enables it with `Enable-ScheduledTask` in an administrator window, the same as Enable in Task Scheduler."
+run = "$n = {name}; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Enable-ScheduledTask | Format-Table TaskPath, TaskName, State -AutoSize } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was changed. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+via = "powershell"
+
+[[command]]
+id = "tasks.disable-task"
+name = "disable task"
+summary = "Switches a scheduled task off without deleting it."
+usage = "disable task <name>"
+patterns = ["disable task {name}", "disable scheduled task {name}", "turn off task {name}", "turn off scheduled task {name}", "task disable {name}"]
+examples = ["disable task Nightly Backup"]
+risk = "caution"
+warning = "This switches off the scheduled task {name}, so its program no longer starts on schedule. Updates or maintenance it performs will stop until the task is enabled again."
+admin = true
+changes = true
+behind = "Finds the task by its exact name or full path and disables it with `Disable-ScheduledTask` in an administrator window, the same as Disable in Task Scheduler. The task and its settings are kept."
+run = "$n = {name}; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Disable-ScheduledTask | Format-Table TaskPath, TaskName, State -AutoSize } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was changed. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+via = "powershell"
+
+[[command]]
+id = "tasks.delete-task"
+name = "task delete"
+summary = "Deletes a scheduled task permanently."
+usage = "task delete <name>"
+patterns = ["task delete {name}", "task remove {name}", "unregister task {name}", "unschedule task {name}", "task unregister {name}", "delete task {name}", "remove task {name}"]
+examples = ["task delete Nightly Backup"]
+risk = "critical"
+warning = "This removes the scheduled task {name} from Task Scheduler for good, with its triggers and settings. It cannot be restored; the task would have to be created again by hand."
+confirm_word = "DELETE"
+admin = true
+changes = true
+behind = "Finds the task by its exact name or full path and removes it with `Unregister-ScheduledTask` in an administrator window. Wildcards are not accepted, and if two tasks share the name nothing is deleted. The program the task ran is not removed."
+run = "$n = {name}; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Unregister-ScheduledTask -Confirm:$false; if ($?) { 'Deleted: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was deleted. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+via = "powershell"
+
+[[command]]
+id = "tasks.create-daily-task"
+name = "create daily task"
+summary = "Creates a scheduled task that starts one program every day at the time you give (24-hour HH:MM)."
+usage = "create daily task <name> to run <program> at <HH:MM>"
+patterns = ["create daily task {name} to run {program} at {time}", "new daily task {name} to run {program} at {time}", "create scheduled task {name} to run {program} daily at {time}", "schedule daily task {name} to run {program} at {time}", "daily task {name} to run {program} at {time}"]
+examples = ["create daily task Morning Notes to run notes.exe at 08:30"]
+risk = "caution"
+warning = "This creates the scheduled task {name}, which starts the program every day at {time} under your account while you are signed in. It keeps running daily until the task is disabled or deleted."
+changes = true
+behind = "Checks that the time is a valid 24-hour HH:MM value, then registers the task with `New-ScheduledTaskAction`, `New-ScheduledTaskTrigger -Daily` and `Register-ScheduledTask`. An existing task with the same name is never replaced."
+run = "$h = {time}; if ($h -notmatch '\\A([01]?[0-9]|2[0-3]):[0-5][0-9]\\z') { 'The time must be written as HH:MM in 24-hour form, for example 18:30. Nothing was created.' } else { $a = New-ScheduledTaskAction -Execute {program}; $g = New-ScheduledTaskTrigger -Daily -At $h; Register-ScheduledTask -TaskName {name} -Action $a -Trigger $g | Format-Table TaskName, State -AutoSize }"
+via = "powershell"
+slots = { program = "existing" }
+
+[[command]]
+id = "tasks.task-scheduler"
+name = "task scheduler"
+summary = "Opens the Task Scheduler window of Windows."
+usage = "task scheduler"
+patterns = ["task scheduler", "task scheduler window", "launch task scheduler", "windows task scheduler", "scheduled tasks window", "open task scheduler"]
+examples = ["task scheduler"]
+behind = "Opens the Task Scheduler console with `start taskschd.msc`."
+run = "start taskschd.msc"

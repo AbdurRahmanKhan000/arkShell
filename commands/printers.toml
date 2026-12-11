@@ -1,0 +1,106 @@
+# Printers. Every command here is written entirely in this list.
+
+[group]
+id = "printers"
+title = "Printers"
+summary = "See printers and waiting documents, choose the default printer, print a test page."
+
+[[command]]
+id = "printers.printers"
+name = "printers"
+summary = "Lists the printers installed on this PC with their driver, port and status."
+usage = "printers"
+patterns = ["printers", "my printers", "installed printers", "printer list", "all printers", "which printers are installed", "list printers"]
+examples = ["printers"]
+behind = "Reads the printer list with `Get-Printer`, the printers shown in Settings > Bluetooth & devices > Printers & scanners."
+run = "Get-Printer | Sort-Object Name | Format-Table Name, DriverName, PortName, PrinterStatus, Shared -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "printers.default-printer"
+name = "default printer"
+summary = "Shows which printer is the default printer of your account."
+usage = "default printer"
+patterns = ["default printer", "current default printer", "which printer is default", "which is default printer", "main printer"]
+examples = ["default printer"]
+behind = "Reads the printers with `Get-CimInstance Win32_Printer` and shows the one marked as default."
+run = "$p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Default }); if ($p.Count -eq 0) { 'No default printer is set for your account.' } else { $p | Format-List Name, DriverName, PortName, WorkOffline }"
+via = "powershell"
+
+[[command]]
+id = "printers.set-default-printer"
+name = "change default printer"
+summary = "Makes one installed printer the default printer of your account."
+usage = "change default printer to <name>"
+patterns = ["change default printer to {name}", "switch default printer to {name}", "use {name} as default printer", "choose {name} as default printer", "default printer is {name}", "set default printer to {name}"]
+examples = ["change default printer to Microsoft Print to PDF"]
+risk = "caution"
+warning = "This makes {name} the default printer for your account. Every app that prints without asking will send its pages there instead of the printer used until now."
+changes = true
+behind = "Finds the printer by its exact name and calls the `SetDefaultPrinter` method of `Win32_Printer`, the same as Set as default in Settings. If Windows is set to manage the default printer, it may change it again later."
+run = "$n = {name}; $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $r = $p | Invoke-CimMethod -MethodName SetDefaultPrinter; if ($r.ReturnValue -eq 0) { 'The default printer is now ' + $p[0].Name } else { 'Windows could not change the default printer. Error code: ' + $r.ReturnValue } } else { 'No printer has the name ' + $n + '. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "printers.printer-queue"
+name = "printer queue"
+summary = "Lists the documents that are waiting to be printed on all printers."
+usage = "printer queue"
+patterns = ["printer queue", "printing queue", "printer jobs", "waiting print jobs", "pending print jobs", "documents waiting to print", "print queue"]
+examples = ["printer queue"]
+behind = "Reads the waiting documents of every printer with `Get-PrintJob`, the list the print queue window of each printer shows."
+run = "$j = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); if ($j.Count -eq 0) { 'No documents are waiting to be printed.' } else { $j | Format-Table PrinterName, Id, DocumentName, UserName, JobStatus, SubmittedTime -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "printers.clear-printer-queue"
+name = "clear printer queue"
+summary = "Cancels every waiting document on all printers, including documents that are stuck."
+usage = "clear printer queue"
+patterns = ["clear printer queue", "clear print queue", "clear printing queue", "cancel all print jobs", "empty printer queue", "fix stuck print jobs"]
+examples = ["clear printer queue"]
+risk = "caution"
+warning = "This stops the print service, deletes every waiting document for all printers and all users, then starts the service again. The cancelled documents must be printed again."
+admin = true
+changes = true
+behind = "In an administrator window: stops the Print Spooler service, deletes the files in the spool folder (System32\\spool\\PRINTERS), then starts the service and the services that depend on it again. The service is started again even if a step fails."
+run = "$s = @(Get-Service -Name Spooler -DependentServices | Where-Object { $_.Status -eq 'Running' }); Stop-Service -Name Spooler -Force; Remove-Item -Path (Join-Path $env:SystemRoot 'System32\\spool\\PRINTERS\\*') -Force -ErrorAction SilentlyContinue; Start-Service -Name Spooler; $s | Start-Service; Get-Service -Name Spooler | Format-Table Name, Status -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "printers.test-page"
+name = "test page"
+summary = "Prints the Windows test page on one printer."
+usage = "test page on <name>"
+patterns = ["test page on {name}", "test page {name}", "test printer {name}", "send test page to {name}", "printer test page {name}"]
+examples = ["test page on HP LaserJet Pro M404"]
+changes = true
+behind = "Finds the printer by its exact name and calls the `PrintTestPage` method of `Win32_Printer`, the same as Print a test page in the printer properties. One sheet of paper is used."
+run = "$n = {name}; $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $r = $p | Invoke-CimMethod -MethodName PrintTestPage; if ($r.ReturnValue -eq 0) { 'A test page was sent to ' + $p[0].Name } else { 'Windows could not print the test page. Error code: ' + $r.ReturnValue } } else { 'No printer has the name ' + $n + '. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "printers.remove-printer"
+name = "printer remove"
+summary = "Removes one printer from this PC."
+usage = "printer remove <name>"
+patterns = ["printer remove {name}", "printer delete {name}", "uninstall printer {name}", "forget printer {name}", "printer uninstall {name}", "remove printer {name}", "delete printer {name}"]
+examples = ["printer remove HP LaserJet Pro M404"]
+risk = "critical"
+warning = "This removes the printer {name} from this PC, with its queue and its settings. To print to it again, the printer has to be added and set up from the beginning."
+confirm_word = "REMOVE"
+admin = true
+changes = true
+behind = "Finds the printer by its exact name and removes it with `Remove-Printer` in an administrator window, the same as Remove in Printers & scanners. Wildcards are not accepted. The printer driver stays installed."
+run = "$n = {name}; $p = @(Get-Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $p | Remove-Printer; if ($?) { 'Removed printer: ' + $p[0].Name } } else { 'No printer has the name ' + $n + ', so nothing was removed. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "printers.printer-settings"
+name = "printer settings"
+summary = "Opens the Printers & scanners page of Windows Settings."
+usage = "printer settings"
+patterns = ["printer settings", "printers settings", "printers and scanners", "launch printer settings", "add printer", "open printer settings"]
+examples = ["printer settings"]
+behind = "Opens the Settings page with `start ms-settings:printers`."
+run = "start ms-settings:printers"

@@ -66,8 +66,13 @@ mod tests {
     #[test]
     fn every_listed_command_has_code_and_the_other_way_round() {
         let reg = Registry::embedded().unwrap();
+        // A command is either written in code or entirely in the list.
         for command in &reg.commands {
-            assert!(handler(&command.id).is_some(), "no code for {}", command.id);
+            assert!(
+                handler(&command.id).is_some() != command.run.is_some(),
+                "{} needs code or a `run` line, and not both",
+                command.id
+            );
         }
         let ids = handler_ids();
         for id in &ids {
@@ -80,7 +85,9 @@ mod tests {
     fn risky_commands_look_before_they_ask() {
         let reg = Registry::embedded().unwrap();
         for command in &reg.commands {
-            if command.risk != crate::registry::Risk::Safe {
+            // A list-only command always checks its values and shows the
+            // Windows line before it asks.
+            if command.risk != crate::registry::Risk::Safe && command.run.is_none() {
                 assert!(
                     handler(&command.id).unwrap().preview.is_some(),
                     "{} should check the situation before asking",

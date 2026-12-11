@@ -1,0 +1,138 @@
+# Registry. Every command here is written entirely in this list.
+
+[group]
+id = "registry"
+title = "Registry"
+summary = "Read registry keys and values, back them up, and change or remove them with care."
+
+[[command]]
+id = "registry.key"
+name = "registry key"
+summary = "Shows the values stored in one registry key, and the names of the keys directly under it."
+usage = "registry key <key path>"
+patterns = ["registry key {key}", "registry values of {key}", "registry values in {key}", "values of registry key {key}", "read registry key {key}"]
+examples = ["registry key HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "registry key \"HKCU\\Control Panel\\Desktop\""]
+behind = "Runs `reg query` on the key. Write the key with a short root such as HKCU or HKLM, and put it in double quotes when it contains spaces."
+run = "reg query {key}"
+fail = "Windows could not read that key. Check the spelling of the path; it must start with a root such as HKCU or HKLM."
+
+[[command]]
+id = "registry.value"
+name = "registry value"
+summary = "Shows one named value of a registry key, with its type and data."
+usage = "registry value <value name> in <key path>"
+patterns = ["registry value {name} in {key}", "registry value {name} of {key}", "registry value {name} from {key}", "read registry value {name} in {key}", "read registry value {name} from {key}"]
+examples = ["registry value WallPaper in \"HKCU\\Control Panel\\Desktop\""]
+behind = "Runs `reg query <key> /v <name>`, which prints the value name, its type and its data."
+run = "reg query {key} /v {name}"
+fail = "Windows could not find that value. Check the key path and the value name."
+
+[[command]]
+id = "registry.subkeys"
+name = "registry subkeys"
+summary = "Lists the keys that sit directly under a registry key, without their values."
+usage = "registry subkeys of <key path>"
+patterns = ["registry subkeys of {key}", "registry subkeys {key}", "registry keys under {key}", "subkeys of {key}", "sub keys of {key}", "keys under registry key {key}"]
+examples = ["registry subkeys of HKCU\\Software\\Microsoft"]
+behind = "Reads the key through the PowerShell registry provider with `Get-ChildItem` and prints the full name of each sub-key."
+run = "Get-ChildItem -LiteralPath ('Registry::' + {key}) | ForEach-Object { $_.Name }"
+via = "powershell"
+
+[[command]]
+id = "registry.search"
+name = "registry search"
+summary = "Searches a registry key and everything under it for a word in key names, value names and data. On a large key this can take several minutes."
+usage = "registry search <key path> for <word>"
+patterns = ["registry search {key} for {word}", "search registry {key} for {word}", "search registry key {key} for {word}", "look in registry {key} for {word}", "look in registry key {key} for {word}"]
+examples = ["registry search HKCU\\Software for OneDrive"]
+behind = "Runs `reg query <key> /f <word> /s`. Press Ctrl+C to stop a search that takes too long."
+run = "reg query {key} /f {word} /s"
+fail = "Nothing was found under that key, or the key does not exist."
+
+[[command]]
+id = "registry.export"
+name = "export registry key"
+summary = "Saves a registry key, with everything under it, to a .reg file that can be imported again later. An existing file is never replaced."
+usage = "export registry key <key path> to <file.reg>"
+patterns = ["export registry key {key} to {file}", "export registry {key} to {file}", "back up registry key {key} to {file}", "backup registry key {key} to {file}", "save registry key {key} to {file}"]
+examples = ["export registry key HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run to run-backup.reg"]
+changes = true
+behind = "Checks that the file does not exist yet, then runs `reg export <key> <file>`. Give the file a name that ends with .reg."
+run = "if exist {file} (echo That file already exists. Nothing was exported.) else (reg export {key} {file})"
+slots = { file = "path" }
+fail = "The key could not be exported. Check the key path and that the folder for the file exists."
+
+[[command]]
+id = "registry.set-text"
+name = "change registry value"
+summary = "Writes a text value (REG_SZ) into a registry key, creating the key and the value when they do not exist."
+usage = "change registry value <value name> in <key path> to <text>"
+patterns = ["change registry value {name} in {key} to {value}", "change registry text {name} in {key} to {value}", "store registry value {name} in {key} as {value}", "create registry value {name} in {key} with {value}", "registry write {name} in {key} to {value}", "change registry value {name} to {value} in {key}"]
+examples = ["change registry value Greeting in HKCU\\Software\\Contoso to \"Good morning\""]
+risk = "caution"
+warning = "This writes the text value {name} into {key} and replaces the data it holds now. The old data is not kept, so export the key first; keys outside HKCU can affect every user."
+changes = true
+behind = "Runs `reg add <key> /v <name> /t REG_SZ /d <text> /f`. Keys under HKLM are refused unless the shell runs as administrator."
+run = "reg add {key} /v {name} /t REG_SZ /d {value} /f"
+fail = "Windows refused the change. Keys outside HKCU usually need an administrator window."
+
+[[command]]
+id = "registry.set-number"
+name = "change registry number"
+summary = "Writes a whole-number value (REG_DWORD) into a registry key, creating the key and the value when they do not exist."
+usage = "change registry number <value name> in <key path> to <number>"
+patterns = ["change registry number {name} in {key} to {number}", "change registry dword {name} in {key} to {number}", "store registry number {name} in {key} as {number}", "create registry number {name} in {key} with {number}", "registry write number {name} in {key} to {number}", "change registry number {name} to {number} in {key}"]
+examples = ["change registry number ShowSeconds in HKCU\\Software\\Contoso to 1"]
+risk = "caution"
+warning = "This writes the number {number} into the value {name} of {key} as a DWORD, replacing the number or text stored there now. Export the key first, because a wrong number can switch a Windows feature off."
+changes = true
+behind = "Runs `reg add <key> /v <name> /t REG_DWORD /d <number> /f`. The number is read as a decimal number."
+run = "reg add {key} /v {name} /t REG_DWORD /d {number} /f"
+slots = { number = "number" }
+fail = "Windows refused the change. Keys outside HKCU usually need an administrator window."
+
+[[command]]
+id = "registry.delete-value"
+name = "registry delete value"
+summary = "Removes one named value from a registry key. The key itself and its other values stay."
+usage = "registry delete value <value name> from <key path>"
+patterns = ["registry delete value {name} from {key}", "registry delete value {name} in {key}", "registry remove value {name} from {key}", "registry erase value {name} from {key}", "registry erase value {name} in {key}"]
+examples = ["registry delete value Greeting from HKCU\\Software\\Contoso"]
+risk = "critical"
+warning = "This removes the value {name} from {key} for good. The Registry has no Recycle Bin, so unless you exported the key first, the setting can only be typed in again by hand."
+confirm_word = "DELETE"
+changes = true
+behind = "Runs `reg delete <key> /v <name> /f`."
+run = "reg delete {key} /v {name} /f"
+fail = "The value was not removed. Check the key path and value name; keys outside HKCU usually need an administrator window."
+
+[[command]]
+id = "registry.delete-key"
+name = "registry delete key"
+summary = "Removes a registry key together with every value and every key under it."
+usage = "registry delete key <key path>"
+patterns = ["registry delete key {key}", "registry remove key {key}", "registry erase key {key}", "registry delete whole key {key}"]
+examples = ["registry delete key HKCU\\Software\\Contoso"]
+risk = "critical"
+warning = "This removes {key} with all its values and every key below it, and it cannot be undone. A program that keeps its settings there may reset or stop starting, so export the key to a .reg file first."
+confirm_word = "DELETE"
+changes = true
+behind = "Runs `reg delete <key> /f`, which removes the whole branch."
+run = "reg delete {key} /f"
+fail = "The key was not removed. Check the key path; keys outside HKCU usually need an administrator window."
+
+[[command]]
+id = "registry.import"
+name = "import registry file"
+summary = "Merges a .reg file into the Windows Registry."
+usage = "import registry file <file.reg>"
+patterns = ["import registry file {file}", "import registry {file}", "registry import {file}", "apply registry file {file}", "merge registry file {file}"]
+examples = ["import registry file run-backup.reg"]
+risk = "critical"
+warning = "This merges every key and value written in {file} into the Registry, overwriting what is there, and nothing records the old state. Import only a file you made or have read line by line."
+confirm_word = "IMPORT"
+changes = true
+behind = "Runs `reg import <file>`. Entries for keys outside HKCU are refused unless the shell runs as administrator."
+run = "reg import {file}"
+slots = { file = "existing" }
+fail = "The file was not imported completely. It may not be a valid .reg file, or it contains keys that need an administrator window."

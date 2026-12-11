@@ -1,0 +1,120 @@
+# Event logs. Every command here is written entirely in this list.
+
+[group]
+id = "events"
+title = "Event logs"
+summary = "Read recent errors, warnings, crashes and the start and shutdown history."
+
+[[command]]
+id = "events.recent-errors"
+name = "recent errors"
+summary = "Shows the last 20 errors and critical events of the System log with time, source, event id and the start of the message."
+usage = "recent errors"
+patterns = ["recent errors", "system errors", "latest errors", "windows errors", "error log", "errors in system log"]
+examples = ["recent errors"]
+behind = "Reads the System log with `Get-WinEvent`, filtered to level 1 (critical) and level 2 (error), the entries Event Viewer marks in red. Only the first line of each message is shown."
+run = "$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 1, 2 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'The System log holds no errors.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "events.recent-warnings"
+name = "recent warnings"
+summary = "Shows the last 20 warnings of the System log with time, source, event id and the start of the message."
+usage = "recent warnings"
+patterns = ["recent warnings", "system warnings", "latest warnings", "windows warnings", "warning log", "warnings in system log"]
+examples = ["recent warnings"]
+behind = "Reads the System log with `Get-WinEvent`, filtered to level 3 (warning). Only the first line of each message is shown."
+run = "$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 3 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'The System log holds no warnings.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "events.app-crashes"
+name = "app crashes"
+summary = "Shows the last 15 application crashes and hangs recorded by Windows, with the time and the program concerned."
+usage = "app crashes"
+patterns = ["app crashes", "application crashes", "recent crashes", "program crashes", "crash log", "crash history", "which apps crashed"]
+examples = ["app crashes"]
+behind = "Reads the Application log with `Get-WinEvent` for event 1000 (Application Error), 1002 (Application Hang) and 1026 (.NET Runtime), the records Reliability Monitor is built on."
+run = "$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1002, 1026 } -MaxEvents 100 -ErrorAction SilentlyContinue | Where-Object { @('Application Error', 'Application Hang', '.NET Runtime') -contains $_.ProviderName } | Select-Object -First 15); if ($e.Count -eq 0) { 'No application crash is recorded in the Application log.' } else { $e | Select-Object TimeCreated, ProviderName, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "events.startup-history"
+name = "startup history"
+summary = "Shows when Windows was last started and shut down, and which program or user asked for each shutdown or restart."
+usage = "startup history"
+patterns = ["startup history", "power history", "boot history", "restart history", "startups and shutdowns", "when was pc turned on", "when was pc turned off"]
+examples = ["startup history"]
+behind = "Reads events 6005 (event log service started), 6006 (stopped) and 1074 (shutdown or restart requested) from the System log with `Get-WinEvent`. With Fast Startup on, an ordinary shut down may not record 6005 and 6006."
+run = "$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'EventLog', 'User32'; Id = 6005, 6006, 1074 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No start or shutdown records were found in the System log.' } else { $e | Select-Object TimeCreated, Id, @{ Name = 'Event'; Expression = { switch ($_.Id) { 6005 { 'Windows started' } 6006 { 'Windows shut down' } 1074 { 'Shutdown or restart requested' } } } }, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "events.unexpected-shutdowns"
+name = "unexpected shutdowns"
+summary = "Shows the times the PC lost power, froze or was switched off without a proper shutdown."
+usage = "unexpected shutdowns"
+patterns = ["unexpected shutdowns", "improper shutdowns", "sudden shutdowns", "unclean shutdowns", "power loss history", "did pc shut down unexpectedly"]
+examples = ["unexpected shutdowns"]
+behind = "Reads event 41 (Kernel-Power: restarted without a clean shutdown) and event 6008 (previous shutdown was unexpected) from the System log with `Get-WinEvent`."
+run = "$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power', 'EventLog'; Id = 41, 6008 } -MaxEvents 15 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No unexpected shutdown is recorded in the System log.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "events.event-logs"
+name = "event logs"
+summary = "Lists the 25 largest Windows event logs with their number of records, current size and size limit."
+usage = "event logs"
+patterns = ["event logs", "event log sizes", "log sizes", "windows logs", "largest event logs", "size of event logs"]
+examples = ["event logs"]
+behind = "Reads the log list with `Get-WinEvent -ListLog *` and keeps the logs that hold records. Logs that your account may not read are skipped."
+run = "Get-WinEvent -ListLog * -ErrorAction SilentlyContinue | Where-Object { $_.RecordCount -gt 0 } | Sort-Object FileSize -Descending | Select-Object -First 25 LogName, RecordCount, @{ Name = 'SizeMB'; Expression = { [math]::Round($_.FileSize / 1MB, 1) } }, @{ Name = 'LimitMB'; Expression = { [math]::Round($_.MaximumSizeInBytes / 1MB, 1) } }, LogMode | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "events.events-from-source"
+name = "events from"
+summary = "Shows the last 20 events written by one source, for example Disk, Service Control Manager or Microsoft-Windows-Kernel-Power."
+usage = "events from <source>"
+patterns = ["events from {source}", "events from source {source}", "events by {source}", "recent events from {source}", "event log for {source}"]
+examples = ["events from Service Control Manager"]
+behind = "Reads the newest events of that provider with `Get-WinEvent -ProviderName`. The name must be the source name Event Viewer shows; logs that your account may not read are skipped."
+run = "$e = @(Get-WinEvent -ProviderName {source} -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No events were found for that source. Use the source name exactly as Event Viewer shows it, for example Disk or Service Control Manager.' } else { $e | Select-Object TimeCreated, LevelDisplayName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "events.event-id"
+name = "event id"
+summary = "Shows the last 20 events with one event id in the System and Application logs."
+usage = "event id <number>"
+patterns = ["event id {id}", "events with id {id}", "event number {id}", "search events for id {id}", "look up event id {id}"]
+examples = ["event id 7036"]
+behind = "Reads the System and Application logs with `Get-WinEvent`, filtered to that event id. Only the first line of each message is shown."
+run = "$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System', 'Application'; Id = {id} } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No event with that id was found in the System and Application logs.' } else { $e | Select-Object TimeCreated, LogName, ProviderName, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+via = "powershell"
+slots = { id = "number" }
+
+[[command]]
+id = "events.clear-event-log"
+name = "clear event log"
+summary = "Erases all records of one Windows event log, for example Application or System."
+usage = "clear event log <log>"
+patterns = ["clear event log {log}", "clear log {log}", "empty event log {log}", "purge event log {log}", "wipe event log {log}"]
+examples = ["clear event log Application"]
+risk = "critical"
+warning = "This erases every record in the {log} event log. The history needed to investigate past errors, crashes or sign-ins is gone permanently and Windows keeps no copy."
+confirm_word = "CLEAR"
+admin = true
+changes = true
+behind = "Clears the log with `wevtutil cl` in an administrator window, the same as Clear Log in Event Viewer but without saving a copy first."
+run = "wevtutil cl {log}"
+
+[[command]]
+id = "events.event-viewer"
+name = "event viewer"
+summary = "Opens the Event Viewer window of Windows."
+usage = "event viewer"
+patterns = ["event viewer", "launch event viewer", "event log viewer", "windows event viewer", "event viewer window", "open event viewer"]
+examples = ["event viewer"]
+behind = "Opens the Event Viewer console with `start eventvwr.msc`."
+run = "start eventvwr.msc"

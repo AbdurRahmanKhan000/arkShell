@@ -157,14 +157,14 @@ warning = "shutdown /l signs you out immediately and gives no countdown. Every a
 
 [[watch]]
 id = "raw.stop-computer"
-title = "Stop-Computer (PowerShell command)"
+title = "Stop-Computer (PowerShell)"
 programs = ["stop-computer"]
 risk = "caution"
 warning = "Stop-Computer turns this PC off without a countdown. Documents that are open and not saved are lost when their apps are closed."
 
 [[watch]]
 id = "raw.restart-computer"
-title = "Restart-Computer (PowerShell command)"
+title = "Restart-Computer (PowerShell)"
 programs = ["restart-computer"]
 risk = "caution"
 warning = "Restart-Computer restarts this PC without a countdown. Anything not saved is lost and remote sessions to this PC are disconnected."
@@ -196,7 +196,7 @@ warning = "net stop halts the named service and every service that depends on it
 
 [[watch]]
 id = "raw.stop-service"
-title = "Stop-Service (PowerShell command)"
+title = "Stop-Service (PowerShell)"
 programs = ["stop-service", "spsv"]
 risk = "caution"
 warning = "Stop-Service halts a Windows service, and with -Force also the services that rely on it. The features they provide are unavailable until they run again."
@@ -208,3 +208,433 @@ programs = ["winget", "winget.exe"]
 flags_any = ["uninstall", "remove", "rm"]
 risk = "caution"
 warning = "winget uninstall removes the named app from this PC. If several apps match the name, check the exact id first, because data kept inside the app can go with it."
+
+# Added in 0.3.0.
+
+[[watch]]
+id = "raw.git-reset-hard"
+title = "git reset --hard (Git command)"
+programs = ["git"]
+flags_any = ["--hard"]
+flags_all = ["reset"]
+risk = "critical"
+confirm_word = "DISCARD"
+warning = "With --hard, git reset returns every tracked file to the chosen commit. Edits you have not committed are lost for good; Git keeps no copy of them."
+
+[[watch]]
+id = "raw.git-clean"
+title = "git clean (Git command)"
+programs = ["git"]
+flags_any = ["-f", "-fd", "-df", "-fx", "-xf", "-fdx", "-fxd", "-dfx", "-xdf", "-xfd", "-dxf", "--force"]
+flags_all = ["clean"]
+risk = "critical"
+confirm_word = "CLEAN"
+warning = "git clean deletes files that Git does not track, such as new files and, with -x, ignored ones like .env. They skip the Recycle Bin and cannot be restored."
+
+[[watch]]
+id = "raw.git-push-force"
+title = "git push --force (Git command)"
+programs = ["git"]
+flags_any = ["--force", "-f", "--force-with-lease", "--mirror", "--delete"]
+flags_all = ["push"]
+risk = "caution"
+warning = "A forced push replaces the history on the remote with yours. Commits other people pushed there can disappear for everyone who uses the repository."
+
+[[watch]]
+id = "raw.git-stash-drop"
+title = "git stash drop (Git command)"
+programs = ["git"]
+flags_any = ["drop", "clear"]
+flags_all = ["stash"]
+risk = "caution"
+warning = "This deletes stashed changes. Work that exists only in the stash is lost and Git offers no simple way to get it back."
+
+[[watch]]
+id = "raw.setx-path"
+title = "setx PATH (Windows command)"
+programs = ["setx"]
+flags_all = ["path"]
+risk = "caution"
+warning = "setx saves at most 1024 characters. A longer PATH is cut off without an error, and programs listed after the cut can no longer be found."
+
+[[watch]]
+id = "raw.pip-uninstall"
+title = "pip uninstall (Python command)"
+programs = ["pip", "pip3"]
+flags_any = ["uninstall"]
+risk = "caution"
+warning = "This removes Python packages from this Python. Scripts and tools that import them stop working until the packages are installed again."
+
+[[watch]]
+id = "raw.npm-uninstall-global"
+title = "npm uninstall -g (Node.js command)"
+programs = ["npm"]
+flags_any = ["uninstall", "rm", "remove", "un"]
+flags_all = ["-g"]
+risk = "caution"
+warning = "This removes a globally installed Node.js package. Its commands stop working in every folder until it is installed again."
+
+[[watch]]
+id = "raw.docker-prune"
+title = "docker prune (Docker command)"
+programs = ["docker"]
+flags_any = ["prune"]
+risk = "caution"
+warning = "Docker prune deletes stopped containers, unused images and, with --volumes, the data volumes. Data stored only in those volumes cannot be recovered."
+
+[[watch]]
+id = "raw.netsh-firewall-off"
+title = "netsh advfirewall ... off (Windows command)"
+programs = ["netsh"]
+flags_all = ["advfirewall", "off"]
+risk = "critical"
+confirm_word = "DISABLE"
+warning = "This netsh line turns Windows Firewall off. Other devices on the network can then reach every open port of this PC until the firewall is turned on again."
+
+[[watch]]
+id = "raw.netsh-firewall-reset"
+title = "netsh advfirewall reset (Windows command)"
+programs = ["netsh"]
+flags_all = ["advfirewall", "reset"]
+risk = "critical"
+confirm_word = "RESET"
+warning = "netsh advfirewall reset deletes all firewall rules that you or your apps created and restores the defaults. Export the rules first if you may need them again."
+
+[[watch]]
+id = "raw.netsh-firewall-import"
+title = "netsh advfirewall import (Windows command)"
+programs = ["netsh"]
+flags_all = ["advfirewall", "import"]
+risk = "critical"
+confirm_word = "REPLACE"
+warning = "netsh advfirewall import replaces the complete firewall policy with the contents of the file. Every rule that exists now is removed first."
+
+[[watch]]
+id = "raw.set-netfirewallprofile-off"
+title = "Set-NetFirewallProfile -Enabled False (PowerShell)"
+programs = ["set-netfirewallprofile"]
+flags_any = ["false", "$false", "0"]
+flags_all = ["-enabled"]
+risk = "critical"
+confirm_word = "DISABLE"
+warning = "Set-NetFirewallProfile -Enabled False turns Windows Firewall off for the named profiles, which leaves the open ports of this PC reachable from the network."
+
+[[watch]]
+id = "raw.remove-netfirewallrule"
+title = "Remove-NetFirewallRule (PowerShell)"
+programs = ["remove-netfirewallrule"]
+risk = "caution"
+warning = "Remove-NetFirewallRule deletes firewall rules permanently. Without a name, or with a wildcard, it deletes every rule that matches, including the Windows defaults."
+
+[[watch]]
+id = "raw.net-user-delete"
+title = "net user /delete (Windows command)"
+programs = ["net", "net1"]
+flags_any = ["/delete", "/del"]
+flags_all = ["user"]
+risk = "critical"
+confirm_word = "DELETE"
+warning = "net user /delete removes the account for good. It cannot sign in again and a new account with the same name does not get its access back."
+
+[[watch]]
+id = "raw.net-localgroup-add"
+title = "net localgroup /add (Windows command)"
+programs = ["net", "net1"]
+flags_all = ["localgroup", "/add"]
+risk = "caution"
+warning = "net localgroup /add puts an account into a group. In the Administrators group that account gains full control of this PC and of every user's files."
+
+[[watch]]
+id = "raw.net-localgroup-delete"
+title = "net localgroup /delete (Windows command)"
+programs = ["net", "net1"]
+flags_any = ["/delete", "/del"]
+flags_all = ["localgroup"]
+risk = "caution"
+warning = "net localgroup /delete removes a member from a group or deletes the whole group. Removing the last working administrator leaves this PC unmanageable."
+
+[[watch]]
+id = "raw.remove-localuser"
+title = "Remove-LocalUser (PowerShell)"
+programs = ["remove-localuser"]
+risk = "critical"
+confirm_word = "DELETE"
+warning = "Remove-LocalUser deletes a local account without asking. The account's identity is gone for good, so access granted to it cannot be recovered."
+
+[[watch]]
+id = "raw.add-localgroupmember"
+title = "Add-LocalGroupMember (PowerShell)"
+programs = ["add-localgroupmember"]
+risk = "caution"
+warning = "Add-LocalGroupMember gives an account all rights of the group. Adding it to Administrators hands over full control of this PC."
+
+[[watch]]
+id = "raw.defender-protection-off"
+title = "Set-MpPreference -Disable... (PowerShell)"
+programs = ["set-mppreference"]
+flags_any = ["-disablerealtimemonitoring", "-disableioavprotection", "-disablebehaviormonitoring"]
+risk = "caution"
+warning = "This switches off a live protection layer of Microsoft Defender. Files are no longer checked when they are opened or downloaded until it is switched back on."
+
+[[watch]]
+id = "raw.defender-exclusion"
+title = "Defender exclusion (PowerShell)"
+programs = ["add-mppreference", "set-mppreference"]
+flags_any = ["-exclusionpath", "-exclusionprocess", "-exclusionextension"]
+risk = "caution"
+warning = "This tells Microsoft Defender to stop checking the named folder, program or file type. Malware placed there is never scanned, so exclude only what you fully trust."
+
+[[watch]]
+id = "raw.wusa-uninstall"
+title = "wusa /uninstall (Windows command)"
+programs = ["wusa"]
+flags_any = ["/uninstall"]
+risk = "caution"
+warning = "wusa /uninstall removes an installed Windows update. Its security fixes are gone until the update is installed again, and a restart is usually required."
+
+[[watch]]
+id = "raw.manage-bde-off"
+title = "manage-bde -off (Windows command)"
+programs = ["manage-bde"]
+flags_any = ["-off"]
+risk = "critical"
+confirm_word = "DECRYPT"
+warning = "manage-bde -off decrypts the whole drive and removes BitLocker protection. Anyone who gets hold of the disk can then read every file on it."
+
+[[watch]]
+id = "raw.manage-bde-protectors-delete"
+title = "manage-bde -protectors -delete (Windows command)"
+programs = ["manage-bde"]
+flags_all = ["-protectors", "-delete"]
+risk = "critical"
+confirm_word = "DELETE"
+warning = "This deletes BitLocker key protectors. If the recovery key is removed and no other protector remains, the encrypted drive can become impossible to unlock."
+
+[[watch]]
+id = "raw.disable-bitlocker"
+title = "Disable-BitLocker (PowerShell)"
+programs = ["disable-bitlocker"]
+risk = "critical"
+confirm_word = "DECRYPT"
+warning = "Disable-BitLocker decrypts the volume and ends its protection. The data stays readable by anyone with physical access to the disk."
+
+[[watch]]
+id = "raw.clear-tpm"
+title = "Clear-Tpm (PowerShell)"
+programs = ["clear-tpm"]
+risk = "critical"
+confirm_word = "CLEAR"
+warning = "Clear-Tpm resets the security chip and destroys the keys it holds. BitLocker asks for the recovery key and Windows Hello sign-in must be set up again."
+
+[[watch]]
+id = "raw.uac-off"
+title = "reg add ... EnableLUA (Windows command)"
+programs = ["reg"]
+flags_all = ["add", "enablelua"]
+risk = "caution"
+warning = "Changing EnableLUA switches User Account Control off after a restart. Every program then runs with full administrator rights without asking."
+
+[[watch]]
+id = "raw.schtasks-delete"
+title = "schtasks /delete (Windows command)"
+programs = ["schtasks"]
+flags_any = ["/delete", "-delete"]
+risk = "critical"
+confirm_word = "DELETE"
+warning = "schtasks /delete removes scheduled tasks for good, and with /tn * it removes every task on this PC. With /f it does not ask first, and deleted tasks cannot be restored."
+
+[[watch]]
+id = "raw.schtasks-change"
+title = "schtasks /create, /change, /end (Windows command)"
+programs = ["schtasks"]
+flags_any = ["/change", "/end", "/create"]
+risk = "caution"
+warning = "This schtasks line creates, alters or ends a scheduled task. A task changed here can start programs unattended, or stop a backup or update that was running."
+
+[[watch]]
+id = "raw.unregister-scheduledtask"
+title = "Unregister-ScheduledTask (PowerShell)"
+programs = ["unregister-scheduledtask"]
+risk = "critical"
+confirm_word = "DELETE"
+warning = "Unregister-ScheduledTask deletes scheduled tasks permanently, and a wildcard in -TaskName deletes every task that matches. The tasks have to be rebuilt by hand."
+
+[[watch]]
+id = "raw.wevtutil-clear"
+title = "wevtutil cl (Windows command)"
+programs = ["wevtutil"]
+flags_any = ["cl", "clear-log"]
+risk = "critical"
+confirm_word = "CLEAR"
+warning = "wevtutil cl erases every record of the named event log. Unless /bu: saves a copy first, the history of errors and sign-ins in that log is lost for good."
+
+[[watch]]
+id = "raw.clear-eventlog"
+title = "Clear-EventLog (PowerShell)"
+programs = ["clear-eventlog"]
+risk = "critical"
+confirm_word = "CLEAR"
+warning = "Clear-EventLog empties the named classic event logs without saving them. Evidence of earlier errors, crashes and security events cannot be brought back."
+
+[[watch]]
+id = "raw.pnputil-delete-driver"
+title = "pnputil /delete-driver (Windows command)"
+programs = ["pnputil"]
+flags_any = ["/delete-driver"]
+risk = "caution"
+warning = "pnputil /delete-driver removes a driver package from Windows, and with /uninstall also from devices using it. That hardware stops working until a driver is installed again."
+
+[[watch]]
+id = "raw.pnputil-remove-device"
+title = "pnputil /remove-device (Windows command)"
+programs = ["pnputil"]
+flags_any = ["/remove-device", "/disable-device"]
+risk = "caution"
+warning = "This pnputil line removes or disables a device. If it is the disk controller, display, keyboard or network adapter in use, the PC can become unusable until it restarts."
+
+[[watch]]
+id = "raw.remove-printer"
+title = "Remove-Printer (PowerShell)"
+programs = ["remove-printer"]
+risk = "caution"
+warning = "Remove-Printer deletes the named printers with their queues and settings, and a wildcard in -Name removes all that match. Each printer must be added and set up again."
+
+[[watch]]
+id = "raw.remove-printjob"
+title = "Remove-PrintJob (PowerShell)"
+programs = ["remove-printjob"]
+risk = "caution"
+warning = "Remove-PrintJob cancels documents waiting in a print queue, including those of other users of this PC. Cancelled documents have to be sent to the printer again."
+
+[[watch]]
+id = "raw.robocopy-mirror"
+title = "robocopy /MIR (Windows command)"
+programs = ["robocopy"]
+flags_any = ["/mir", "/purge"]
+risk = "critical"
+confirm_word = "MIRROR"
+warning = "With /MIR or /PURGE, robocopy deletes every file in the destination that is not in the source. A wrong or swapped folder name wipes that folder, bypassing the Recycle Bin."
+
+[[watch]]
+id = "raw.robocopy-move"
+title = "robocopy /MOVE (Windows command)"
+programs = ["robocopy"]
+flags_any = ["/mov", "/move"]
+risk = "caution"
+warning = "With /MOV or /MOVE, robocopy deletes the source files after copying them. If the destination later proves incomplete or faulty, the originals are already gone."
+
+[[watch]]
+id = "raw.disable-computerrestore"
+title = "Disable-ComputerRestore (PowerShell)"
+programs = ["disable-computerrestore"]
+risk = "caution"
+warning = "Disable-ComputerRestore switches System Protection off for the drive, and Windows then deletes the restore points stored on it. They cannot be recovered."
+
+[[watch]]
+id = "raw.convert-ntfs"
+title = "convert /fs:ntfs (Windows command)"
+programs = ["convert"]
+flags_any = ["/fs"]
+risk = "caution"
+warning = "Convert changes the file system of the whole drive to NTFS. It cannot be changed back to FAT32 without formatting the drive and losing its files."
+
+[[watch]]
+id = "raw.tzutil-set"
+title = "tzutil /s (Windows command)"
+programs = ["tzutil"]
+flags_any = ["/s"]
+risk = "caution"
+warning = "With /s, tzutil changes the time zone of this PC for every user. Clocks, calendar reminders and scheduled tasks shift to the new zone at once."
+
+[[watch]]
+id = "raw.w32tm-config"
+title = "w32tm /config (Windows command)"
+programs = ["w32tm"]
+flags_any = ["/unregister", "/config"]
+risk = "caution"
+warning = "This changes or removes the Windows Time service settings. The PC clock may stop being corrected and drift until the service is set up again."
+
+[[watch]]
+id = "raw.set-date"
+title = "Set-Date (PowerShell)"
+programs = ["set-date"]
+risk = "caution"
+warning = "Set-Date changes the PC clock by hand. A wrong date breaks secure websites, sign-ins and file timestamps until the clock is corrected."
+
+[[watch]]
+id = "raw.set-timezone"
+title = "Set-TimeZone (PowerShell)"
+programs = ["set-timezone"]
+risk = "caution"
+warning = "Set-TimeZone changes the time zone of this PC for every user. Displayed times, reminders and scheduled tasks move to the new zone immediately."
+
+[[watch]]
+id = "raw.reg-add"
+title = "reg add (Windows command)"
+programs = ["reg"]
+flags_any = ["add"]
+risk = "caution"
+warning = "reg add writes straight into the Windows Registry and, with /f, replaces an existing value without asking. The old data is not saved anywhere, so export the key first."
+
+[[watch]]
+id = "raw.reg-import"
+title = "reg import (Windows command)"
+programs = ["reg"]
+flags_any = ["import"]
+risk = "caution"
+warning = "reg import merges every entry of the .reg file into the Registry and overwrites matching values. Nothing records the earlier state, so read the file before you import it."
+
+[[watch]]
+id = "raw.reg-restore"
+title = "reg restore (Windows command)"
+programs = ["reg"]
+flags_any = ["restore", "unload", "copy"]
+risk = "caution"
+warning = "This reg operation replaces or detaches a whole registry branch at once. Settings stored in that branch are overwritten or become unavailable, with no built-in way back."
+
+[[watch]]
+id = "raw.remove-itemproperty"
+title = "Remove-ItemProperty (PowerShell)"
+programs = ["remove-itemproperty", "rp"]
+risk = "caution"
+warning = "Remove-ItemProperty deletes a value, and on a registry path that setting is gone at once with no Recycle Bin. Export the key first if a program depends on it."
+
+[[watch]]
+id = "raw.net-use-delete-all"
+title = "net use * /delete (Windows command)"
+programs = ["net", "net1"]
+flags_any = ["/delete", "/del"]
+flags_all = ["use", "*"]
+risk = "caution"
+warning = "net use * /delete disconnects every mapped network drive and connection at once. Files open from them can lose unsaved changes, and each drive has to be mapped again."
+
+[[watch]]
+id = "raw.net-share-delete"
+title = "net share /delete (Windows command)"
+programs = ["net", "net1"]
+flags_any = ["/delete", "/del"]
+flags_all = ["share"]
+risk = "caution"
+warning = "net share with /delete stops sharing that folder immediately. Other people lose access in the middle of their work, although the folder and its files stay on this PC."
+
+[[watch]]
+id = "raw.regedit"
+title = "regedit (Windows command)"
+programs = ["regedit"]
+risk = "caution"
+warning = "Registry Editor changes the Windows registry directly. Edits apply at once without an undo, and a wrong one can stop programs or Windows from starting."
+
+[[watch]]
+id = "raw.regedit-silent"
+title = "regedit /s (Windows command)"
+programs = ["regedit"]
+flags_any = ["/s"]
+risk = "caution"
+warning = "With /s, regedit imports the .reg file into the registry without asking. Existing values are overwritten and there is no undo unless you exported them first."
+
+[[watch]]
+id = "raw.gpedit"
+title = "gpedit.msc (Windows command)"
+programs = ["gpedit.msc", "gpedit"]
+risk = "caution"
+warning = "Local Group Policy Editor sets policies for every user of this PC. A wrong policy can lock settings or disable features until it is reverted by hand."

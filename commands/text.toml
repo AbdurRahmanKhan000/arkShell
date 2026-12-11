@@ -1,0 +1,202 @@
+# Text and CSV. Every command here is written entirely in this list.
+
+[group]
+id = "text"
+title = "Text and CSV"
+summary = "Count, slice, sort, compare and replace the text of a file, and read CSV files as tables."
+
+[[command]]
+id = "text.count-lines"
+name = "count lines"
+summary = "Counts the lines, words and characters of a text file."
+usage = "count lines of <file>"
+patterns = ["count lines of {file}", "count lines in {file}", "count words of {file}", "count words in {file}", "count characters of {file}", "count characters in {file}", "line count of {file}", "word count of {file}", "how many lines in {file}", "how many words in {file}", "count lines {file}", "count words {file}", "line count {file}"]
+examples = ["count lines of notes.txt", "word count of report.txt"]
+behind = "Reads the file with `Get-Content` and counts with `Measure-Object`. Empty lines are counted as lines; line breaks are not counted as characters."
+run = "$l = @(Get-Content -LiteralPath {file}); $m = $l | Measure-Object -Word -Character; [pscustomobject]@{ Lines = $l.Count; Words = [int]$m.Words; Characters = [int]$m.Characters } | Format-List"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.first-lines"
+name = "first lines"
+summary = "Shows the first lines of a text file."
+usage = "first <number> lines of <file>"
+patterns = ["first {count} lines of {file}", "first {count} lines in {file}", "top {count} lines of {file}", "head {count} lines of {file}", "beginning {count} lines of {file}"]
+examples = ["first 20 lines of server.log"]
+behind = "Reads only the start of the file, the same as `Get-Content -TotalCount`."
+run = "Get-Content -LiteralPath {file} -TotalCount {count}"
+via = "powershell"
+slots = { count = "number", file = "existing" }
+
+[[command]]
+id = "text.last-lines"
+name = "last lines"
+summary = "Shows the last lines of a text file."
+usage = "last <number> lines of <file>"
+patterns = ["last {count} lines of {file}", "last {count} lines in {file}", "bottom {count} lines of {file}", "tail {count} lines of {file}", "end {count} lines of {file}"]
+examples = ["last 50 lines of server.log"]
+behind = "Reads only the end of the file, the same as `Get-Content -Tail`."
+run = "Get-Content -LiteralPath {file} -Tail {count}"
+via = "powershell"
+slots = { count = "number", file = "existing" }
+
+[[command]]
+id = "text.line-range"
+name = "lines from to"
+summary = "Shows a range of lines of a text file, counted from line 1."
+usage = "lines <first> to <last> of <file>"
+patterns = ["lines {from} to {to} of {file}", "lines {from} to {to} in {file}", "lines {from} through {to} of {file}", "lines from {from} to {to} of {file}", "range {from} to {to} of {file}"]
+examples = ["lines 100 to 120 of server.log"]
+behind = "Reads the file up to the last line you asked for and skips the lines before the first one, with `Get-Content -TotalCount` and `Select-Object -Skip`."
+run = "Get-Content -LiteralPath {file} -TotalCount {to} | Select-Object -Skip ([math]::Max({from} - 1, 0))"
+via = "powershell"
+slots = { from = "number", to = "number", file = "existing" }
+
+[[command]]
+id = "text.follow-file"
+name = "follow file"
+summary = "Shows the last ten lines of a file and keeps printing new lines as they are added, until you press Ctrl+C."
+usage = "follow file <file>"
+patterns = ["follow file {file}", "follow {file}", "follow log {file}", "watch file {file}", "watch log {file}", "tail file {file}", "live view of {file}"]
+examples = ["follow file server.log"]
+behind = "Keeps the file open for reading with `Get-Content -Tail 10 -Wait`. The file is not changed or locked. Press Ctrl+C to stop."
+run = "Get-Content -LiteralPath {file} -Tail 10 -Wait"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.line-numbers"
+name = "line numbers"
+summary = "Shows a text file with a number in front of every line."
+usage = "line numbers of <file>"
+patterns = ["line numbers of {file}", "line numbers in {file}", "number lines of {file}", "numbered lines of {file}", "read {file} with line numbers", "read file {file} with line numbers"]
+examples = ["line numbers of script.py"]
+behind = "Reads the file with `Get-Content` and prints each line after its number. The file is not changed."
+run = "$i = 0; Get-Content -LiteralPath {file} | ForEach-Object { $i++; ([string]$i).PadLeft(5) + '  ' + $_ }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.sorted-lines"
+name = "sorted lines"
+summary = "Shows the lines of a text file in alphabetical order. The file itself is not changed."
+usage = "sorted lines of <file>"
+patterns = ["sorted lines of {file}", "sorted lines in {file}", "lines of {file} sorted", "order lines of {file}", "alphabetical lines of {file}", "lines of {file} in alphabetical order"]
+examples = ["sorted lines of names.txt"]
+behind = "Reads the file and prints the lines through `Sort-Object`. Upper and lower case are treated the same. Nothing is written to the file."
+run = "Get-Content -LiteralPath {file} | Sort-Object"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.unique-lines"
+name = "unique lines"
+summary = "Shows the lines of a text file with every repeated line printed only once. The file itself is not changed."
+usage = "unique lines of <file>"
+patterns = ["unique lines of {file}", "unique lines in {file}", "distinct lines of {file}", "lines of {file} without duplicates", "lines of {file} without repeats"]
+examples = ["unique lines of emails.txt"]
+behind = "Reads the file and keeps the first copy of each line in its original order, with `Select-Object -Unique`. Upper and lower case count as different. Nothing is written to the file."
+run = "Get-Content -LiteralPath {file} | Select-Object -Unique"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.duplicate-lines"
+name = "duplicate lines"
+summary = "Lists the lines that occur more than once in a text file, with the number of times each one occurs."
+usage = "duplicate lines of <file>"
+patterns = ["duplicate lines of {file}", "duplicate lines in {file}", "repeated lines of {file}", "repeated lines in {file}", "which lines repeat in {file}"]
+examples = ["duplicate lines of emails.txt"]
+behind = "Groups equal lines with `Group-Object -CaseSensitive` and shows the groups that hold more than one line. The file is not changed."
+run = "$g = @(Get-Content -LiteralPath {file} | Group-Object -CaseSensitive | Where-Object { $_.Count -gt 1 }); if ($g.Count -eq 0) { 'No line occurs more than once.' } else { $g | Sort-Object Count -Descending | Select-Object @{ n = 'Times'; e = { $_.Count } }, @{ n = 'Line'; e = { $_.Name } } | Format-Table -AutoSize -Wrap }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.compare-files"
+name = "compare files"
+summary = "Shows the lines that are in only one of two text files."
+usage = "compare files <first file> and <second file>"
+patterns = ["compare files {first} and {second}", "compare {first} with {second}", "compare file {first} with {second}", "compare text of {first} and {second}", "difference between {first} and {second}", "differences between {first} and {second}"]
+examples = ["compare files old.txt and new.txt", "difference between config.ini and config-backup.ini"]
+behind = "Reads both files and compares their lines with `Compare-Object -CaseSensitive`. Only the differences are printed, and the position of a line in its file is not compared. Neither file is changed."
+run = "$a = @(Get-Content -LiteralPath {first}); $b = @(Get-Content -LiteralPath {second}); if ($a.Count -eq 0 -or $b.Count -eq 0) { if ($a.Count -eq $b.Count) { 'Both files are empty.' } else { 'One of the files is empty, so every line of the other file is a difference.' } } else { $d = @(Compare-Object $a $b -CaseSensitive); if ($d.Count -eq 0) { 'The two files contain the same lines.' } else { $d | Select-Object @{ n = 'Found only in'; e = { if ($_.SideIndicator -eq '<=') { 'first file' } else { 'second file' } } }, @{ n = 'Line'; e = { $_.InputObject } } | Format-Table -AutoSize -Wrap } }"
+via = "powershell"
+slots = { first = "existing", second = "existing" }
+
+[[command]]
+id = "text.replace-text"
+name = "replace text"
+summary = "Replaces every occurrence of a piece of text inside one file with other text."
+usage = "change text <old text> to <new text> in <file>"
+patterns = ["change text {old} to {new} in {file}", "swap text {old} for {new} in {file}", "substitute {old} with {new} in {file}", "text replace {old} with {new} in {file}", "in file {file} replace {old} with {new}"]
+examples = ["change text 2025 to 2026 in footer.html", "substitute \"Draft version\" with \"Final version\" in report.txt"]
+risk = "caution"
+warning = "This rewrites {file} with every exact, case-sensitive occurrence of the old text replaced. No backup copy is kept, so the change cannot be undone; copy the file first if it matters."
+changes = true
+behind = "Reads the whole file, replaces the exact text with the .NET `String.Replace` method (no wildcards or regular expressions, upper and lower case must match) and writes the file back in the encoding it was read in. Line endings are kept. Put quotation marks around text that contains the words to, for, with or in."
+run = "$ErrorActionPreference = 'Stop'; $p = {file}; $o = {old}; $n = {new}; $r = New-Object System.IO.StreamReader($p, (New-Object System.Text.UTF8Encoding($false, $true)), $true); try { $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } catch { $r.Close(); $r = New-Object System.IO.StreamReader($p, [System.Text.Encoding]::Default, $true); $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } finally { $r.Close() }; $c = ($t.Length - $t.Replace($o, '').Length) / $o.Length; if ($c -eq 0) { 'Nothing was changed: the text was not found in the file.' } else { [System.IO.File]::WriteAllText($p, $t.Replace($o, $n), $e); 'Replaced ' + $c + ' occurrence(s) in ' + $p }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file was not changed. It may be read-only, open in another program, or not a text file."
+
+[[command]]
+id = "text.csv-table"
+name = "csv table"
+summary = "Shows a CSV file as a table with one column per field."
+usage = "csv table <file>"
+patterns = ["csv table {file}", "csv table of {file}", "csv {file} as table", "table of csv {file}", "table from csv {file}", "read csv {file}"]
+examples = ["csv table customers.csv"]
+behind = "Reads the file with `Import-Csv` (comma-separated, first line holds the column names) and prints it with `Format-Table -AutoSize`. Columns that do not fit the window width are cut off."
+run = "Import-Csv -LiteralPath {file} | Format-Table -AutoSize"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.csv-columns"
+name = "csv columns"
+summary = "Lists the column names of a CSV file."
+usage = "csv columns of <file>"
+patterns = ["csv columns of {file}", "csv columns in {file}", "csv headers of {file}", "csv header of {file}", "column names of {file}", "columns of csv {file}"]
+examples = ["csv columns of customers.csv"]
+behind = "Reads only the first line of the file and splits it into names with `ConvertFrom-Csv`."
+run = "$h = Get-Content -LiteralPath {file} -TotalCount 1; ($h, $h | ConvertFrom-Csv).PSObject.Properties.Name"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.csv-rows"
+name = "csv rows"
+summary = "Counts the data rows of a CSV file, not counting the line with the column names."
+usage = "csv rows of <file>"
+patterns = ["csv rows of {file}", "csv rows in {file}", "csv row count of {file}", "count rows of {file}", "count rows in {file}", "how many rows in {file}"]
+examples = ["csv rows of customers.csv"]
+behind = "Reads the file with `Import-Csv` and counts the records, so a field that contains a line break is still one row."
+run = "'Rows: ' + @(Import-Csv -LiteralPath {file}).Count"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.csv-select"
+name = "csv select columns"
+summary = "Shows only the columns you name from a CSV file. Separate several column names with commas."
+usage = "csv columns <column, column> of <file>"
+patterns = ["csv columns {columns} of {file}", "csv columns {columns} from {file}", "csv column {columns} of {file}", "csv column {columns} from {file}", "csv select {columns} from {file}", "columns {columns} of csv {file}"]
+examples = ["csv columns name, email of customers.csv", "csv column city from customers.csv"]
+behind = "Reads the file with `Import-Csv` and keeps the named columns with `Select-Object`. A name that is not a column of the file gives an empty column. The file is not changed."
+run = "$c = ({columns}).Split(',').Trim(); Import-Csv -LiteralPath {file} | Select-Object -Property $c | Format-Table -AutoSize"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "text.csv-to-json"
+name = "csv to json"
+summary = "Prints the rows of a CSV file as JSON. No file is written."
+usage = "csv to json <file>"
+patterns = ["csv to json {file}", "csv {file} to json", "csv {file} as json", "json from csv {file}", "json of csv {file}"]
+examples = ["csv to json customers.csv"]
+behind = "Reads the file with `Import-Csv` and prints it with `ConvertTo-Json` as a list of objects. Every value is written as text, as it is in the CSV file."
+run = "ConvertTo-Json -InputObject @(Import-Csv -LiteralPath {file})"
+via = "powershell"
+slots = { file = "existing" }

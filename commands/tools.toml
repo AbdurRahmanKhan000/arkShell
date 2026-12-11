@@ -1,0 +1,152 @@
+# Windows tools. Every command here is written entirely in this list.
+
+[group]
+id = "tools"
+title = "Windows tools"
+summary = "Open the classic Windows tools by name, such as Task Manager or Disk Management."
+
+[[command]]
+id = "tools.control-panel"
+name = "windows control panel"
+summary = "Opens the classic Windows Control Panel."
+usage = "windows control panel"
+patterns = ["windows control panel", "classic control panel", "old control panel", "launch control panel", "control panel", "open control panel"]
+examples = ["windows control panel"]
+behind = "Starts `control.exe`, the classic Control Panel window."
+run = "start control"
+
+[[command]]
+id = "tools.task-manager"
+name = "task manager"
+summary = "Opens Windows Task Manager."
+usage = "task manager"
+patterns = ["task manager", "windows task manager", "launch task manager", "open task manager"]
+examples = ["task manager"]
+behind = "Starts `taskmgr.exe`, the window that Ctrl+Shift+Esc opens."
+run = "start taskmgr"
+
+[[command]]
+id = "tools.resource-monitor"
+name = "resource monitor"
+summary = "Opens Resource Monitor, which shows live processor, memory, disk and network use per program."
+usage = "resource monitor"
+patterns = ["resource monitor", "windows resource monitor", "launch resource monitor", "open resource monitor"]
+examples = ["resource monitor"]
+behind = "Starts `resmon.exe`. Windows asks for administrator permission first when the account is not already elevated."
+run = "start resmon"
+
+[[command]]
+id = "tools.disk-management"
+name = "disk management"
+summary = "Opens the Disk Management console, which shows every disk and its partitions."
+usage = "disk management"
+patterns = ["disk management", "disk manager", "partition manager", "launch disk management", "open disk management"]
+examples = ["disk management"]
+behind = "Opens the `diskmgmt.msc` console. Windows asks for administrator permission first; nothing on a disk changes unless you choose an action in that window."
+run = "start diskmgmt.msc"
+
+[[command]]
+id = "tools.services-console"
+name = "service manager"
+summary = "Opens the Services console, where Windows services are started, stopped and configured."
+usage = "service manager"
+patterns = ["service manager", "windows services console", "manage services", "launch services console", "open services console"]
+examples = ["service manager"]
+behind = "Opens the `services.msc` console. A service changes only when you act on it in that window."
+run = "start services.msc"
+
+[[command]]
+id = "tools.computer-management"
+name = "computer management"
+summary = "Opens Computer Management, which gathers Event Viewer, Task Scheduler, Device Manager, Disk Management and Services in one window."
+usage = "computer management"
+patterns = ["computer management", "computer management console", "launch computer management", "open computer management"]
+examples = ["computer management"]
+behind = "Opens the `compmgmt.msc` console. Windows asks for administrator permission first."
+run = "start compmgmt.msc"
+
+[[command]]
+id = "tools.system-information-tool"
+name = "system information tool"
+summary = "Opens the Windows System Information window with the full hardware and software report."
+usage = "system information tool"
+patterns = ["system information tool", "system information window", "system information app", "launch system information", "full system report", "open system information"]
+examples = ["system information tool"]
+behind = "Starts `msinfo32.exe`, the System Information tool. It only shows information."
+run = "start msinfo32"
+
+[[command]]
+id = "tools.system-configuration"
+name = "system configuration"
+summary = "Opens System Configuration, the Windows tool for boot options and diagnostic start-up."
+usage = "system configuration"
+patterns = ["system configuration", "system configuration tool", "boot options tool", "launch system configuration", "open system configuration"]
+examples = ["system configuration"]
+behind = "Starts `msconfig.exe`. Windows asks for administrator permission first; boot options change only when you press OK or Apply in that window."
+run = "start msconfig"
+
+[[command]]
+id = "tools.system-properties"
+name = "system properties"
+summary = "Opens the classic System Properties window (computer name, hardware, advanced, system protection, remote)."
+usage = "system properties"
+patterns = ["system properties", "advanced system settings", "classic system properties", "launch system properties", "open system properties"]
+examples = ["system properties"]
+behind = "Opens the `sysdm.cpl` control panel item."
+run = "start sysdm.cpl"
+
+[[command]]
+id = "tools.programs-and-features"
+name = "programs and features"
+summary = "Opens the classic Programs and Features window, where desktop programs are uninstalled or changed."
+usage = "programs and features"
+patterns = ["programs and features", "add or remove programs", "classic uninstall window", "launch programs and features", "open programs and features"]
+examples = ["programs and features"]
+behind = "Opens the `appwiz.cpl` control panel item. A program is removed only when you choose Uninstall in that window."
+run = "start appwiz.cpl"
+
+[[command]]
+id = "tools.network-connections-window"
+name = "network connections window"
+summary = "Opens the classic Network Connections window with every network adapter."
+usage = "network connections window"
+patterns = ["network connections window", "network connections folder", "adapter settings", "change adapter options", "launch network connections", "open network connections"]
+examples = ["network connections window"]
+behind = "Opens the `ncpa.cpl` control panel item, the window that Change adapter options opens."
+run = "start ncpa.cpl"
+
+[[command]]
+id = "tools.registry-editor"
+name = "registry editor"
+summary = "Opens Registry Editor, the tool that edits the Windows registry directly."
+usage = "registry editor"
+patterns = ["registry editor", "windows registry editor", "launch registry editor", "edit registry", "open registry editor"]
+examples = ["registry editor"]
+risk = "caution"
+warning = "Registry Editor edits the Windows registry directly. Changes made there apply at once, have no undo, and a wrong edit can stop programs or Windows itself from starting."
+behind = "Starts `regedit.exe` after the Windows administrator permission prompt."
+run = "start regedit"
+
+[[command]]
+id = "tools.group-policy-editor"
+name = "group policy editor"
+summary = "Opens Local Group Policy Editor (Pro, Enterprise and Education editions of Windows only)."
+usage = "group policy editor"
+patterns = ["group policy editor", "local group policy editor", "policy editor", "launch group policy editor", "open group policy editor"]
+examples = ["group policy editor"]
+risk = "caution"
+warning = "Local Group Policy Editor changes Windows policies for every user of this PC. A wrong policy can lock settings or switch off features until it is set back by hand."
+behind = "Opens the `gpedit.msc` console after the Windows administrator permission prompt. Windows Home does not include it."
+run = "start gpedit.msc"
+needs = "gpedit.msc"
+needs_message = "Local Group Policy Editor is not part of this edition of Windows. It is included in the Pro, Enterprise and Education editions only."
+
+[[command]]
+id = "tools.on-screen-keyboard"
+name = "on-screen keyboard"
+summary = "Opens the Windows On-Screen Keyboard, which can be used with the mouse or touch."
+usage = "on-screen keyboard"
+patterns = ["on-screen keyboard", "on screen keyboard", "screen keyboard", "virtual keyboard", "launch on-screen keyboard", "open on-screen keyboard"]
+examples = ["on-screen keyboard"]
+behind = "Starts `osk.exe`, the On-Screen Keyboard."
+run = "start osk"

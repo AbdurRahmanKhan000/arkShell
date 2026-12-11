@@ -1,0 +1,93 @@
+# Network shares. Every command here is written entirely in this list.
+
+[group]
+id = "shares"
+title = "Network shares"
+summary = "See, map and disconnect network drives, and look at shared folders."
+
+[[command]]
+id = "shares.mapped-drives"
+name = "mapped drives"
+summary = "Lists the network drives and other network connections of your user account, with their status."
+usage = "mapped drives"
+patterns = ["mapped drives", "mapped network drives", "network drives", "my network drives", "drive mappings"]
+examples = ["mapped drives"]
+behind = "Runs `net use` without anything after it, which only lists the connections."
+run = "net use"
+
+[[command]]
+id = "shares.shared-folders"
+name = "shared folders"
+summary = "Lists the folders and printers that this PC shares on the network, including the hidden administrative shares whose names end with $."
+usage = "shared folders"
+patterns = ["shared folders", "my shared folders", "shares on this pc", "folders shared by this pc", "what is this pc sharing", "what am i sharing"]
+examples = ["shared folders"]
+behind = "Reads the Win32_Share list of Windows with `Get-CimInstance`. Nothing is changed."
+run = "Get-CimInstance -ClassName Win32_Share | Select-Object Name, Path, Description | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "shares.shares-on"
+name = "shares on"
+summary = "Lists the folders and printers that another computer shares on the network."
+usage = "shares on <computer>"
+patterns = ["shares on {host}", "shared folders on {host}", "shares of {host}", "what does {host} share", "what is shared on {host}"]
+examples = ["shares on fileserver"]
+behind = "Runs `net view \\\\<computer>`. Windows may ask for a user name when the other computer requires a sign-in."
+run = "net view \\\\{host}"
+slots = { host = "host" }
+fail = "The list could not be read. The computer may be off, unreachable, or it may refuse your user account."
+
+[[command]]
+id = "shares.map-drive"
+name = "map drive"
+summary = "Connects a drive letter to a shared folder on another computer and keeps the connection for later sign-ins."
+usage = "map drive <letter> to <\\\\server\\share>"
+patterns = ["map drive {drive} to {share}", "map network drive {drive} to {share}", "map {share} as drive {drive}", "map {share} to drive {drive}", "connect drive {drive} to {share}"]
+examples = ["map drive Z to \\\\fileserver\\projects"]
+risk = "caution"
+warning = "This connects drive {drive} to {share} and Windows reconnects it at every sign-in until you disconnect it. If a password is needed, type it only at the Windows prompt, never on the command line."
+changes = true
+behind = "Runs `net use <letter>: <share> /persistent:yes`. A drive letter that is already in use is refused, not replaced."
+run = "net use {drive} {share} /persistent:yes"
+slots = { drive = "drive" }
+fail = "The drive was not mapped. Check that the letter is free and that the path looks like \\\\server\\share."
+
+[[command]]
+id = "shares.disconnect-drive"
+name = "disconnect drive"
+summary = "Removes the connection between a drive letter and its shared folder. The files on the other computer are not touched."
+usage = "disconnect drive <letter>"
+patterns = ["disconnect drive {drive}", "disconnect network drive {drive}", "disconnect mapped drive {drive}", "unmap drive {drive}", "unmap network drive {drive}"]
+examples = ["disconnect drive Z"]
+risk = "caution"
+warning = "This removes the mapping of drive {drive}, so apps and shortcuts that use that letter stop finding their files. Save and close files opened from it first; the shared folder itself is not deleted."
+changes = true
+behind = "Runs `net use <letter>: /delete`."
+run = "net use {drive} /delete"
+slots = { drive = "drive" }
+fail = "The drive was not disconnected. The letter may not be a mapped network drive."
+
+[[command]]
+id = "shares.browse"
+name = "browse network path"
+summary = "Opens a network path such as \\\\server\\share in File Explorer."
+usage = "browse network path <\\\\server\\share>"
+patterns = ["browse network path {share}", "browse share {share}", "browse network folder {share}", "explore network path {share}", "explore share {share}", "network path {share}"]
+examples = ["browse network path \\\\fileserver\\projects"]
+changes = true
+behind = "Asks Windows to open the path with `start`, the same as typing it into the address bar of File Explorer."
+run = "start \"\" {share}"
+
+[[command]]
+id = "shares.sessions"
+name = "share sessions"
+summary = "Shows which computers and users are connected to the shared folders of this PC at the moment."
+usage = "share sessions"
+patterns = ["share sessions", "who is connected to my shares", "who is connected to this pc", "who is using my shared folders", "users connected to my shares"]
+examples = ["share sessions"]
+risk = "caution"
+warning = "This only reads the list of computers and users connected to the shared folders of this PC and changes nothing. Windows asks for administrator permission because that list is protected."
+admin = true
+behind = "Runs `net session` in an administrator window."
+run = "net session"

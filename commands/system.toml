@@ -144,3 +144,16 @@ admin = true
 warning = "This stops the {name} service. Windows features and apps that depend on it stop working until the service is started again or the PC restarts."
 changes = true
 behind = "Stops the service, the same as `sc stop` or `net stop` in an administrator window. Services that Windows needs in order to keep running are always refused."
+
+[[command]]
+id = "system.restart-service"
+name = "restart service"
+summary = "Stops a Windows service and starts it again."
+usage = "restart service <name>"
+patterns = ["restart service {name}", "restart {name} service", "restart windows service {name}", "reboot service {name}", "reboot {name} service"]
+examples = ["restart service Spooler"]
+risk = "caution"
+admin = true
+warning = "This stops the {name} service and starts it again. Work that the service is doing is interrupted, and services that depend on it are stopped and are not started again."
+changes = true
+behind = "Runs `net stop` and then `net start` for the service in one administrator window, and then checks that the service is running in a new process. Services that Windows needs in order to keep running are always refused. The PC itself is never restarted."

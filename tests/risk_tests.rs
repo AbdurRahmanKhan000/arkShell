@@ -39,10 +39,21 @@ fn the_risky_commands_are_exactly_the_planned_ones() {
     let ids = |risk: Risk| -> Vec<&str> {
         reg.commands
             .iter()
-            .filter(|c| c.risk == risk)
+            .filter(|c| c.risk == risk && c.run.is_none())
             .map(|c| c.id.as_str())
             .collect()
     };
+    // The commands with their own code are named here one by one. The
+    // commands written in the lists are counted, and each of them is
+    // checked with its level in tests/lists_tests.rs.
+    let listed = |risk: Risk| {
+        reg.commands
+            .iter()
+            .filter(|c| c.risk == risk && c.run.is_some())
+            .count()
+    };
+    assert_eq!(listed(Risk::Caution), 51);
+    assert_eq!(listed(Risk::Critical), 13);
     assert_eq!(
         ids(Risk::Caution),
         [
@@ -60,6 +71,7 @@ fn the_risky_commands_are_exactly_the_planned_ones() {
             "system.disable-startup-app",
             "system.start-service",
             "system.stop-service",
+            "system.restart-service",
             "apps.install-app",
             "apps.uninstall-app",
             "apps.update-app",
@@ -82,7 +94,7 @@ fn the_risky_commands_are_exactly_the_planned_ones() {
     let admin: Vec<&str> = reg
         .commands
         .iter()
-        .filter(|c| c.admin)
+        .filter(|c| c.admin && c.run.is_none())
         .map(|c| c.id.as_str())
         .collect();
     assert_eq!(
@@ -94,8 +106,11 @@ fn the_risky_commands_are_exactly_the_planned_ones() {
             "network.network-reset",
             "system.start-service",
             "system.stop-service",
+            "system.restart-service",
         ]
     );
+    let listed_admin = reg.commands.iter().filter(|c| c.admin && c.run.is_some());
+    assert_eq!(listed_admin.count(), 36);
 }
 
 #[test]
@@ -129,7 +144,10 @@ fn every_risky_command_has_its_own_warning() {
         );
         count += 1;
     }
-    assert_eq!(count, 26 + reg.watch.len());
+    let risky = reg.commands.iter().filter(|c| c.risk != Risk::Safe).count();
+    assert_eq!(risky, 91);
+    assert_eq!(count, risky + reg.watch.len());
+    assert_eq!(reg.watch.len(), 78);
     for command in reg.commands.iter().filter(|c| c.risk == Risk::Safe) {
         assert!(command.warning.is_none(), "{}", command.id);
         assert!(command.confirm_word.is_none(), "{}", command.id);
@@ -446,10 +464,11 @@ fn each_watch_list_entry_is_reachable() {
     let reg = reg();
     for entry in &reg.watch {
         let program = &entry.programs[0];
-        let line = match entry.flags_any.first() {
-            Some(flag) => format!("{program} {flag} target"),
-            None => format!("{program} target"),
-        };
+        let mut words = vec![program.clone()];
+        words.extend(entry.flags_all.iter().cloned());
+        words.extend(entry.flags_any.first().cloned());
+        words.push("target".to_string());
+        let line = words.join(" ");
         let hit =
             risk::watch_hit(&reg, &line).unwrap_or_else(|| panic!("`{line}` was not noticed"));
         assert_eq!(hit.id, entry.id, "`{line}`");

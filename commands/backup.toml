@@ -1,0 +1,80 @@
+# Backup and restore. Every command here is written entirely in this list.
+
+[group]
+id = "backup"
+title = "Backup and restore"
+summary = "Work with restore points, open File History and copy a folder into a dated backup."
+
+[[command]]
+id = "backup.restore-points"
+name = "restore points"
+summary = "Lists the System Restore points saved on this PC with their date and description."
+usage = "restore points"
+patterns = ["restore points", "system restore points", "saved restore points", "restore point list", "which restore points exist"]
+examples = ["restore points"]
+risk = "caution"
+warning = "This only reads the list of restore points, but Windows allows that for administrators alone, so an administrator window opens. Nothing on the PC is changed."
+admin = true
+behind = "Reads the restore points with `Get-ComputerRestorePoint` in an administrator window, the list the System Restore wizard shows."
+run = "$r = @(Get-ComputerRestorePoint); if ($r.Count -eq 0) { 'No restore point exists. System Protection may be switched off for the Windows drive.' } else { $r | Format-Table SequenceNumber, @{ Name = 'Created'; Expression = { $_.ConvertToDateTime($_.CreationTime) } }, Description -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "backup.create-restore-point"
+name = "create restore point"
+summary = "Saves a System Restore point of the Windows system files and settings as they are now."
+usage = "create restore point"
+patterns = ["create restore point", "new restore point", "save restore point", "add restore point", "create system restore point", "take restore point"]
+examples = ["create restore point"]
+risk = "caution"
+warning = "This saves a restore point of Windows system files and settings, which uses disk space on the system drive. It can replace the oldest restore point when the reserved space is full."
+admin = true
+changes = true
+behind = "Runs `Checkpoint-Computer` in an administrator window and then lists the newest restore points. System Protection must be on for the Windows drive, and Windows creates at most one restore point this way in 24 hours; inside that time it only prints a notice."
+run = "Checkpoint-Computer -Description ('Manual restore point ' + (Get-Date -Format 'yyyy-MM-dd HH:mm')) -RestorePointType MODIFY_SETTINGS; Get-ComputerRestorePoint | Select-Object -Last 3 | Format-Table SequenceNumber, @{ Name = 'Created'; Expression = { $_.ConvertToDateTime($_.CreationTime) } }, Description -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "backup.system-restore"
+name = "system restore"
+summary = "Opens the System Restore wizard of Windows, where the PC can be taken back to an earlier restore point."
+usage = "system restore"
+patterns = ["system restore", "launch system restore", "system restore wizard", "restore windows to earlier point", "roll back windows", "open system restore"]
+examples = ["system restore"]
+behind = "Opens the wizard with `start rstrui.exe`. Nothing is restored until you choose a restore point and confirm it in the wizard."
+run = "start rstrui.exe"
+
+[[command]]
+id = "backup.system-protection"
+name = "system protection"
+summary = "Opens the System Protection settings, where System Restore is switched on or off for each drive."
+usage = "system protection"
+patterns = ["system protection", "system protection settings", "restore point settings", "system restore settings", "turn on system protection"]
+examples = ["system protection"]
+behind = "Opens the System Protection tab of System Properties with `start SystemPropertiesProtection.exe`."
+run = "start SystemPropertiesProtection.exe"
+
+[[command]]
+id = "backup.file-history"
+name = "file history"
+summary = "Opens File History, which shows whether the automatic backup of your personal files is on and which drive it uses."
+usage = "file history"
+patterns = ["file history", "file history status", "file history settings", "launch file history", "is file history on", "open file history"]
+examples = ["file history"]
+behind = "Opens the File History page of Control Panel with `control /name Microsoft.FileHistory`."
+run = "control /name Microsoft.FileHistory"
+
+[[command]]
+id = "backup.backup-folder"
+name = "backup folder"
+summary = "Copies a folder with everything in it into a new folder named after it and today's date inside the destination."
+usage = "backup folder <source> to <destination>"
+patterns = ["backup folder {source} to {destination}", "backup {source} to {destination}", "back up folder {source} to {destination}", "back up {source} to {destination}", "dated backup of {source} to {destination}"]
+examples = ["backup folder Photos to Backups"]
+risk = "caution"
+warning = "This copies {source} into a folder named with today's date inside {destination}. Files already in that dated folder are overwritten by the current versions; nothing is ever deleted."
+changes = true
+behind = "Copies the folder with `robocopy /E` into <destination>\\<folder name>-<yyyy-MM-dd>. The switches /MIR and /PURGE are never used, so no file is removed from the source or the destination. A destination inside the source is refused."
+run = "$s = ({source}).TrimEnd('\\'); $d = Join-Path {destination} ((Split-Path $s -Leaf) + '-' + (Get-Date -Format 'yyyy-MM-dd')); if ($s -match ':$' -or -not (Test-Path -LiteralPath $s -PathType Container)) { 'The source must be a folder, not a single file or a whole drive. Nothing was copied.' } elseif (($d + '\\').StartsWith($s + '\\', [System.StringComparison]::OrdinalIgnoreCase)) { 'The destination is inside the source folder. Choose a destination outside it. Nothing was copied.' } else { robocopy $s $d /E /XJ /R:1 /W:1 /NP /NFL /NDL; if ($LASTEXITCODE -lt 8) { 'The backup is in ' + $d } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied.' } }"
+via = "powershell"
+slots = { source = "existing", destination = "path" }

@@ -174,17 +174,16 @@ pub fn watch_hit<'a>(reg: &'a Registry, line: &str) -> Option<&'a WatchSpec> {
             if !entry.programs.contains(&program) {
                 continue;
             }
-            let hit = entry.flags_any.is_empty()
-                || entry
-                    .flags_any
-                    .iter()
-                    .any(|flag| arguments.iter().any(|a| flag_matches(flag, a)));
+            let present = |flag: &String| arguments.iter().any(|a| flag_matches(flag, a));
+            let hit = (entry.flags_any.is_empty() || entry.flags_any.iter().any(present))
+                && entry.flags_all.iter().all(present);
             if hit {
-                let stronger = match found {
-                    None => true,
-                    Some(f) => f.risk != Risk::Critical && entry.risk == Risk::Critical,
-                };
-                if stronger {
+                // The stronger level wins; at the same level, the entry
+                // that names more of the line does.
+                let exact =
+                    |e: &WatchSpec| e.flags_all.len() * 2 + usize::from(!e.flags_any.is_empty());
+                let rank = |e: &WatchSpec| (e.risk == Risk::Critical, exact(e));
+                if found.is_none_or(|f| rank(entry) > rank(f)) {
                     found = Some(entry);
                 }
             }

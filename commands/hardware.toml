@@ -1,0 +1,96 @@
+# Screen, audio and Bluetooth. Every command here is written entirely in this list.
+
+[group]
+id = "hardware"
+title = "Screen, audio and Bluetooth"
+summary = "See screens, audio, Bluetooth devices and cameras, and set the screen brightness."
+
+[[command]]
+id = "hardware.screen-resolution"
+name = "screen resolution"
+summary = "Shows the current resolution and refresh rate for each graphics adapter."
+usage = "screen resolution"
+patterns = ["screen resolution", "resolution", "current resolution", "monitor resolution", "refresh rate", "screen refresh rate"]
+examples = ["screen resolution"]
+behind = "Reads the current mode of each graphics adapter from `Win32_VideoController`. An adapter that drives several screens reports one mode only, and an adapter with no screen attached shows blanks."
+run = "Get-CimInstance Win32_VideoController | Select-Object Name, @{ n = 'Width'; e = { $_.CurrentHorizontalResolution } }, @{ n = 'Height'; e = { $_.CurrentVerticalResolution } }, @{ n = 'RefreshHz'; e = { $_.CurrentRefreshRate } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "hardware.monitors"
+name = "monitors"
+summary = "Shows the maker, model name and year of manufacture of each connected monitor."
+usage = "monitors"
+patterns = ["monitors", "monitor models", "monitor names", "monitor info", "connected monitors", "which monitor do i have"]
+examples = ["monitors"]
+behind = "Reads the identification each monitor sends to Windows (`WmiMonitorID`). The maker is a three-letter code, and built-in laptop panels often send no model name."
+run = "Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID | ForEach-Object { [pscustomobject]@{ Maker = -join [char[]]($_.ManufacturerName | Where-Object { $_ }); Model = -join [char[]]($_.UserFriendlyName | Where-Object { $_ }); Year = $_.YearOfManufacture; Active = $_.Active } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "hardware.brightness"
+name = "brightness"
+summary = "Shows the current screen brightness as a percentage (built-in laptop and tablet screens)."
+usage = "brightness"
+patterns = ["brightness", "brightness level", "screen brightness", "current brightness", "how bright is screen"]
+examples = ["brightness"]
+behind = "Reads `WmiMonitorBrightness` from Windows. Only built-in screens report it; an external monitor on a desktop PC does not."
+run = "$b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue; if ($b) { $b | ForEach-Object { 'Screen brightness: ' + $_.CurrentBrightness + ' percent' } } else { 'This screen does not report its brightness to Windows. That is usual for desktop monitors; use the buttons on the monitor.' }"
+via = "powershell"
+
+[[command]]
+id = "hardware.set-brightness"
+name = "set brightness"
+summary = "Sets the screen brightness to a percentage from 0 to 100 (built-in laptop and tablet screens)."
+usage = "brightness <percent>"
+patterns = ["brightness {level}", "brightness {level} percent", "brightness to {level}", "brightness to {level} percent", "change brightness to {level}", "change brightness to {level} percent", "screen brightness {level}", "adjust brightness to {level}", "set brightness to {level}", "set brightness {level}", "set brightness to {level} percent"]
+examples = ["brightness 60"]
+changes = true
+behind = "Calls `WmiSetBrightness` on the built-in screen, the same control as the brightness slider in Windows. A value above 100 is treated as 100. It can be changed back at any time."
+run = "$m = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction SilentlyContinue; if ($m) { $v = [Math]::Min(100, {level} ); $m | Invoke-CimMethod -MethodName WmiSetBrightness -Arguments @{ Timeout = [uint32]1; Brightness = [byte]$v } | Out-Null; 'Screen brightness set to ' + $v + ' percent.' } else { 'This screen does not let Windows set its brightness. That is usual for desktop monitors; use the buttons on the monitor.' }"
+via = "powershell"
+slots = { level = "number" }
+
+[[command]]
+id = "hardware.audio-devices"
+name = "audio devices"
+summary = "Lists the speakers, headphones and microphones Windows currently has available."
+usage = "audio devices"
+patterns = ["audio devices", "sound devices", "speakers and microphones", "playback devices", "recording devices", "microphones"]
+examples = ["audio devices"]
+behind = "Lists the present audio endpoints with `Get-PnpDevice -Class AudioEndpoint`, the devices offered in the Windows sound output and input lists."
+run = "Get-PnpDevice -Class AudioEndpoint -PresentOnly -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "hardware.bluetooth-devices"
+name = "bluetooth devices"
+summary = "Lists the Bluetooth adapter and the Bluetooth devices this PC knows."
+usage = "bluetooth devices"
+patterns = ["bluetooth devices", "paired devices", "paired bluetooth devices", "bluetooth device list", "known bluetooth devices"]
+examples = ["bluetooth devices"]
+behind = "Lists the Bluetooth device class with `Get-PnpDevice -Class Bluetooth`. The list includes the adapter and its Windows helper entries; Status OK means present now, Unknown means known but not present."
+run = "Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "hardware.bluetooth-adapter"
+name = "bluetooth adapter"
+summary = "Shows whether this PC has a working Bluetooth adapter and whether the Windows Bluetooth service is running."
+usage = "bluetooth adapter"
+patterns = ["bluetooth adapter", "bluetooth check", "is bluetooth available", "does this pc have bluetooth", "has bluetooth"]
+examples = ["bluetooth adapter"]
+behind = "Looks for present devices of the Bluetooth class and reads the state of the Bluetooth Support Service (`bthserv`). It does not read the on/off switch in Settings; use `bluetooth settings` for that."
+run = "$a = Get-PnpDevice -Class Bluetooth -PresentOnly -ErrorAction SilentlyContinue; if ($a) { 'A Bluetooth adapter is present.'; Get-Service -Name bthserv | Select-Object DisplayName, Status, StartType | Format-Table -AutoSize } else { 'No working Bluetooth adapter was found on this PC.' }"
+via = "powershell"
+
+[[command]]
+id = "hardware.cameras"
+name = "cameras"
+summary = "Lists the webcams and other cameras connected to this PC."
+usage = "cameras"
+patterns = ["cameras", "webcams", "webcam", "camera devices", "camera list", "connected cameras"]
+examples = ["cameras"]
+behind = "Lists the present devices of the Camera and Image classes with `Get-PnpDevice`. Scanners also belong to the Image class and can appear in the list."
+run = "Get-PnpDevice -Class Camera, Image -PresentOnly -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Class, Status | Format-Table -AutoSize"
+via = "powershell"

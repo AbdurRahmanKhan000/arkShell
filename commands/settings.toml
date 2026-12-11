@@ -1,0 +1,246 @@
+# Windows Settings. Every command here is written entirely in this list.
+
+[group]
+id = "settings"
+title = "Windows Settings"
+summary = "Open the page of the Windows Settings app you name, such as display or sound."
+
+[[command]]
+id = "settings.windows-settings"
+name = "windows settings"
+summary = "Opens the Windows Settings app on its home page."
+usage = "windows settings"
+patterns = ["windows settings", "pc settings", "computer settings", "system settings", "settings app", "launch windows settings", "open windows settings"]
+examples = ["windows settings"]
+behind = "Opens the Settings app with `ms-settings:`, the same window the gear icon in the Start menu opens. Nothing is changed until you change it there."
+run = "start ms-settings:"
+
+[[command]]
+id = "settings.display-settings"
+name = "screen settings"
+summary = "Opens the Display page of Windows Settings. Resolution, scaling, orientation and multiple screens are set there."
+usage = "screen settings"
+patterns = ["screen settings", "monitor settings", "settings for display", "resolution settings", "scaling settings", "launch display settings", "display settings", "open display settings"]
+examples = ["screen settings"]
+behind = "Opens the Settings app at `ms-settings:display` (System > Display on Windows 10, System > Display on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:display"
+
+[[command]]
+id = "settings.night-light-settings"
+name = "night light settings"
+summary = "Opens the Night light page of Windows Settings."
+usage = "night light settings"
+patterns = ["night light settings", "night light", "blue light settings", "night mode settings", "launch night light settings", "open night light settings"]
+examples = ["night light settings"]
+behind = "Opens the Settings app at `ms-settings:nightlight` (System > Display > Night light settings on Windows 10, System > Display > Night light on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:nightlight"
+
+[[command]]
+id = "settings.sound-settings"
+name = "sound settings"
+summary = "Opens the Sound page of Windows Settings. Output and input devices and their volume are chosen there."
+usage = "sound settings"
+patterns = ["sound settings", "audio settings", "volume settings", "speaker settings", "launch sound settings", "open sound settings"]
+examples = ["sound settings"]
+behind = "Opens the Settings app at `ms-settings:sound` (System > Sound on Windows 10, System > Sound on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:sound"
+
+[[command]]
+id = "settings.notification-settings"
+name = "notification settings"
+summary = "Opens the Notifications page of Windows Settings."
+usage = "notification settings"
+patterns = ["notification settings", "notifications settings", "settings for notifications", "app notification settings", "launch notification settings", "open notification settings"]
+examples = ["notification settings"]
+behind = "Opens the Settings app at `ms-settings:notifications` (System > Notifications & actions on Windows 10, System > Notifications on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:notifications"
+
+[[command]]
+id = "settings.focus-settings"
+name = "focus assist settings"
+summary = "Opens the Focus assist page of Windows Settings. Windows 11 calls this page Focus and keeps Do not disturb under Notifications."
+usage = "focus assist settings"
+patterns = ["focus assist settings", "focus assist", "focus settings", "do not disturb settings", "quiet hours settings", "launch focus settings", "open focus settings"]
+examples = ["focus assist settings"]
+behind = "Opens the Settings app at `ms-settings:quiethours` (System > Focus assist on Windows 10, System > Focus on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:quiethours"
+
+[[command]]
+id = "settings.power-settings"
+name = "power settings"
+summary = "Opens the Power & sleep page of Windows Settings. Screen and sleep timers are set there."
+usage = "power settings"
+patterns = ["power settings", "power and sleep settings", "screen timeout settings", "power and battery settings", "launch power settings", "open power settings"]
+examples = ["power settings"]
+behind = "Opens the Settings app at `ms-settings:powersleep` (System > Power & sleep on Windows 10, System > Power & battery on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:powersleep"
+
+[[command]]
+id = "settings.storage-settings"
+name = "storage settings"
+summary = "Opens the Storage page of Windows Settings. It shows what uses the system drive and holds Storage Sense."
+usage = "storage settings"
+patterns = ["storage settings", "storage sense settings", "settings for storage", "storage usage settings", "launch storage settings", "open storage settings"]
+examples = ["storage settings"]
+behind = "Opens the Settings app at `ms-settings:storagesense` (System > Storage on Windows 10, System > Storage on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:storagesense"
+
+[[command]]
+id = "settings.bluetooth-settings"
+name = "bluetooth settings"
+summary = "Opens the Bluetooth page of Windows Settings. Bluetooth is switched on or off and devices are paired there."
+usage = "bluetooth settings"
+patterns = ["bluetooth settings", "bluetooth and devices settings", "pair bluetooth device", "add bluetooth device", "launch bluetooth settings", "open bluetooth settings"]
+examples = ["bluetooth settings"]
+behind = "Opens the Settings app at `ms-settings:bluetooth` (Devices > Bluetooth & other devices on Windows 10, Bluetooth & devices on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:bluetooth"
+
+[[command]]
+id = "settings.mouse-settings"
+name = "mouse settings"
+summary = "Opens the Mouse page of Windows Settings."
+usage = "mouse settings"
+patterns = ["mouse settings", "pointer settings", "mouse speed settings", "settings for mouse", "launch mouse settings", "open mouse settings"]
+examples = ["mouse settings"]
+behind = "Opens the Settings app at `ms-settings:mousetouchpad` (Devices > Mouse on Windows 10, Bluetooth & devices > Mouse on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:mousetouchpad"
+
+[[command]]
+id = "settings.keyboard-settings"
+name = "keyboard settings"
+summary = "Opens the Typing page of Windows Settings. Autocorrect, text suggestions and the advanced keyboard options are there."
+usage = "keyboard settings"
+patterns = ["keyboard settings", "typing settings", "autocorrect settings", "settings for keyboard", "launch keyboard settings", "open keyboard settings"]
+examples = ["keyboard settings"]
+behind = "Opens the Settings app at `ms-settings:typing` (Devices > Typing on Windows 10, Time & language > Typing on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:typing"
+
+[[command]]
+id = "settings.wifi-settings"
+name = "wifi settings"
+summary = "Opens the Wi-Fi page of Windows Settings. The page exists only on a PC with a Wi-Fi adapter."
+usage = "wifi settings"
+patterns = ["wifi settings", "wi-fi settings", "wireless settings", "settings for wifi", "launch wifi settings", "open wifi settings"]
+examples = ["wifi settings"]
+behind = "Opens the Settings app at `ms-settings:network-wifi` (Network & Internet > Wi-Fi on Windows 10, Network & internet > Wi-Fi on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:network-wifi"
+
+[[command]]
+id = "settings.network-settings"
+name = "network settings"
+summary = "Opens the Network & internet page of Windows Settings."
+usage = "network settings"
+patterns = ["network settings", "network status", "network and internet settings", "internet settings", "launch network settings", "open network settings"]
+examples = ["network settings"]
+behind = "Opens the Settings app at `ms-settings:network-status` (Network & Internet > Status on Windows 10, Network & internet on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:network-status"
+
+[[command]]
+id = "settings.proxy-settings"
+name = "proxy settings"
+summary = "Opens the Proxy page of Windows Settings."
+usage = "proxy settings"
+patterns = ["proxy settings", "proxy server settings", "settings for proxy", "internet proxy settings", "launch proxy settings", "open proxy settings"]
+examples = ["proxy settings"]
+behind = "Opens the Settings app at `ms-settings:network-proxy` (Network & Internet > Proxy on Windows 10, Network & internet > Proxy on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:network-proxy"
+
+[[command]]
+id = "settings.background-settings"
+name = "background settings"
+summary = "Opens the Background page of Windows Settings. The desktop picture is chosen there."
+usage = "background settings"
+patterns = ["background settings", "wallpaper settings", "desktop background settings", "change wallpaper", "change desktop background", "launch background settings", "open background settings"]
+examples = ["background settings"]
+behind = "Opens the Settings app at `ms-settings:personalization-background` (Personalization > Background on Windows 10, Personalization > Background on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:personalization-background"
+
+[[command]]
+id = "settings.colour-settings"
+name = "colour settings"
+summary = "Opens the Colors page of Windows Settings. Dark or light mode and the accent colour are chosen there."
+usage = "colour settings"
+patterns = ["colour settings", "colours settings", "colors settings", "dark mode settings", "light mode settings", "accent colour settings", "launch colour settings", "open colour settings"]
+examples = ["colour settings"]
+behind = "Opens the Settings app at `ms-settings:personalization-colors` (Personalization > Colors on Windows 10, Personalization > Colors on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:personalization-colors"
+
+[[command]]
+id = "settings.apps-settings"
+name = "apps and features"
+summary = "Opens the Apps & features page of Windows Settings. Installed apps can be repaired, moved or uninstalled there."
+usage = "apps and features"
+patterns = ["apps and features", "apps settings", "installed apps settings", "app settings", "launch apps settings", "open apps settings"]
+examples = ["apps and features"]
+behind = "Opens the Settings app at `ms-settings:appsfeatures` (Apps > Apps & features on Windows 10, Apps > Installed apps on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:appsfeatures"
+
+[[command]]
+id = "settings.account-settings"
+name = "account settings"
+summary = "Opens the Your info page of Windows Settings."
+usage = "account settings"
+patterns = ["account settings", "accounts settings", "your info", "microsoft account settings", "user account settings", "launch account settings", "open account settings"]
+examples = ["account settings"]
+behind = "Opens the Settings app at `ms-settings:yourinfo` (Accounts > Your info on Windows 10, Accounts > Your info on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:yourinfo"
+
+[[command]]
+id = "settings.sign-in-options"
+name = "sign-in options"
+summary = "Opens the Sign-in options page of Windows Settings. The password, PIN, fingerprint and face sign-in are managed there."
+usage = "sign-in options"
+patterns = ["sign-in options", "sign in options", "sign-in settings", "password settings", "pin settings", "windows hello settings", "launch sign-in options", "open sign-in options"]
+examples = ["sign-in options"]
+behind = "Opens the Settings app at `ms-settings:signinoptions` (Accounts > Sign-in options on Windows 10, Accounts > Sign-in options on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:signinoptions"
+
+[[command]]
+id = "settings.clock-settings"
+name = "clock settings"
+summary = "Opens the Date & time page of Windows Settings."
+usage = "clock settings"
+patterns = ["clock settings", "settings for date and time", "change date and time", "timezone settings", "change time zone", "launch date and time settings", "open date and time settings"]
+examples = ["clock settings"]
+behind = "Opens the Settings app at `ms-settings:dateandtime` (Time & Language > Date & time on Windows 10, Time & language > Date & time on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:dateandtime"
+
+[[command]]
+id = "settings.language-settings"
+name = "language settings"
+summary = "Opens the Language page of Windows Settings."
+usage = "language settings"
+patterns = ["language settings", "languages settings", "language and region settings", "keyboard language settings", "add language", "launch language settings", "open language settings"]
+examples = ["language settings"]
+behind = "Opens the Settings app at `ms-settings:regionlanguage` (Time & Language > Language on Windows 10, Time & language > Language & region on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:regionlanguage"
+
+[[command]]
+id = "settings.camera-privacy"
+name = "camera privacy"
+summary = "Opens the Camera privacy page of Windows Settings. It lists which apps may use the camera."
+usage = "camera privacy"
+patterns = ["camera privacy", "camera privacy settings", "camera permissions", "camera access", "which apps can use camera", "launch camera privacy settings", "open camera privacy settings"]
+examples = ["camera privacy"]
+behind = "Opens the Settings app at `ms-settings:privacy-webcam` (Privacy > Camera on Windows 10, Privacy & security > Camera on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:privacy-webcam"
+
+[[command]]
+id = "settings.microphone-privacy"
+name = "microphone privacy"
+summary = "Opens the Microphone privacy page of Windows Settings. It lists which apps may use the microphone."
+usage = "microphone privacy"
+patterns = ["microphone privacy", "microphone privacy settings", "microphone permissions", "microphone access", "which apps can use microphone", "launch microphone privacy settings", "open microphone privacy settings"]
+examples = ["microphone privacy"]
+behind = "Opens the Settings app at `ms-settings:privacy-microphone` (Privacy > Microphone on Windows 10, Privacy & security > Microphone on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:privacy-microphone"
+
+[[command]]
+id = "settings.about-settings"
+name = "about settings"
+summary = "Opens the About page of Windows Settings. It shows the device name, processor, memory and Windows edition, and has the Rename this PC button."
+usage = "about settings"
+patterns = ["about settings", "about page", "device specifications", "pc name settings", "about pc settings", "launch about settings", "open about settings"]
+examples = ["about settings"]
+behind = "Opens the Settings app at `ms-settings:about` (System > About on Windows 10, System > About on Windows 11). Nothing is changed until you change it on that page."
+run = "start ms-settings:about"

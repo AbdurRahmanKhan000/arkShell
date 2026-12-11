@@ -1,0 +1,117 @@
+# Updates. Every command here is written entirely in this list.
+
+[group]
+id = "updates"
+title = "Updates"
+summary = "Open Windows Update, check for updates, see installed updates and pending restarts."
+
+[[command]]
+id = "updates.open"
+name = "windows update"
+summary = "Opens the Windows Update page of Settings."
+usage = "windows update"
+patterns = ["windows update", "windows updates", "windows update settings", "windows update page", "updates", "open windows update"]
+examples = ["windows update"]
+behind = "Opens Settings at Windows Update with `start ms-settings:windowsupdate`."
+run = "start ms-settings:windowsupdate"
+
+[[command]]
+id = "updates.check"
+name = "check for updates"
+summary = "Opens Windows Update and starts a check for new updates."
+usage = "check for updates"
+patterns = ["check for updates", "check updates", "check for windows updates", "check windows update", "search for updates", "look for updates", "any updates"]
+examples = ["check for updates"]
+changes = true
+behind = "Opens Settings with `start ms-settings:windowsupdate-action`, which starts the same check as the Check for updates button. Windows may then download and install what it finds."
+run = "start ms-settings:windowsupdate-action"
+
+[[command]]
+id = "updates.installed"
+name = "installed updates"
+summary = "Lists the 30 most recently installed Windows updates with their KB number, type and date."
+usage = "installed updates"
+patterns = ["installed updates", "updates installed", "windows updates installed", "windows update list", "hotfixes", "installed hotfixes", "installed patches"]
+examples = ["installed updates"]
+behind = "Reads the installed updates with `Get-HotFix` and sorts them by date. Definition updates for Microsoft Defender, drivers and Store apps are not part of this list."
+run = "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 30 HotFixID, Description, InstalledOn | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "updates.last"
+name = "last update"
+summary = "Shows the most recently installed Windows update and how many days ago it was installed."
+usage = "last update"
+patterns = ["last update", "last update date", "last windows update", "latest installed update", "when was last update", "when was windows last updated"]
+examples = ["last update"]
+behind = "Takes the newest entry of `Get-HotFix` and works out the days since its installation date."
+run = "$h = Get-HotFix | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1; if ($h) { Write-Output ('Last update installed: ' + $h.HotFixID + ' (' + $h.Description + ') on ' + $h.InstalledOn.ToString('d MMMM yyyy') + ', ' + ((Get-Date) - $h.InstalledOn).Days + ' days ago.') } else { Write-Output 'Windows reports no installed updates with a date.' }"
+via = "powershell"
+
+[[command]]
+id = "updates.history"
+name = "windows update history"
+summary = "Opens the Update history page of Settings."
+usage = "windows update history"
+patterns = ["windows update history", "updates history", "past updates", "previous updates", "failed updates", "update history"]
+examples = ["windows update history"]
+behind = "Opens Settings at Windows Update > Update history with `start ms-settings:windowsupdate-history`. That page also lists failed updates and has the Uninstall updates link."
+run = "start ms-settings:windowsupdate-history"
+
+[[command]]
+id = "updates.pause"
+name = "updates pause"
+summary = "Opens the Settings page that holds the Pause updates control."
+usage = "updates pause"
+patterns = ["updates pause", "windows update pause", "delay updates", "postpone updates", "hold updates", "snooze updates", "pause updates"]
+examples = ["updates pause", "postpone updates"]
+behind = "Opens the Windows Update page on Windows 11 and Advanced options on Windows 10, where the pause control is. You choose the pause length yourself; nothing is paused for you."
+run = "if ([Environment]::OSVersion.Version.Build -ge 22000) { Start-Process 'ms-settings:windowsupdate' } else { Start-Process 'ms-settings:windowsupdate-options' }"
+via = "powershell"
+
+[[command]]
+id = "updates.active-hours"
+name = "active hours"
+summary = "Opens the Settings page for active hours, the time of day when Windows does not restart for updates."
+usage = "active hours"
+patterns = ["active hours", "windows update active hours", "change active hours", "restart hours"]
+examples = ["active hours"]
+behind = "Opens Settings with `start ms-settings:windowsupdate-activehours`."
+run = "start ms-settings:windowsupdate-activehours"
+
+[[command]]
+id = "updates.optional"
+name = "optional updates"
+summary = "Opens the Settings page for optional updates, where driver and preview updates are offered."
+usage = "optional updates"
+patterns = ["optional updates", "optional windows updates", "driver updates", "preview updates"]
+examples = ["optional updates"]
+behind = "Opens Settings with `start ms-settings:windowsupdate-optionalupdates`."
+run = "start ms-settings:windowsupdate-optionalupdates"
+
+[[command]]
+id = "updates.pending-restart"
+name = "pending restart"
+summary = "Checks whether Windows is waiting for a restart to finish installing updates."
+usage = "pending restart"
+patterns = ["pending restart", "pending reboot", "restart pending", "restart required", "is restart pending", "is restart needed", "is restart required", "does pc need restart"]
+examples = ["pending restart"]
+behind = "Checks whether the registry keys RebootRequired (Windows Update) and RebootPending (Component Based Servicing) exist. It only reads; the PC is not restarted."
+run = "$k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired', 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending'; $f = @($k | Where-Object { Test-Path -LiteralPath $_ }); if ($f.Count -gt 0) { Write-Output 'A restart is pending to finish installing updates.' } else { Write-Output 'No restart is pending for Windows updates.' }"
+via = "powershell"
+
+[[command]]
+id = "updates.uninstall"
+name = "uninstall update"
+summary = "Uninstalls one Windows update by its KB number."
+usage = "uninstall update <KB number>"
+patterns = ["uninstall update {kb}", "uninstall windows update {kb}", "uninstall kb {kb}", "roll back update {kb}", "rollback update {kb}"]
+examples = ["uninstall update KB5031356", "uninstall update 5031356"]
+risk = "critical"
+warning = "This removes Windows update {kb} from this PC. The security fixes of that update are lost until it is installed again, a restart is usually needed, and Windows Update may reinstall it later."
+confirm_word = "UNINSTALL"
+admin = true
+changes = true
+behind = "Takes the digits of the KB number and runs `wusa /uninstall /kb:<number>` in an administrator window. Windows shows its own confirmation and reports updates that cannot be removed."
+run = "$n = {kb} -replace '\\D', ''; if ($n) { Start-Process wusa.exe -ArgumentList '/uninstall', ('/kb:' + $n) -Wait } else { Write-Output 'Type the KB number of the update, for example 5031356.' }"
+via = "powershell"

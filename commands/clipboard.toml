@@ -1,0 +1,94 @@
+# Clipboard. Every command here is written entirely in this list.
+
+[group]
+id = "clipboard"
+title = "Clipboard"
+summary = "Read the clipboard, put text or a path on it, save it to a file or clear it."
+
+[[command]]
+id = "clipboard.show"
+name = "clipboard"
+summary = "Shows the text that is on the clipboard."
+usage = "clipboard"
+patterns = ["clipboard", "clipboard text", "clipboard contents", "paste", "paste clipboard", "in clipboard", "on clipboard"]
+examples = ["clipboard", "what is on the clipboard"]
+behind = "Reads the clipboard with `Get-Clipboard -Raw` and prints it. The clipboard is not changed. Pictures and copied files are not shown."
+run = "$c = Get-Clipboard -Raw; if ($null -eq $c -or $c -eq '') { 'The clipboard holds no text.' } else { $c }"
+via = "powershell"
+
+[[command]]
+id = "clipboard.copy-text"
+name = "clipboard copy"
+summary = "Puts the text you type on the clipboard, ready to paste with Ctrl+V."
+usage = "clipboard copy <text>"
+patterns = ["clipboard copy {text}", "clipboard set {text}", "put {text} on clipboard", "put text {text} on clipboard", "place {text} on clipboard"]
+examples = ["clipboard copy Invoice 2026-118", "put \"Kind regards, A. Khan\" on clipboard"]
+changes = true
+behind = "Runs `Set-Clipboard -Value` with your text. Whatever was on the clipboard before is replaced."
+run = "Set-Clipboard -Value {text}"
+via = "powershell"
+done = "The text is on the clipboard."
+
+[[command]]
+id = "clipboard.copy-file-text"
+name = "clipboard from file"
+summary = "Puts the whole text of a file on the clipboard."
+usage = "clipboard from file <file>"
+patterns = ["clipboard from file {file}", "clipboard copy contents of {file}", "clipboard copy text of {file}", "put contents of {file} on clipboard", "put text of {file} on clipboard", "load {file} into clipboard"]
+examples = ["clipboard from file notes.txt"]
+changes = true
+behind = "Reads the file with `Get-Content -Raw` and passes the text to `Set-Clipboard`. Whatever was on the clipboard before is replaced. The file is not changed."
+run = "Get-Content -LiteralPath {file} -Raw | Set-Clipboard"
+via = "powershell"
+slots = { file = "existing" }
+done = "The text of the file is on the clipboard."
+
+[[command]]
+id = "clipboard.copy-folder-path"
+name = "clipboard copy current folder"
+summary = "Puts the full path of the current folder on the clipboard."
+usage = "clipboard copy current folder"
+patterns = ["clipboard copy current folder", "clipboard copy folder path", "clipboard copy current path", "put current folder on clipboard", "put current path on clipboard", "put folder path on clipboard", "current folder to clipboard"]
+examples = ["clipboard copy current folder"]
+changes = true
+behind = "Passes the working folder, `(Get-Location).Path`, to `Set-Clipboard`. Whatever was on the clipboard before is replaced."
+run = "$p = (Get-Location).Path; Set-Clipboard -Value $p; 'On the clipboard: ' + $p"
+via = "powershell"
+
+[[command]]
+id = "clipboard.copy-item-path"
+name = "clipboard copy path of"
+summary = "Puts the full path of a file or folder on the clipboard."
+usage = "clipboard copy path of <file or folder>"
+patterns = ["clipboard copy path of {target}", "clipboard copy full path of {target}", "put path of {target} on clipboard", "put full path of {target} on clipboard", "full path of {target} to clipboard"]
+examples = ["clipboard copy path of report.pdf"]
+changes = true
+behind = "Works out the full path of the item and passes it to `Set-Clipboard`. Whatever was on the clipboard before is replaced. The item itself is not copied."
+run = "$p = {target}; Set-Clipboard -Value $p; 'On the clipboard: ' + $p"
+via = "powershell"
+slots = { target = "existing" }
+
+[[command]]
+id = "clipboard.save"
+name = "save clipboard"
+summary = "Saves the text on the clipboard to a new file. An existing file is never replaced."
+usage = "save clipboard to <file>"
+patterns = ["save clipboard to {file}", "save clipboard as {file}", "save clipboard text to {file}", "clipboard to file {file}", "paste clipboard into file {file}", "paste clipboard to file {file}"]
+examples = ["save clipboard to snippet.txt"]
+changes = true
+behind = "Reads the clipboard with `Get-Clipboard -Raw` and writes the text to a new UTF-8 file. If a file with that name already exists, or the clipboard holds no text, nothing is written."
+run = "$p = {file}; $c = Get-Clipboard -Raw; if (Test-Path -LiteralPath $p) { 'Not saved: ' + $p + ' already exists. Choose another name.' } elseif ($null -eq $c -or $c -eq '') { 'Not saved: the clipboard holds no text.' } else { $s = New-Object System.IO.FileStream($p, [System.IO.FileMode]::CreateNew); $w = New-Object System.IO.StreamWriter($s, (New-Object System.Text.UTF8Encoding($true))); $w.Write($c); $w.Close(); 'Saved the clipboard text to ' + $p }"
+via = "powershell"
+slots = { file = "path" }
+
+[[command]]
+id = "clipboard.clear"
+name = "clear clipboard"
+summary = "Removes whatever is on the clipboard."
+usage = "clear clipboard"
+patterns = ["clear clipboard", "empty clipboard", "clipboard clear", "wipe clipboard", "discard clipboard"]
+examples = ["clear clipboard"]
+changes = true
+behind = "Calls the Windows clipboard `Clear` function through .NET. Items already kept in the Windows clipboard history (Win+V) stay there; clear those in Settings > System > Clipboard."
+run = "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::Clear(); 'The clipboard is empty.'"
+via = "powershell"

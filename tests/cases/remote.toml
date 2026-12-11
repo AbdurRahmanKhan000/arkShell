@@ -1,0 +1,371 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "registry key HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+id = "registry.key"
+line = "cmd: reg query \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\""
+
+[[case]]
+type = "show registry key \"HKCU\\Control Panel\\Desktop\""
+id = "registry.key"
+line = "cmd: reg query \"HKCU\\Control Panel\\Desktop\""
+
+[[case]]
+type = "registry value WallPaper in \"HKCU\\Control Panel\\Desktop\""
+id = "registry.value"
+line = "cmd: reg query \"HKCU\\Control Panel\\Desktop\" /v \"WallPaper\""
+
+[[case]]
+type = "read registry value OneDrive from HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+id = "registry.value"
+line = "cmd: reg query \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v \"OneDrive\""
+
+[[case]]
+type = "registry subkeys of HKCU\\Software\\Microsoft"
+id = "registry.subkeys"
+line = "ps: Get-ChildItem -LiteralPath ('Registry::' + 'HKCU\\Software\\Microsoft') | ForEach-Object { $_.Name }"
+
+[[case]]
+type = "subkeys of HKCU\\Control Panel"
+id = "registry.subkeys"
+line = "ps: Get-ChildItem -LiteralPath ('Registry::' + 'HKCU\\Control Panel') | ForEach-Object { $_.Name }"
+
+[[case]]
+type = "registry search HKCU\\Software for OneDrive"
+id = "registry.search"
+line = "cmd: reg query \"HKCU\\Software\" /f \"OneDrive\" /s"
+
+[[case]]
+type = "search registry key HKCU\\Software for \"start menu\""
+id = "registry.search"
+line = "cmd: reg query \"HKCU\\Software\" /f \"start menu\" /s"
+
+[[case]]
+type = "export registry key HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run to run-backup.reg"
+id = "registry.export"
+line = "cmd: if exist \"C:\\Work\\run-backup.reg\" (echo That file already exists. Nothing was exported.) else (reg export \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" \"C:\\Work\\run-backup.reg\")"
+
+[[case]]
+type = "back up registry key \"HKCU\\Control Panel\\Desktop\" to desktop settings.reg"
+id = "registry.export"
+line = "cmd: if exist \"C:\\Work\\desktop settings.reg\" (echo That file already exists. Nothing was exported.) else (reg export \"HKCU\\Control Panel\\Desktop\" \"C:\\Work\\desktop settings.reg\")"
+
+[[case]]
+type = "change registry value Greeting in HKCU\\Software\\Contoso to \"Good morning\""
+id = "registry.set-text"
+line = "cmd: reg add \"HKCU\\Software\\Contoso\" /v \"Greeting\" /t REG_SZ /d \"Good morning\" /f"
+
+[[case]]
+type = "store registry value Editor in HKCU\\Software\\Contoso as notepad"
+id = "registry.set-text"
+line = "cmd: reg add \"HKCU\\Software\\Contoso\" /v \"Editor\" /t REG_SZ /d \"notepad\" /f"
+
+[[case]]
+type = "change registry number ShowSeconds in HKCU\\Software\\Contoso to 1"
+id = "registry.set-number"
+line = "cmd: reg add \"HKCU\\Software\\Contoso\" /v \"ShowSeconds\" /t REG_DWORD /d 1 /f"
+
+[[case]]
+type = "change registry dword \"Max Items\" in HKCU\\Software\\Contoso to 25"
+id = "registry.set-number"
+line = "cmd: reg add \"HKCU\\Software\\Contoso\" /v \"Max Items\" /t REG_DWORD /d 25 /f"
+
+[[case]]
+type = "registry delete value Greeting from HKCU\\Software\\Contoso"
+id = "registry.delete-value"
+line = "cmd: reg delete \"HKCU\\Software\\Contoso\" /v \"Greeting\" /f"
+
+[[case]]
+type = "registry erase value \"Max Items\" in HKCU\\Software\\Contoso"
+id = "registry.delete-value"
+line = "cmd: reg delete \"HKCU\\Software\\Contoso\" /v \"Max Items\" /f"
+
+[[case]]
+type = "registry delete key HKCU\\Software\\Contoso"
+id = "registry.delete-key"
+line = "cmd: reg delete \"HKCU\\Software\\Contoso\" /f"
+
+[[case]]
+type = "registry erase key HKCU\\Software\\Contoso\\Old Settings"
+id = "registry.delete-key"
+line = "cmd: reg delete \"HKCU\\Software\\Contoso\\Old Settings\" /f"
+
+[[case]]
+type = "import registry file run-backup.reg"
+id = "registry.import"
+line = "cmd: reg import \"C:\\Work\\run-backup.reg\""
+
+[[case]]
+type = "apply registry file desktop settings.reg"
+id = "registry.import"
+line = "cmd: reg import \"C:\\Work\\desktop settings.reg\""
+
+[[case]]
+type = "remote shell to 192.168.1.20"
+id = "remote.connect"
+line = "cmd: ssh 192.168.1.20"
+
+[[case]]
+type = "connect to host build-server"
+id = "remote.connect"
+line = "cmd: ssh build-server"
+
+[[case]]
+type = "connect to 192.168.1.20 as admin"
+id = "remote.connect-as"
+line = "cmd: ssh admin@192.168.1.20"
+
+[[case]]
+type = "remote shell to build-server as deploy"
+id = "remote.connect-as"
+line = "cmd: ssh deploy@build-server"
+
+[[case]]
+type = "connect to host build-server as deploy"
+id = "remote.connect-as"
+line = "cmd: ssh deploy@build-server"
+
+[[case]]
+type = "remote desktop to office-pc"
+id = "remote.remote-desktop"
+line = "cmd: start mstsc /v:office-pc"
+
+[[case]]
+type = "rdp 10.0.0.15"
+id = "remote.remote-desktop"
+line = "cmd: start mstsc /v:10.0.0.15"
+
+[[case]]
+type = "my ssh keys"
+id = "remote.ssh-keys"
+line = "ps: $k = @(Get-ChildItem -LiteralPath (Join-Path $env:USERPROFILE '.ssh') -Filter '*.pub' -File -ErrorAction SilentlyContinue); if ($k.Count -gt 0) { $k | Select-Object Name, LastWriteTime | Format-Table -AutoSize } else { 'No SSH keys were found in the .ssh folder of your user folder.' }"
+
+[[case]]
+type = "show my public key"
+id = "remote.public-key"
+line = "ps: $d = Join-Path $env:USERPROFILE '.ssh'; $f = @('id_ed25519.pub', 'id_rsa.pub') | ForEach-Object { Join-Path $d $_ } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1; if ($f) { Get-Content -LiteralPath $f } else { 'No public key was found (id_ed25519.pub or id_rsa.pub in the .ssh folder of your user folder).' }"
+
+[[case]]
+type = "new ssh key"
+id = "remote.new-ssh-key"
+line = "cmd: ssh-keygen -t ed25519"
+
+[[case]]
+type = "known hosts"
+id = "remote.known-hosts"
+line = "ps: $f = Join-Path $env:USERPROFILE '.ssh\\known_hosts'; if (Test-Path -LiteralPath $f) { Get-Content -LiteralPath $f | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object { $p = $_ -split ' '; [pscustomobject]@{ Host = $p[0]; KeyType = $p[1] } } | Format-Table -AutoSize } else { 'No SSH hosts have been saved for this user account yet.' }"
+
+[[case]]
+type = "forget host 192.168.1.20"
+id = "remote.forget-host"
+line = "cmd: ssh-keygen -R 192.168.1.20"
+
+[[case]]
+type = "test port 22 on 192.168.1.20"
+id = "remote.test-port"
+line = "ps: Test-NetConnection -ComputerName 192.168.1.20 -Port 22"
+
+[[case]]
+type = "is port 3389 open on office-pc?"
+id = "remote.test-port"
+line = "ps: Test-NetConnection -ComputerName office-pc -Port 3389"
+
+[[case]]
+type = "check port 443 on example.com"
+id = "remote.test-port"
+line = "ps: Test-NetConnection -ComputerName example.com -Port 443"
+
+[[case]]
+type = "remote desktop status"
+id = "remote.remote-desktop-status"
+line = "ps: if ((Get-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server').fDenyTSConnections -eq 0) { 'Remote Desktop is ON: this PC accepts Remote Desktop connections.' } else { 'Remote Desktop is OFF: this PC refuses Remote Desktop connections.' }"
+
+[[case]]
+type = "is remote desktop enabled"
+id = "remote.remote-desktop-status"
+line = "ps: if ((Get-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server').fDenyTSConnections -eq 0) { 'Remote Desktop is ON: this PC accepts Remote Desktop connections.' } else { 'Remote Desktop is OFF: this PC refuses Remote Desktop connections.' }"
+
+[[case]]
+type = "enable remote desktop"
+id = "remote.enable-remote-desktop"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$ErrorActionPreference = 'Stop'; Set-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server' -Name fDenyTSConnections -Value 0; Enable-NetFirewallRule -Group '@FirewallAPI.dll,-28752'; 'Remote Desktop is now enabled on this PC.'\""
+
+[[case]]
+type = "remote desktop on"
+id = "remote.enable-remote-desktop"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$ErrorActionPreference = 'Stop'; Set-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server' -Name fDenyTSConnections -Value 0; Enable-NetFirewallRule -Group '@FirewallAPI.dll,-28752'; 'Remote Desktop is now enabled on this PC.'\""
+
+[[case]]
+type = "disable remote desktop"
+id = "remote.disable-remote-desktop"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$ErrorActionPreference = 'Stop'; Set-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server' -Name fDenyTSConnections -Value 1; Disable-NetFirewallRule -Group '@FirewallAPI.dll,-28752'; 'Remote Desktop is now disabled on this PC.'\""
+
+[[case]]
+type = "remote desktop off"
+id = "remote.disable-remote-desktop"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$ErrorActionPreference = 'Stop'; Set-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server' -Name fDenyTSConnections -Value 1; Disable-NetFirewallRule -Group '@FirewallAPI.dll,-28752'; 'Remote Desktop is now disabled on this PC.'\""
+
+[[case]]
+type = "send file report.pdf to 192.168.1.20 as admin"
+id = "remote.send-file"
+line = "cmd: scp \"C:\\Work\\report.pdf\" admin@192.168.1.20:"
+
+[[case]]
+type = "upload file annual report.pdf to build-server as deploy"
+id = "remote.send-file"
+line = "cmd: scp \"C:\\Work\\annual report.pdf\" deploy@build-server:"
+
+[[case]]
+type = "archive contents reports.zip"
+id = "archives.contents"
+line = "cmd: tar -tvf \"C:\\Work\\reports.zip\""
+
+[[case]]
+type = "what is in zip old reports.zip"
+id = "archives.contents"
+line = "cmd: tar -tvf \"C:\\Work\\old reports.zip\""
+
+[[case]]
+type = "unpack tar backup.tar.gz"
+id = "archives.untar"
+line = "cmd: tar -x -k -f \"C:\\Work\\backup.tar.gz\""
+
+[[case]]
+type = "extract tar site backup.tgz"
+id = "archives.untar"
+line = "cmd: tar -x -k -f \"C:\\Work\\site backup.tgz\""
+
+[[case]]
+type = "unpack tar backup.tar.gz to Restored"
+id = "archives.untar-to"
+line = "cmd: (if not exist \"C:\\Work\\Restored\" mkdir \"C:\\Work\\Restored\") & tar -x -k -f \"C:\\Work\\backup.tar.gz\" -C \"C:\\Work\\Restored\""
+
+[[case]]
+type = "untar site backup.tgz into Old Site"
+id = "archives.untar-to"
+line = "cmd: (if not exist \"C:\\Work\\Old Site\" mkdir \"C:\\Work\\Old Site\") & tar -x -k -f \"C:\\Work\\site backup.tgz\" -C \"C:\\Work\\Old Site\""
+
+[[case]]
+type = "create tar reports.tar.gz from Reports"
+id = "archives.make-tar"
+line = "cmd: if exist \"C:\\Work\\reports.tar.gz\" (echo That archive already exists. Nothing was packed.) else (tar -czf \"C:\\Work\\reports.tar.gz\" -C \"C:\\Work\\Reports\" .)"
+
+[[case]]
+type = "pack folder Client Files into tar client files.tar.gz"
+id = "archives.make-tar"
+line = "cmd: if exist \"C:\\Work\\client files.tar.gz\" (echo That archive already exists. Nothing was packed.) else (tar -czf \"C:\\Work\\client files.tar.gz\" -C \"C:\\Work\\Client Files\" .)"
+
+[[case]]
+type = "check hash of setup.exe against 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+id = "archives.verify-hash"
+line = "ps: $ErrorActionPreference = 'Stop'; $h = (Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\\Work\\setup.exe').Hash; if ($h -eq '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08') { 'MATCH - the file has the expected SHA-256 value.' } else { 'DIFFERENT - the SHA-256 value of the file is ' + $h }"
+
+[[case]]
+type = "does my installer.msi match hash 9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08"
+id = "archives.verify-hash"
+line = "ps: $ErrorActionPreference = 'Stop'; $h = (Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\\Work\\my installer.msi').Hash; if ($h -eq '9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08') { 'MATCH - the file has the expected SHA-256 value.' } else { 'DIFFERENT - the SHA-256 value of the file is ' + $h }"
+
+[[case]]
+type = "hash text hello"
+id = "archives.hash-text"
+line = "ps: $s = [Security.Cryptography.SHA256]::Create(); -join ($s.ComputeHash([Text.Encoding]::UTF8.GetBytes('hello')) | ForEach-Object { $_.ToString('x2') })"
+
+[[case]]
+type = "hash of text \"it's  two spaces\""
+id = "archives.hash-text"
+line = "ps: $s = [Security.Cryptography.SHA256]::Create(); -join ($s.ComputeHash([Text.Encoding]::UTF8.GetBytes('it''s  two spaces')) | ForEach-Object { $_.ToString('x2') })"
+
+[[case]]
+type = "folder hashes Downloads"
+id = "archives.hash-folder"
+line = "ps: Get-ChildItem -LiteralPath 'C:\\Work\\Downloads' -File | Get-FileHash -Algorithm SHA256 | Select-Object Hash, @{ Name = 'File'; Expression = { Split-Path -Leaf $_.Path } } | Format-Table -AutoSize"
+
+[[case]]
+type = "hashes of files in New Folder"
+id = "archives.hash-folder"
+line = "ps: Get-ChildItem -LiteralPath 'C:\\Work\\New Folder' -File | Get-FileHash -Algorithm SHA256 | Select-Object Hash, @{ Name = 'File'; Expression = { Split-Path -Leaf $_.Path } } | Format-Table -AutoSize"
+
+[[case]]
+type = "same content report.docx and report-copy.docx"
+id = "archives.same-content"
+line = "ps: $ErrorActionPreference = 'Stop'; if ((Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\\Work\\report.docx').Hash -eq (Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\\Work\\report-copy.docx').Hash) { 'SAME - both files have exactly the same content.' } else { 'DIFFERENT - the content of the two files is not the same.' }"
+
+[[case]]
+type = "is first draft.txt the same as final draft.txt"
+id = "archives.same-content"
+line = "ps: $ErrorActionPreference = 'Stop'; if ((Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\\Work\\first draft.txt').Hash -eq (Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\\Work\\final draft.txt').Hash) { 'SAME - both files have exactly the same content.' } else { 'DIFFERENT - the content of the two files is not the same.' }"
+
+[[case]]
+type = "mapped drives"
+id = "shares.mapped-drives"
+line = "cmd: net use"
+
+[[case]]
+type = "shared folders"
+id = "shares.shared-folders"
+line = "ps: Get-CimInstance -ClassName Win32_Share | Select-Object Name, Path, Description | Format-Table -AutoSize"
+
+[[case]]
+type = "what am i sharing"
+id = "shares.shared-folders"
+line = "ps: Get-CimInstance -ClassName Win32_Share | Select-Object Name, Path, Description | Format-Table -AutoSize"
+
+[[case]]
+type = "shares on fileserver"
+id = "shares.shares-on"
+line = "cmd: net view \\\\fileserver"
+
+[[case]]
+type = "shared folders on 192.168.1.5"
+id = "shares.shares-on"
+line = "cmd: net view \\\\192.168.1.5"
+
+[[case]]
+type = "map drive Z to \\\\fileserver\\projects"
+id = "shares.map-drive"
+line = "cmd: net use Z: \"\\\\fileserver\\projects\" /persistent:yes"
+
+[[case]]
+type = "map \\\\nas\\team files as drive y:"
+id = "shares.map-drive"
+line = "cmd: net use Y: \"\\\\nas\\team files\" /persistent:yes"
+
+[[case]]
+type = "disconnect drive Z"
+id = "shares.disconnect-drive"
+line = "cmd: net use Z: /delete"
+
+[[case]]
+type = "unmap network drive y:"
+id = "shares.disconnect-drive"
+line = "cmd: net use Y: /delete"
+
+[[case]]
+type = "browse network path \\\\fileserver\\projects"
+id = "shares.browse"
+line = "cmd: start \"\" \"\\\\fileserver\\projects\""
+
+[[case]]
+type = "explore network path \\\\nas\\team files"
+id = "shares.browse"
+line = "cmd: start \"\" \"\\\\nas\\team files\""
+
+[[case]]
+type = "share sessions"
+id = "shares.sessions"
+line = "admin: net session"
+
+[[case]]
+type = "who is connected to my shares"
+id = "shares.sessions"
+line = "admin: net session"
+
+[[case]]
+type = "change registry value Greeting to \"Good morning\" in HKCU\\Software\\Contoso"
+id = "registry.set-text"
+line = "cmd: reg add \"HKCU\\Software\\Contoso\" /v \"Greeting\" /t REG_SZ /d \"Good morning\" /f"
+
+[[case]]
+type = "change registry number ShowSeconds to 1 in HKCU\\Software\\Contoso"
+id = "registry.set-number"
+line = "cmd: reg add \"HKCU\\Software\\Contoso\" /v \"ShowSeconds\" /t REG_DWORD /d 1 /f"

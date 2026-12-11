@@ -8,6 +8,7 @@ use crate::platform;
 use crate::registry::{CommandSpec, PatTok, Registry, Risk};
 use crate::risk::{self, Question};
 use crate::runner::{self, Internal, Route, SystemLookup, Via};
+use crate::template;
 use crate::tools::{SystemTools, Tools};
 use crate::ui::{self, Io, Style, Theme};
 use crate::understand::{self, Args, Match, Outcome};
@@ -149,17 +150,31 @@ impl<'a> Session<'a> {
         Ok(())
     }
 
+    /// Writes the start banner, unless it is switched off. The banner
+    /// shows the current folder and follows the theme and window width.
+    pub fn show_banner(&mut self) {
+        if !self.config.banner {
+            return;
+        }
+        let look = ui::BannerLook {
+            colour: self.io.colour(),
+            blocks: self.io.blocks(),
+            width: self.io.width(),
+        };
+        let banner = ui::banner(&self.theme(), look, &self.folder);
+        self.io.write(&banner);
+    }
+
+    /// Clears the window and its scroll-back, then puts the banner back at
+    /// the top. With the banner switched off the window is left empty.
+    pub fn clear_screen(&mut self) {
+        self.io.write(platform::clear_screen());
+        self.show_banner();
+    }
+
     /// Runs the shell until the user leaves.
     pub fn run(&mut self) {
-        if self.config.banner {
-            let look = ui::BannerLook {
-                colour: self.io.colour(),
-                blocks: self.io.blocks(),
-                width: self.io.width(),
-            };
-            let banner = ui::banner(&self.theme(), look, &self.folder);
-            self.io.write(&banner);
-        }
+        self.show_banner();
         while !self.exit_requested {
             let prompt = ui::prompt(&self.theme(), self.io.colour(), &self.folder);
             self.io.write(&prompt);
@@ -187,7 +202,10 @@ impl<'a> Session<'a> {
         for (prefix, via) in [("cmd:", Via::Cmd), ("ps:", Via::PowerShell)] {
             if line.len() > prefix.len() && line[..prefix.len()].eq_ignore_ascii_case(prefix) {
                 let rest = line[prefix.len()..].trim();
-                if !rest.is_empty() {
+                if runner::clears_screen(rest) {
+                    // Windows' own clear would take the banner away too.
+                    self.clear_screen();
+                } else if !rest.is_empty() {
                     self.run_windows(rest, via);
                 }
                 return;
@@ -200,8 +218,8 @@ impl<'a> Session<'a> {
         if runner::raw_windows_form(word, rest) {
             return self.run_windows(line, Via::Cmd);
         }
-        if let Some(advice) = runner::restart_service_advice(line) {
-            return self.say(&advice);
+        if runner::clears_screen(line) {
+            return self.clear_screen();
         }
         if let Some(outcome) = understand::exact(&self.reg, line) {
             return self.act_on(outcome);
@@ -356,24 +374,31 @@ impl<'a> Session<'a> {
     /// Runs one of the shell's own commands, asking first when it is risky.
     pub fn run_match(&mut self, m: &Match) {
         let command: CommandSpec = self.reg.commands[m.index].clone();
-        let Some(handler) = commands::handler(&command.id) else {
+        let handler = commands::handler(&command.id);
+        if handler.is_none() && command.run.is_none() {
             self.say(&format!(
                 "The command \"{}\" is not available in this version.",
                 command.name
             ));
             return;
-        };
+        }
 
         self.picked = None;
-        let detail = match handler.preview {
-            Some(preview) => match preview(self, &m.args) {
-                Ok(detail) => detail,
-                Err(message) => {
-                    self.say(&message);
-                    return;
-                }
+        let looked = match handler {
+            Some(handler) => match handler.preview {
+                Some(preview) => preview(self, &m.args),
+                None => Ok(None),
             },
-            None => None,
+            // A command written in the list: its values are checked here,
+            // before anything is asked or run.
+            None => template::preview(self, &command, &m.args),
+        };
+        let detail = match looked {
+            Ok(detail) => detail,
+            Err(message) => {
+                self.say(&message);
+                return;
+            }
         };
 
         if command.risk != Risk::Safe {
@@ -393,7 +418,11 @@ impl<'a> Session<'a> {
             }
         }
 
-        if let Err(message) = (handler.run)(self, &m.args) {
+        let result = match handler {
+            Some(handler) => (handler.run)(self, &m.args),
+            None => template::run(self, &command, &m.args),
+        };
+        if let Err(message) = result {
             self.say(&message);
         }
     }
@@ -456,7 +485,8 @@ impl<'a> Session<'a> {
                 return;
             }
         }
-        match runner::run(line, &self.folder, via) {
+        let folder = self.folder.clone();
+        match self.tools.raw(via, line, &folder) {
             Ok(code) => self.last_exit_code = code,
             Err(e) => {
                 let shell = match via {

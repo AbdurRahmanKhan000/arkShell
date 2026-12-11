@@ -1,0 +1,466 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "scheduled tasks"
+id = "tasks.scheduled-tasks"
+line = "ps: Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\\Microsoft\\*' } | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; NextRun = $i.NextRunTime; LastRun = $(if ($i.LastRunTime -gt (Get-Date).AddYears(-20)) { $i.LastRunTime }) } } | Sort-Object Folder, Name | Format-Table -AutoSize"
+
+[[case]]
+type = "show my scheduled tasks"
+id = "tasks.scheduled-tasks"
+line = "ps: Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\\Microsoft\\*' } | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; NextRun = $i.NextRunTime; LastRun = $(if ($i.LastRunTime -gt (Get-Date).AddYears(-20)) { $i.LastRunTime }) } } | Sort-Object Folder, Name | Format-Table -AutoSize"
+
+[[case]]
+type = "running scheduled tasks"
+id = "tasks.running-tasks"
+line = "ps: $t = @(Get-ScheduledTask | Where-Object { $_.State -eq 'Running' }); if ($t.Count -eq 0) { 'No scheduled task is running at the moment.' } else { $t | Sort-Object TaskPath, TaskName | Format-Table TaskName, TaskPath -AutoSize }"
+
+[[case]]
+type = "failed tasks"
+id = "tasks.failed-tasks"
+line = "ps: $r = @(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\\Microsoft\\*' } | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue | Where-Object { $_.LastRunTime -gt (Get-Date).AddYears(-20) -and @(0, 267009, 267011) -notcontains $_.LastTaskResult }); if ($r.Count -eq 0) { 'No scheduled task reported an error on its last run.' } else { $r | Sort-Object LastRunTime -Descending | Select-Object TaskName, TaskPath, LastRunTime, @{ Name = 'Result'; Expression = { '0x' + $_.LastTaskResult.ToString('X') } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "which tasks failed?"
+id = "tasks.failed-tasks"
+line = "ps: $r = @(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\\Microsoft\\*' } | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue | Where-Object { $_.LastRunTime -gt (Get-Date).AddYears(-20) -and @(0, 267009, 267011) -notcontains $_.LastTaskResult }); if ($r.Count -eq 0) { 'No scheduled task reported an error on its last run.' } else { $r | Sort-Object LastRunTime -Descending | Select-Object TaskName, TaskPath, LastRunTime, @{ Name = 'Result'; Expression = { '0x' + $_.LastTaskResult.ToString('X') } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "task details GoogleUpdateTaskMachineCore"
+id = "tasks.task-details"
+line = "ps: $n = 'GoogleUpdateTaskMachineCore'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { $t | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; Author = $_.Author; RunsAs = $_.Principal.UserId; Action = (($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + $_.Arguments).Trim() }) -join '; '); Triggers = (($_.Triggers | ForEach-Object { $_.CimClass.CimClassName -replace 'MSFT_Task|Trigger', '' }) -join ', '); LastRun = $i.LastRunTime; LastResult = $i.LastTaskResult; NextRun = $i.NextRunTime } } | Format-List }"
+
+[[case]]
+type = "task info Nightly Backup"
+id = "tasks.task-details"
+line = "ps: $n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { $t | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; Author = $_.Author; RunsAs = $_.Principal.UserId; Action = (($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + $_.Arguments).Trim() }) -join '; '); Triggers = (($_.Triggers | ForEach-Object { $_.CimClass.CimClassName -replace 'MSFT_Task|Trigger', '' }) -join ', '); LastRun = $i.LastRunTime; LastResult = $i.LastTaskResult; NextRun = $i.NextRunTime } } | Format-List }"
+
+[[case]]
+type = "scheduled task \\Vendor\\Sync Files"
+id = "tasks.task-details"
+line = "ps: $n = '\\Vendor\\Sync Files'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { $t | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; Author = $_.Author; RunsAs = $_.Principal.UserId; Action = (($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + $_.Arguments).Trim() }) -join '; '); Triggers = (($_.Triggers | ForEach-Object { $_.CimClass.CimClassName -replace 'MSFT_Task|Trigger', '' }) -join ', '); LastRun = $i.LastRunTime; LastResult = $i.LastTaskResult; NextRun = $i.NextRunTime } } | Format-List }"
+
+[[case]]
+type = "task run Nightly Backup"
+id = "tasks.run-task"
+line = "ps: $n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Start-ScheduledTask; if ($?) { 'Started: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was started. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+
+[[case]]
+type = "launch task Report"
+id = "tasks.run-task"
+line = "ps: $n = 'Report'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Start-ScheduledTask; if ($?) { 'Started: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was started. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+
+[[case]]
+type = "task stop Nightly Backup"
+id = "tasks.stop-task"
+line = "ps: $n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Stop-ScheduledTask; if ($?) { 'Stopped: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was stopped. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+
+[[case]]
+type = "end scheduled task Report"
+id = "tasks.stop-task"
+line = "ps: $n = 'Report'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Stop-ScheduledTask; if ($?) { 'Stopped: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was stopped. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+
+[[case]]
+type = "enable task Nightly Backup"
+id = "tasks.enable-task"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Enable-ScheduledTask | Format-Table TaskPath, TaskName, State -AutoSize } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was changed. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }\""
+
+[[case]]
+type = "turn on the scheduled task Report"
+id = "tasks.enable-task"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Report'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Enable-ScheduledTask | Format-Table TaskPath, TaskName, State -AutoSize } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was changed. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }\""
+
+[[case]]
+type = "disable task Nightly Backup"
+id = "tasks.disable-task"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Disable-ScheduledTask | Format-Table TaskPath, TaskName, State -AutoSize } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was changed. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }\""
+
+[[case]]
+type = "task disable Adobe's Updater"
+id = "tasks.disable-task"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Adobe''s Updater'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Disable-ScheduledTask | Format-Table TaskPath, TaskName, State -AutoSize } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was changed. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }\""
+
+[[case]]
+type = "task delete Nightly Backup"
+id = "tasks.delete-task"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Unregister-ScheduledTask -Confirm:$false; if ($?) { 'Deleted: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was deleted. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }\""
+
+[[case]]
+type = "unschedule task Report"
+id = "tasks.delete-task"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Report'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Unregister-ScheduledTask -Confirm:$false; if ($?) { 'Deleted: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was deleted. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }\""
+
+[[case]]
+type = "create daily task Morning Notes to run notes.exe at 08:30"
+id = "tasks.create-daily-task"
+line = "ps: $h = '08:30'; if ($h -notmatch '\\A([01]?[0-9]|2[0-3]):[0-5][0-9]\\z') { 'The time must be written as HH:MM in 24-hour form, for example 18:30. Nothing was created.' } else { $a = New-ScheduledTaskAction -Execute 'C:\\Work\\notes.exe'; $g = New-ScheduledTaskTrigger -Daily -At $h; Register-ScheduledTask -TaskName 'Morning Notes' -Action $a -Trigger $g | Format-Table TaskName, State -AutoSize }"
+
+[[case]]
+type = "daily task Backup to run \"my tool.exe\" at 23:15"
+id = "tasks.create-daily-task"
+line = "ps: $h = '23:15'; if ($h -notmatch '\\A([01]?[0-9]|2[0-3]):[0-5][0-9]\\z') { 'The time must be written as HH:MM in 24-hour form, for example 18:30. Nothing was created.' } else { $a = New-ScheduledTaskAction -Execute 'C:\\Work\\my tool.exe'; $g = New-ScheduledTaskTrigger -Daily -At $h; Register-ScheduledTask -TaskName 'Backup' -Action $a -Trigger $g | Format-Table TaskName, State -AutoSize }"
+
+[[case]]
+type = "task scheduler"
+id = "tasks.task-scheduler"
+line = "cmd: start taskschd.msc"
+
+[[case]]
+type = "launch task scheduler"
+id = "tasks.task-scheduler"
+line = "cmd: start taskschd.msc"
+
+[[case]]
+type = "recent errors"
+id = "events.recent-errors"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 1, 2 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'The System log holds no errors.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "show system errors"
+id = "events.recent-errors"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 1, 2 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'The System log holds no errors.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "recent warnings"
+id = "events.recent-warnings"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 3 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'The System log holds no warnings.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "app crashes"
+id = "events.app-crashes"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1002, 1026 } -MaxEvents 100 -ErrorAction SilentlyContinue | Where-Object { @('Application Error', 'Application Hang', '.NET Runtime') -contains $_.ProviderName } | Select-Object -First 15); if ($e.Count -eq 0) { 'No application crash is recorded in the Application log.' } else { $e | Select-Object TimeCreated, ProviderName, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "which apps crashed?"
+id = "events.app-crashes"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1002, 1026 } -MaxEvents 100 -ErrorAction SilentlyContinue | Where-Object { @('Application Error', 'Application Hang', '.NET Runtime') -contains $_.ProviderName } | Select-Object -First 15); if ($e.Count -eq 0) { 'No application crash is recorded in the Application log.' } else { $e | Select-Object TimeCreated, ProviderName, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "startup history"
+id = "events.startup-history"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'EventLog', 'User32'; Id = 6005, 6006, 1074 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No start or shutdown records were found in the System log.' } else { $e | Select-Object TimeCreated, Id, @{ Name = 'Event'; Expression = { switch ($_.Id) { 6005 { 'Windows started' } 6006 { 'Windows shut down' } 1074 { 'Shutdown or restart requested' } } } }, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "when was the pc turned on"
+id = "events.startup-history"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'EventLog', 'User32'; Id = 6005, 6006, 1074 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No start or shutdown records were found in the System log.' } else { $e | Select-Object TimeCreated, Id, @{ Name = 'Event'; Expression = { switch ($_.Id) { 6005 { 'Windows started' } 6006 { 'Windows shut down' } 1074 { 'Shutdown or restart requested' } } } }, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "unexpected shutdowns"
+id = "events.unexpected-shutdowns"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power', 'EventLog'; Id = 41, 6008 } -MaxEvents 15 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No unexpected shutdown is recorded in the System log.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "event logs"
+id = "events.event-logs"
+line = "ps: Get-WinEvent -ListLog * -ErrorAction SilentlyContinue | Where-Object { $_.RecordCount -gt 0 } | Sort-Object FileSize -Descending | Select-Object -First 25 LogName, RecordCount, @{ Name = 'SizeMB'; Expression = { [math]::Round($_.FileSize / 1MB, 1) } }, @{ Name = 'LimitMB'; Expression = { [math]::Round($_.MaximumSizeInBytes / 1MB, 1) } }, LogMode | Format-Table -AutoSize"
+
+[[case]]
+type = "events from Service Control Manager"
+id = "events.events-from-source"
+line = "ps: $e = @(Get-WinEvent -ProviderName 'Service Control Manager' -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No events were found for that source. Use the source name exactly as Event Viewer shows it, for example Disk or Service Control Manager.' } else { $e | Select-Object TimeCreated, LevelDisplayName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "events by Disk"
+id = "events.events-from-source"
+line = "ps: $e = @(Get-WinEvent -ProviderName 'Disk' -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No events were found for that source. Use the source name exactly as Event Viewer shows it, for example Disk or Service Control Manager.' } else { $e | Select-Object TimeCreated, LevelDisplayName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "event id 7036"
+id = "events.event-id"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System', 'Application'; Id = 7036 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No event with that id was found in the System and Application logs.' } else { $e | Select-Object TimeCreated, LogName, ProviderName, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "events with id 41"
+id = "events.event-id"
+line = "ps: $e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System', 'Application'; Id = 41 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No event with that id was found in the System and Application logs.' } else { $e | Select-Object TimeCreated, LogName, ProviderName, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "clear event log Application"
+id = "events.clear-event-log"
+line = "admin: wevtutil cl \"Application\""
+
+[[case]]
+type = "clear log Windows PowerShell"
+id = "events.clear-event-log"
+line = "admin: wevtutil cl \"Windows PowerShell\""
+
+[[case]]
+type = "event viewer"
+id = "events.event-viewer"
+line = "cmd: start eventvwr.msc"
+
+[[case]]
+type = "device problems"
+id = "devices.device-problems"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.Status -ne 'OK' }); if ($d.Count -eq 0) { 'All connected devices report that they are working.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName, Problem -AutoSize }"
+
+[[case]]
+type = "devices"
+id = "devices.devices"
+line = "ps: Get-PnpDevice -PresentOnly | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize"
+
+[[case]]
+type = "device classes"
+id = "devices.device-classes"
+line = "ps: Get-PnpDevice -PresentOnly | Group-Object Class | Sort-Object Name | Format-Table Name, Count -AutoSize"
+
+[[case]]
+type = "devices of class Net"
+id = "devices.devices-of-class"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly -Class Net -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No connected device belongs to that class. The command device classes lists the class names.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName, InstanceId -AutoSize }"
+
+[[case]]
+type = "device class Bluetooth"
+id = "devices.devices-of-class"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly -Class Bluetooth -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No connected device belongs to that class. The command device classes lists the class names.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName, InstanceId -AutoSize }"
+
+[[case]]
+type = "usb devices"
+id = "devices.usb-devices"
+line = "ps: Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\\*' } | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize"
+
+[[case]]
+type = "drivers"
+id = "devices.drivers"
+line = "ps: Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName } | Sort-Object DeviceClass, DeviceName | Format-Table DeviceName, DeviceClass, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, DriverProviderName -AutoSize"
+
+[[case]]
+type = "third party drivers"
+id = "devices.third-party-drivers"
+line = "ps: Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.InfName -like 'oem*.inf' } | Sort-Object DriverProviderName, DeviceName | Format-Table DeviceName, DriverProviderName, DriverVersion, InfName -AutoSize"
+
+[[case]]
+type = "graphics card"
+id = "devices.graphics-card"
+line = "ps: Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion, @{ Name = 'DriverDate'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, @{ Name = 'Resolution'; Expression = { if ($_.CurrentHorizontalResolution) { [string]$_.CurrentHorizontalResolution + ' x ' + $_.CurrentVerticalResolution } } }, VideoProcessor | Format-List"
+
+[[case]]
+type = "gpu"
+id = "devices.graphics-card"
+line = "ps: Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion, @{ Name = 'DriverDate'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, @{ Name = 'Resolution'; Expression = { if ($_.CurrentHorizontalResolution) { [string]$_.CurrentHorizontalResolution + ' x ' + $_.CurrentVerticalResolution } } }, VideoProcessor | Format-List"
+
+[[case]]
+type = "disk health"
+id = "devices.disk-health"
+line = "ps: Get-PhysicalDisk | Sort-Object DeviceId | Format-Table DeviceId, FriendlyName, MediaType, BusType, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB) } }, HealthStatus, OperationalStatus -AutoSize"
+
+[[case]]
+type = "disable device Integrated Webcam"
+id = "devices.disable-device"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Integrated Webcam'; $d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.FriendlyName -eq $n -or $_.InstanceId -eq $n }); if ($d.Count -eq 1) { $d | Disable-PnpDevice -Confirm:$false; Get-PnpDevice -InstanceId $d[0].InstanceId | Format-Table Status, Class, FriendlyName -AutoSize } elseif ($d.Count -eq 0) { 'No connected device has the name ' + $n } else { 'More than one device has this name, so nothing was changed. Use the instance id of the right one instead of the name:'; $d | Format-Table Status, FriendlyName, InstanceId -AutoSize }\""
+
+[[case]]
+type = "turn off device HID-compliant touch screen"
+id = "devices.disable-device"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'HID-compliant touch screen'; $d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.FriendlyName -eq $n -or $_.InstanceId -eq $n }); if ($d.Count -eq 1) { $d | Disable-PnpDevice -Confirm:$false; Get-PnpDevice -InstanceId $d[0].InstanceId | Format-Table Status, Class, FriendlyName -AutoSize } elseif ($d.Count -eq 0) { 'No connected device has the name ' + $n } else { 'More than one device has this name, so nothing was changed. Use the instance id of the right one instead of the name:'; $d | Format-Table Status, FriendlyName, InstanceId -AutoSize }\""
+
+[[case]]
+type = "enable device Integrated Webcam"
+id = "devices.enable-device"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Integrated Webcam'; $d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.FriendlyName -eq $n -or $_.InstanceId -eq $n }); if ($d.Count -eq 1) { $d | Enable-PnpDevice -Confirm:$false; Get-PnpDevice -InstanceId $d[0].InstanceId | Format-Table Status, Class, FriendlyName -AutoSize } elseif ($d.Count -eq 0) { 'No connected device has the name ' + $n } else { 'More than one device has this name, so nothing was changed. Use the instance id of the right one instead of the name:'; $d | Format-Table Status, FriendlyName, InstanceId -AutoSize }\""
+
+[[case]]
+type = "scan for hardware changes"
+id = "devices.scan-hardware"
+line = "admin: pnputil /scan-devices"
+
+[[case]]
+type = "device manager"
+id = "devices.device-manager"
+line = "cmd: start devmgmt.msc"
+
+[[case]]
+type = "printers"
+id = "printers.printers"
+line = "ps: Get-Printer | Sort-Object Name | Format-Table Name, DriverName, PortName, PrinterStatus, Shared -AutoSize"
+
+[[case]]
+type = "default printer"
+id = "printers.default-printer"
+line = "ps: $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Default }); if ($p.Count -eq 0) { 'No default printer is set for your account.' } else { $p | Format-List Name, DriverName, PortName, WorkOffline }"
+
+[[case]]
+type = "which printer is default?"
+id = "printers.default-printer"
+line = "ps: $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Default }); if ($p.Count -eq 0) { 'No default printer is set for your account.' } else { $p | Format-List Name, DriverName, PortName, WorkOffline }"
+
+[[case]]
+type = "change default printer to Microsoft Print to PDF"
+id = "printers.set-default-printer"
+line = "ps: $n = 'Microsoft Print to PDF'; $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $r = $p | Invoke-CimMethod -MethodName SetDefaultPrinter; if ($r.ReturnValue -eq 0) { 'The default printer is now ' + $p[0].Name } else { 'Windows could not change the default printer. Error code: ' + $r.ReturnValue } } else { 'No printer has the name ' + $n + '. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }"
+
+[[case]]
+type = "use HP LaserJet Pro M404 as the default printer"
+id = "printers.set-default-printer"
+line = "ps: $n = 'HP LaserJet Pro M404'; $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $r = $p | Invoke-CimMethod -MethodName SetDefaultPrinter; if ($r.ReturnValue -eq 0) { 'The default printer is now ' + $p[0].Name } else { 'Windows could not change the default printer. Error code: ' + $r.ReturnValue } } else { 'No printer has the name ' + $n + '. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }"
+
+[[case]]
+type = "printer queue"
+id = "printers.printer-queue"
+line = "ps: $j = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); if ($j.Count -eq 0) { 'No documents are waiting to be printed.' } else { $j | Format-Table PrinterName, Id, DocumentName, UserName, JobStatus, SubmittedTime -AutoSize }"
+
+[[case]]
+type = "clear printer queue"
+id = "printers.clear-printer-queue"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$s = @(Get-Service -Name Spooler -DependentServices | Where-Object { $_.Status -eq 'Running' }); Stop-Service -Name Spooler -Force; Remove-Item -Path (Join-Path $env:SystemRoot 'System32\\spool\\PRINTERS\\*') -Force -ErrorAction SilentlyContinue; Start-Service -Name Spooler; $s | Start-Service; Get-Service -Name Spooler | Format-Table Name, Status -AutoSize\""
+
+[[case]]
+type = "cancel all print jobs"
+id = "printers.clear-printer-queue"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$s = @(Get-Service -Name Spooler -DependentServices | Where-Object { $_.Status -eq 'Running' }); Stop-Service -Name Spooler -Force; Remove-Item -Path (Join-Path $env:SystemRoot 'System32\\spool\\PRINTERS\\*') -Force -ErrorAction SilentlyContinue; Start-Service -Name Spooler; $s | Start-Service; Get-Service -Name Spooler | Format-Table Name, Status -AutoSize\""
+
+[[case]]
+type = "test page on HP LaserJet Pro M404"
+id = "printers.test-page"
+line = "ps: $n = 'HP LaserJet Pro M404'; $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $r = $p | Invoke-CimMethod -MethodName PrintTestPage; if ($r.ReturnValue -eq 0) { 'A test page was sent to ' + $p[0].Name } else { 'Windows could not print the test page. Error code: ' + $r.ReturnValue } } else { 'No printer has the name ' + $n + '. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }"
+
+[[case]]
+type = "test printer Canon G3010 series"
+id = "printers.test-page"
+line = "ps: $n = 'Canon G3010 series'; $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $r = $p | Invoke-CimMethod -MethodName PrintTestPage; if ($r.ReturnValue -eq 0) { 'A test page was sent to ' + $p[0].Name } else { 'Windows could not print the test page. Error code: ' + $r.ReturnValue } } else { 'No printer has the name ' + $n + '. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }"
+
+[[case]]
+type = "printer remove HP LaserJet Pro M404"
+id = "printers.remove-printer"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'HP LaserJet Pro M404'; $p = @(Get-Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $p | Remove-Printer; if ($?) { 'Removed printer: ' + $p[0].Name } } else { 'No printer has the name ' + $n + ', so nothing was removed. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }\""
+
+[[case]]
+type = "uninstall printer Fax"
+id = "printers.remove-printer"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Fax'; $p = @(Get-Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $p | Remove-Printer; if ($?) { 'Removed printer: ' + $p[0].Name } } else { 'No printer has the name ' + $n + ', so nothing was removed. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }\""
+
+[[case]]
+type = "printer settings"
+id = "printers.printer-settings"
+line = "cmd: start ms-settings:printers"
+
+[[case]]
+type = "restore points"
+id = "backup.restore-points"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$r = @(Get-ComputerRestorePoint); if ($r.Count -eq 0) { 'No restore point exists. System Protection may be switched off for the Windows drive.' } else { $r | Format-Table SequenceNumber, @{ Name = 'Created'; Expression = { $_.ConvertToDateTime($_.CreationTime) } }, Description -AutoSize }\""
+
+[[case]]
+type = "create restore point"
+id = "backup.create-restore-point"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Checkpoint-Computer -Description ('Manual restore point ' + (Get-Date -Format 'yyyy-MM-dd HH:mm')) -RestorePointType MODIFY_SETTINGS; Get-ComputerRestorePoint | Select-Object -Last 3 | Format-Table SequenceNumber, @{ Name = 'Created'; Expression = { $_.ConvertToDateTime($_.CreationTime) } }, Description -AutoSize\""
+
+[[case]]
+type = "system restore"
+id = "backup.system-restore"
+line = "cmd: start rstrui.exe"
+
+[[case]]
+type = "system protection"
+id = "backup.system-protection"
+line = "cmd: start SystemPropertiesProtection.exe"
+
+[[case]]
+type = "file history"
+id = "backup.file-history"
+line = "cmd: control /name Microsoft.FileHistory"
+
+[[case]]
+type = "backup folder Photos to Backups"
+id = "backup.backup-folder"
+line = "ps: $s = ('C:\\Work\\Photos').TrimEnd('\\'); $d = Join-Path 'C:\\Work\\Backups' ((Split-Path $s -Leaf) + '-' + (Get-Date -Format 'yyyy-MM-dd')); if ($s -match ':$' -or -not (Test-Path -LiteralPath $s -PathType Container)) { 'The source must be a folder, not a single file or a whole drive. Nothing was copied.' } elseif (($d + '\\').StartsWith($s + '\\', [System.StringComparison]::OrdinalIgnoreCase)) { 'The destination is inside the source folder. Choose a destination outside it. Nothing was copied.' } else { robocopy $s $d /E /XJ /R:1 /W:1 /NP /NFL /NDL; if ($LASTEXITCODE -lt 8) { 'The backup is in ' + $d } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied.' } }"
+
+[[case]]
+type = "back up \"My Documents\" to \"Backup Drive\""
+id = "backup.backup-folder"
+line = "ps: $s = ('C:\\Work\\My Documents').TrimEnd('\\'); $d = Join-Path 'C:\\Work\\Backup Drive' ((Split-Path $s -Leaf) + '-' + (Get-Date -Format 'yyyy-MM-dd')); if ($s -match ':$' -or -not (Test-Path -LiteralPath $s -PathType Container)) { 'The source must be a folder, not a single file or a whole drive. Nothing was copied.' } elseif (($d + '\\').StartsWith($s + '\\', [System.StringComparison]::OrdinalIgnoreCase)) { 'The destination is inside the source folder. Choose a destination outside it. Nothing was copied.' } else { robocopy $s $d /E /XJ /R:1 /W:1 /NP /NFL /NDL; if ($LASTEXITCODE -lt 8) { 'The backup is in ' + $d } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied.' } }"
+
+[[case]]
+type = "run task Nightly Backup"
+id = "tasks.run-task"
+line = "ps: $n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Start-ScheduledTask; if ($?) { 'Started: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was started. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+
+[[case]]
+type = "start task Nightly Backup"
+id = "tasks.run-task"
+line = "ps: $n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Start-ScheduledTask; if ($?) { 'Started: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was started. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+
+[[case]]
+type = "stop task Nightly Backup"
+id = "tasks.stop-task"
+line = "ps: $n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Stop-ScheduledTask; if ($?) { 'Stopped: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was stopped. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }"
+
+[[case]]
+type = "delete task Nightly Backup"
+id = "tasks.delete-task"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Unregister-ScheduledTask -Confirm:$false; if ($?) { 'Deleted: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was deleted. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }\""
+
+[[case]]
+type = "remove task Nightly Backup"
+id = "tasks.delete-task"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Nightly Backup'; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Unregister-ScheduledTask -Confirm:$false; if ($?) { 'Deleted: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was deleted. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }\""
+
+[[case]]
+type = "list scheduled tasks"
+id = "tasks.scheduled-tasks"
+line = "ps: Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\\Microsoft\\*' } | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; NextRun = $i.NextRunTime; LastRun = $(if ($i.LastRunTime -gt (Get-Date).AddYears(-20)) { $i.LastRunTime }) } } | Sort-Object Folder, Name | Format-Table -AutoSize"
+
+[[case]]
+type = "open task scheduler"
+id = "tasks.task-scheduler"
+line = "cmd: start taskschd.msc"
+
+[[case]]
+type = "open event viewer"
+id = "events.event-viewer"
+line = "cmd: start eventvwr.msc"
+
+[[case]]
+type = "open device manager"
+id = "devices.device-manager"
+line = "cmd: start devmgmt.msc"
+
+[[case]]
+type = "open system restore"
+id = "backup.system-restore"
+line = "cmd: start rstrui.exe"
+
+[[case]]
+type = "open file history"
+id = "backup.file-history"
+line = "cmd: control /name Microsoft.FileHistory"
+
+[[case]]
+type = "open printer settings"
+id = "printers.printer-settings"
+line = "cmd: start ms-settings:printers"
+
+[[case]]
+type = "list printers"
+id = "printers.printers"
+line = "ps: Get-Printer | Sort-Object Name | Format-Table Name, DriverName, PortName, PrinterStatus, Shared -AutoSize"
+
+[[case]]
+type = "list devices"
+id = "devices.devices"
+line = "ps: Get-PnpDevice -PresentOnly | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize"
+
+[[case]]
+type = "list drivers"
+id = "devices.drivers"
+line = "ps: Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName } | Sort-Object DeviceClass, DeviceName | Format-Table DeviceName, DeviceClass, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, DriverProviderName -AutoSize"
+
+[[case]]
+type = "remove printer Fax"
+id = "printers.remove-printer"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Fax'; $p = @(Get-Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $p | Remove-Printer; if ($?) { 'Removed printer: ' + $p[0].Name } } else { 'No printer has the name ' + $n + ', so nothing was removed. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }\""
+
+[[case]]
+type = "delete printer Fax"
+id = "printers.remove-printer"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'Fax'; $p = @(Get-Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $p | Remove-Printer; if ($?) { 'Removed printer: ' + $p[0].Name } } else { 'No printer has the name ' + $n + ', so nothing was removed. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }\""
+
+[[case]]
+type = "set default printer to Microsoft Print to PDF"
+id = "printers.set-default-printer"
+line = "ps: $n = 'Microsoft Print to PDF'; $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $r = $p | Invoke-CimMethod -MethodName SetDefaultPrinter; if ($r.ReturnValue -eq 0) { 'The default printer is now ' + $p[0].Name } else { 'Windows could not change the default printer. Error code: ' + $r.ReturnValue } } else { 'No printer has the name ' + $n + '. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }"
+
+[[case]]
+type = "print queue"
+id = "printers.printer-queue"
+line = "ps: $j = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); if ($j.Count -eq 0) { 'No documents are waiting to be printed.' } else { $j | Format-Table PrinterName, Id, DocumentName, UserName, JobStatus, SubmittedTime -AutoSize }"

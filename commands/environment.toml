@@ -1,0 +1,68 @@
+# Environment. Every command here is written entirely in this list.
+
+[group]
+id = "environment"
+title = "Environment"
+summary = "Inspect and tidy the saved PATH and the saved variables of your user account."
+
+[[command]]
+id = "environment.saved-path"
+name = "saved path"
+summary = "Lists the folders saved in PATH and shows whether each belongs to the system or to your user account."
+usage = "saved path"
+patterns = ["saved path", "user path", "system path", "user and system path", "permanent path", "scope of path entries"]
+examples = ["saved path", "user path"]
+behind = "Reads the saved PATH of the system and of your user account with `[Environment]::GetEnvironmentVariable`. Nothing is changed."
+run = "$(foreach ($s in @('Machine','System'),@('User','User')) { [Environment]::GetEnvironmentVariable('Path', $s[0]) -split ';' | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Scope = $s[1]; Folder = $_ } } }) | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "environment.path-problems"
+name = "check path"
+summary = "Finds folders in the saved PATH that do not exist or are listed more than once."
+usage = "check path"
+patterns = ["check path", "problems in path", "broken path entries", "missing path folders", "validate path", "invalid path entries"]
+examples = ["check path"]
+behind = "Reads the saved PATH of the system and of your user account and tests every folder with `Test-Path`. Nothing is changed."
+run = "$seen = @{ }; $bad = @($(foreach ($s in @('Machine','System'),@('User','User')) { [Environment]::GetEnvironmentVariable('Path', $s[0]) -split ';' | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Scope = $s[1]; Folder = $_ } } }) | ForEach-Object { $k = $_.Scope + '|' + $_.Folder.TrimEnd('\\').ToLower(); $p = if (-not (Test-Path -LiteralPath $_.Folder)) { 'folder does not exist' } elseif ($seen[$k]) { 'listed more than once' } else { $null }; $seen[$k] = $true; if ($p) { [pscustomobject]@{ Scope = $_.Scope; Folder = $_.Folder; Problem = $p } } }); if ($bad.Count -gt 0) { $bad | Format-Table -AutoSize } else { 'No problems found: every folder in PATH exists and none is listed twice.' }"
+via = "powershell"
+
+[[command]]
+id = "environment.remove-from-path"
+name = "take out of path"
+summary = "Takes one folder out of the PATH of your user account. The folder itself is not deleted."
+usage = "take <folder> out of path"
+patterns = ["take {folder} out of path", "take {folder} out of user path", "drop {folder} from path", "exclude {folder} from path", "strip {folder} from path"]
+examples = ["take tools out of path", "drop \"C:\\Old Tools\\bin\" from path"]
+risk = "caution"
+warning = "This takes {folder} out of the PATH of your user account, so programs in it can no longer be started by name in new windows. The folder and its files stay, and it can be added back."
+changes = true
+behind = "Reads the user PATH, leaves out the entry for this folder and saves the rest with `[Environment]::SetEnvironmentVariable`. The system PATH is not touched."
+run = "$d = {folder}; $p = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }); $n = @($p | Where-Object { $_.TrimEnd('\\') -ne $d.TrimEnd('\\') }); if ($n.Count -eq $p.Count) { 'This folder is not in your user PATH. Nothing was changed.' } elseif ($n.Count -eq 0) { 'Refused: this is the only folder in your user PATH. Use the Environment Variables window to empty it.' } else { [Environment]::SetEnvironmentVariable('Path', ($n -join ';'), 'User'); 'Removed from your user PATH. Open a new window to see the change.' }"
+via = "powershell"
+slots = { folder = "path" }
+
+[[command]]
+id = "environment.remove-variable"
+name = "unset variable"
+summary = "Removes a saved environment variable from your user account."
+usage = "unset variable <name>"
+patterns = ["unset variable {name}", "unset environment variable {name}", "clear variable {name}", "drop variable {name}", "forget variable {name}", "remove variable {name}", "delete variable {name}"]
+examples = ["unset variable JAVA_HOME"]
+risk = "caution"
+warning = "This removes the saved variable {name} from your user account. Programs that read it will not find it the next time they start, and the old value is not kept anywhere."
+changes = true
+behind = "Removes the variable with `[Environment]::SetEnvironmentVariable(name, $null, 'User')`, the same as Delete in the Environment Variables window. System variables are not touched, and Path is refused."
+run = "$n = {name}; if ($n -eq 'Path') { 'Refused: removing Path would delete your whole user PATH. To take one folder out, type: take <folder> out of path' } elseif ($null -eq [Environment]::GetEnvironmentVariable($n, 'User')) { 'Your user account has no variable named ' + $n + '. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable($n, $null, 'User'); 'The user variable ' + $n + ' was removed. Open a new window to see the change.' }"
+via = "powershell"
+
+[[command]]
+id = "environment.variables-window"
+name = "edit variables"
+summary = "Opens the Windows Environment Variables window, where variables and PATH can be edited by hand."
+usage = "edit variables"
+patterns = ["edit variables", "edit environment variables", "environment variables window", "environment variables dialog", "variables window", "edit path"]
+examples = ["edit variables"]
+changes = true
+behind = "Opens the window with `rundll32 sysdm.cpl,EditEnvironmentVariables`. Opened this way it edits the variables of your user account; the system variables need the administrator route through System Properties."
+run = "rundll32.exe sysdm.cpl,EditEnvironmentVariables"

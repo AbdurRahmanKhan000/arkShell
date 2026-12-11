@@ -5,6 +5,7 @@
 //! trait, so the tests can put prepared answers in place of the real tools
 //! and can check exactly which lines would have been run.
 
+use crate::runner::{self, Lookup, Via};
 use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
@@ -58,6 +59,13 @@ pub trait Tools {
     fn elevated(&mut self, command_line: &str, folder: &Path) -> ToolResult<()>;
     /// Waits, for example between two looks at a service.
     fn pause(&mut self, milliseconds: u64);
+    /// True when a program with this name can be started from the folder.
+    fn has(&mut self, program: &str, folder: &Path) -> bool;
+    /// Runs one whole line through `cmd` or PowerShell in the console and
+    /// returns the code it ended with.
+    fn line(&mut self, via: Via, line: &str, folder: &Path) -> ToolResult<i32>;
+    /// Passes a line the user typed for Windows on, unchanged.
+    fn raw(&mut self, via: Via, line: &str, folder: &Path) -> std::io::Result<i32>;
 }
 
 /// The real tools of this PC.
@@ -134,6 +142,27 @@ impl Tools for SystemTools {
 
     fn pause(&mut self, milliseconds: u64) {
         std::thread::sleep(std::time::Duration::from_millis(milliseconds));
+    }
+
+    fn has(&mut self, program: &str, folder: &Path) -> bool {
+        runner::SystemLookup {
+            folder: folder.to_path_buf(),
+        }
+        .exists(program)
+    }
+
+    #[cfg(windows)]
+    fn line(&mut self, via: Via, line: &str, folder: &Path) -> ToolResult<i32> {
+        runner::run(line, folder, via).map_err(start_error)
+    }
+
+    #[cfg(not(windows))]
+    fn line(&mut self, _via: Via, _line: &str, _folder: &Path) -> ToolResult<i32> {
+        Err(ToolError::Unsupported)
+    }
+
+    fn raw(&mut self, via: Via, line: &str, folder: &Path) -> std::io::Result<i32> {
+        runner::run(line, folder, via)
     }
 }
 
@@ -216,6 +245,31 @@ impl Tools for FakeTools {
     }
 
     fn pause(&mut self, _milliseconds: u64) {}
+
+    fn has(&mut self, program: &str, _folder: &Path) -> bool {
+        !self.missing.iter().any(|m| m == program)
+    }
+
+    /// A whole line is logged as `cmd: ...` or `ps: ...`. It ends with
+    /// code 0 unless a prepared answer for the line says otherwise.
+    fn line(&mut self, via: Via, line: &str, _folder: &Path) -> ToolResult<i32> {
+        let kind = match via {
+            Via::Cmd => "cmd",
+            Via::PowerShell => "ps",
+        };
+        self.log.borrow_mut().push(format!("{kind}: {line}"));
+        let position = self
+            .answers
+            .iter()
+            .position(|(start, ..)| line.starts_with(start.as_str()));
+        Ok(position.map(|index| self.answers[index].1).unwrap_or(0))
+    }
+
+    /// A raw line is logged as `raw: ...` and never started.
+    fn raw(&mut self, _via: Via, line: &str, _folder: &Path) -> std::io::Result<i32> {
+        self.log.borrow_mut().push(format!("raw: {line}"));
+        Ok(0)
+    }
 }
 
 /// Cleans a line a tool printed: progress spinners that tools draw with

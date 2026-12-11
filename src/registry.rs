@@ -17,6 +17,36 @@ pub const SOURCES: &[(&str, &str)] = &[
     ("system.toml", include_str!("../commands/system.toml")),
     ("apps.toml", include_str!("../commands/apps.toml")),
     ("power.toml", include_str!("../commands/power.toml")),
+    ("settings.toml", include_str!("../commands/settings.toml")),
+    ("tools.toml", include_str!("../commands/tools.toml")),
+    ("hardware.toml", include_str!("../commands/hardware.toml")),
+    ("text.toml", include_str!("../commands/text.toml")),
+    ("clipboard.toml", include_str!("../commands/clipboard.toml")),
+    (
+        "screenshots.toml",
+        include_str!("../commands/screenshots.toml"),
+    ),
+    ("datetime.toml", include_str!("../commands/datetime.toml")),
+    ("developer.toml", include_str!("../commands/developer.toml")),
+    ("git.toml", include_str!("../commands/git.toml")),
+    ("packages.toml", include_str!("../commands/packages.toml")),
+    (
+        "environment.toml",
+        include_str!("../commands/environment.toml"),
+    ),
+    ("archives.toml", include_str!("../commands/archives.toml")),
+    ("registry.toml", include_str!("../commands/registry.toml")),
+    ("firewall.toml", include_str!("../commands/firewall.toml")),
+    ("users.toml", include_str!("../commands/users.toml")),
+    ("security.toml", include_str!("../commands/security.toml")),
+    ("updates.toml", include_str!("../commands/updates.toml")),
+    ("tasks.toml", include_str!("../commands/tasks.toml")),
+    ("events.toml", include_str!("../commands/events.toml")),
+    ("devices.toml", include_str!("../commands/devices.toml")),
+    ("printers.toml", include_str!("../commands/printers.toml")),
+    ("backup.toml", include_str!("../commands/backup.toml")),
+    ("remote.toml", include_str!("../commands/remote.toml")),
+    ("shares.toml", include_str!("../commands/shares.toml")),
 ];
 
 /// The watch-list of dangerous raw Windows commands.
@@ -44,6 +74,68 @@ impl Risk {
             Risk::Critical => "Critical",
         }
     }
+}
+
+/// The Windows shell that runs the line of a list-only command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Shell {
+    #[default]
+    Cmd,
+    PowerShell,
+}
+
+/// What may be typed into a blank of a list-only command, and how the
+/// value is placed into the Windows line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum SlotKind {
+    /// Free text. Always placed between quotes.
+    #[default]
+    Text,
+    /// One word of letters, digits, `.`, `_` and `-`.
+    Word,
+    /// A whole number.
+    Number,
+    /// A port number from 1 to 65535.
+    Port,
+    /// A host name or an IP address.
+    Host,
+    /// A drive letter.
+    Drive,
+    /// A file or folder path, made absolute from the current folder.
+    Path,
+    /// A path that must exist.
+    Existing,
+    /// Arithmetic: digits, spaces and `. + - * / ( ) %`.
+    Math,
+}
+
+/// The blanks written as `{name}` in a Windows line, with their positions.
+/// Only a lower-case name that starts with a letter is a blank, so
+/// PowerShell blocks such as `{ $_.Name }` and `{0}` are left alone.
+pub fn line_slots(text: &str) -> Vec<(usize, usize, String)> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'{' {
+            let mut j = i + 1;
+            while j < bytes.len()
+                && (bytes[j].is_ascii_lowercase() || bytes[j].is_ascii_digit() || bytes[j] == b'_')
+            {
+                j += 1;
+            }
+            if j > i + 1 && j < bytes.len() && bytes[j] == b'}' && bytes[i + 1].is_ascii_lowercase()
+            {
+                out.push((i, j + 1, text[i + 1..j].to_string()));
+                i = j + 1;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out
 }
 
 /// One piece of a phrase pattern: a fixed word or a blank to fill.
@@ -119,6 +211,28 @@ pub struct CommandSpec {
     pub changes: bool,
     /// What happens in Windows behind this command (shown by `explain`).
     pub behind: String,
+    /// For a command that is written entirely in the list: the Windows line
+    /// it runs. Blanks are written as `{name}` and filled in by the shell.
+    #[serde(default)]
+    pub run: Option<String>,
+    /// Which Windows shell runs the line.
+    #[serde(default)]
+    pub via: Shell,
+    /// The kind of each blank. A blank that is not named here is text.
+    #[serde(default)]
+    pub slots: BTreeMap<String, SlotKind>,
+    /// A program that must be installed for this command.
+    #[serde(default)]
+    pub needs: Option<String>,
+    /// What to say when that program is missing.
+    #[serde(default)]
+    pub needs_message: Option<String>,
+    /// What to say after the line ran without an error.
+    #[serde(default)]
+    pub done: Option<String>,
+    /// What to say when Windows reported an error.
+    #[serde(default)]
+    pub fail: Option<String>,
     #[serde(skip)]
     pub group: String,
     #[serde(skip)]
@@ -126,6 +240,23 @@ pub struct CommandSpec {
 }
 
 impl CommandSpec {
+    /// The kind of one blank.
+    pub fn slot_kind(&self, name: &str) -> SlotKind {
+        self.slots.get(name).copied().unwrap_or_default()
+    }
+
+    /// Blanks that any phrasing of this command has.
+    pub fn all_slots(&self) -> BTreeSet<String> {
+        self.parsed
+            .iter()
+            .flatten()
+            .filter_map(|t| match t {
+                PatTok::Slot(s) => Some(s.clone()),
+                PatTok::Lit(_) => None,
+            })
+            .collect()
+    }
+
     /// Blanks that every phrasing of this command fills.
     pub fn required_slots(&self) -> BTreeSet<String> {
         let mut sets = self.parsed.iter().map(|p| {
@@ -152,6 +283,9 @@ pub struct WatchSpec {
     /// If not empty, at least one of these switches or words must be present.
     #[serde(default)]
     pub flags_any: Vec<String>,
+    /// Words that must all be present, for example `advfirewall` and `off`.
+    #[serde(default)]
+    pub flags_all: Vec<String>,
     pub risk: Risk,
     pub warning: String,
     #[serde(default)]
@@ -321,6 +455,8 @@ impl Registry {
                 }
             }
 
+            errors.extend(line_problems(c));
+
             match c.risk {
                 Risk::Safe => {
                     if c.warning.is_some() {
@@ -375,7 +511,7 @@ impl Registry {
             if w.programs.is_empty() {
                 errors.push(format!("{id}: at least one program is required"));
             }
-            for p in w.programs.iter().chain(&w.flags_any) {
+            for p in w.programs.iter().chain(&w.flags_any).chain(&w.flags_all) {
                 if p.trim().is_empty() || *p != p.to_lowercase() {
                     errors.push(format!("{id}: `{p}` must be lower-case and not empty"));
                 }
@@ -413,6 +549,98 @@ pub fn template_slots(text: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// Checks the fields of a command that is written entirely in the list.
+fn line_problems(c: &CommandSpec) -> Vec<String> {
+    let id = &c.id;
+    let mut errors = Vec::new();
+    let Some(run) = c.run.as_deref() else {
+        let extra = c.via != Shell::Cmd
+            || !c.slots.is_empty()
+            || c.needs.is_some()
+            || c.needs_message.is_some()
+            || c.done.is_some()
+            || c.fail.is_some();
+        if extra {
+            errors.push(format!(
+                "{id}: via, slots, needs, done and fail belong to a command with a `run` line"
+            ));
+        }
+        return errors;
+    };
+    if run.trim().is_empty() || run.contains(['\n', '\r']) {
+        errors.push(format!("{id}: run must be one line and not empty"));
+    }
+    let required = c.required_slots();
+    let bytes = run.as_bytes();
+    for (start, end, name) in line_slots(run) {
+        if !required.contains(&name) {
+            errors.push(format!(
+                "{id}: run uses `{{{name}}}`, which some phrasings do not fill"
+            ));
+        }
+        let before = if start > 0 { bytes[start - 1] } else { b' ' };
+        let after = bytes.get(end).copied().unwrap_or(b' ');
+        if matches!(before, b'\'' | b'"') || matches!(after, b'\'' | b'"') {
+            errors.push(format!(
+                "{id}: `{{{name}}}` must not be written between quotes; the shell quotes it"
+            ));
+        }
+    }
+    for (label, text) in [("done", &c.done), ("fail", &c.fail)] {
+        let Some(text) = text else { continue };
+        if !text.trim_end().ends_with('.') {
+            errors.push(format!("{id}: {label} must end with a full stop"));
+        }
+        for (_, _, name) in line_slots(text) {
+            if !required.contains(&name) {
+                errors.push(format!(
+                    "{id}: {label} uses `{{{name}}}`, which some phrasings do not fill"
+                ));
+            }
+        }
+    }
+    let all = c.all_slots();
+    for (name, kind) in &c.slots {
+        if !all.contains(name) {
+            errors.push(format!("{id}: slots names `{name}`, which is not a blank"));
+        }
+        if *kind == SlotKind::Math && (c.via != Shell::PowerShell || c.admin) {
+            errors.push(format!(
+                "{id}: an arithmetic blank needs PowerShell without administrator rights"
+            ));
+        }
+    }
+    if c.via == Shell::PowerShell {
+        if run.contains('"') {
+            errors.push(format!(
+                "{id}: a PowerShell line must use single quotes, not double quotes"
+            ));
+        }
+        if c.admin && (run.contains('%') || run.trim_end().ends_with('\\')) {
+            errors.push(format!(
+                "{id}: an administrator PowerShell line must not contain % or end with a backslash"
+            ));
+        }
+    }
+    match (&c.needs, &c.needs_message) {
+        (Some(program), Some(message)) => {
+            let ok = !program.is_empty()
+                && program.chars().all(|ch| {
+                    ch.is_ascii_lowercase() || ch.is_ascii_digit() || matches!(ch, '.' | '_' | '-')
+                });
+            if !ok {
+                errors.push(format!("{id}: needs must be one lower-case program name"));
+            }
+            if !message.trim_end().ends_with('.') {
+                errors.push(format!("{id}: needs_message must end with a full stop"));
+            }
+        }
+        (None, None) => {}
+        _ => errors.push(format!("{id}: needs and needs_message go together")),
+    }
+    errors
 }
 
 fn normalise(text: &str) -> String {

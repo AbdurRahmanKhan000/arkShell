@@ -1,6 +1,6 @@
 [package]
 name = "arkshell"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 authors = ["Abdur Rahman Khan"]
 description = "arkShell - easy commands for Windows"

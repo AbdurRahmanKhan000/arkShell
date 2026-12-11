@@ -80,6 +80,11 @@ pub const HANDLERS: &[Handler] = &[
         run: stop_service,
         preview: Some(stop_service_preview),
     },
+    Handler {
+        id: "system.restart-service",
+        run: restart_service,
+        preview: Some(restart_service_preview),
+    },
 ];
 
 fn tool_text(error: ToolError) -> String {
@@ -1108,6 +1113,96 @@ fn change_service(s: &mut Session, verb: &str, wanted: u32) -> CmdResult {
     } else {
         Err(format!(
             "{name} did not change. If you declined the Windows permission window, or this account is not an administrator, nothing was changed."
+        ))
+    }
+}
+
+/// The process number of a service, from `sc queryex`. A restarted
+/// service runs in a new process, so the number shows a real restart.
+pub fn parse_service_pid(text: &str) -> Option<u32> {
+    text.lines().find_map(|line| {
+        let (label, value) = line.split_once(':')?;
+        (label.trim() == "PID")
+            .then(|| value.trim().parse().ok())
+            .flatten()
+    })
+}
+
+fn service_pid(s: &mut Session, name: &str) -> Option<u32> {
+    capture(s, "sc", &format!("queryex \"{name}\""))
+        .ok()
+        .and_then(|output| parse_service_pid(&output.text))
+}
+
+fn restart_service_preview(s: &mut Session, args: &Args) -> Result<Option<String>, String> {
+    let service = service_target(s, args)?;
+    if service.state == 1 {
+        return Err(format!(
+            "{} is stopped, so there is nothing to restart. Type start service {} to start it.",
+            service.display, service.name
+        ));
+    }
+    // The same checks as for stopping; the service name is kept.
+    stop_service_preview(s, args)
+        .map_err(|message| message.replace("is not stopped here", "is not restarted here"))
+}
+
+/// Stops the picked service and starts it again: one permission window.
+fn restart_service(s: &mut Session, _args: &Args) -> CmdResult {
+    let Some(name) = s.picked.clone() else {
+        return Err("The service could not be found again. Nothing was changed.".to_string());
+    };
+    let before = service_pid(s, &name);
+    let state_of = |s: &mut Session| -> Result<u32, String> {
+        let output = capture(s, "sc", &format!("query \"{name}\""))?;
+        Ok(parse_services(&output.text)
+            .first()
+            .map(|v| v.state)
+            .unwrap_or(0))
+    };
+    if platform::is_elevated() {
+        capture(s, "sc", &format!("stop \"{name}\""))?;
+        let mut stopped = false;
+        for _ in 0..40 {
+            s.tools.pause(500);
+            if state_of(s)? == 1 {
+                stopped = true;
+                break;
+            }
+        }
+        if !stopped {
+            return Err(format!(
+                "{name} did not stop in time, so it was not started again. Type services {name} to see its state."
+            ));
+        }
+        capture(s, "sc", &format!("start \"{name}\""))?;
+    } else {
+        // `net stop` waits until the service has stopped; `&&` starts it
+        // again only when stopping worked.
+        let line = format!("net stop \"{name}\" /y && net start \"{name}\"");
+        let folder = s.folder.clone();
+        s.tools.elevated(&line, &folder).map_err(tool_text)?;
+    }
+    for _ in 0..60 {
+        s.tools.pause(500);
+        if state_of(s)? == 4 {
+            let after = service_pid(s, &name);
+            if after.is_some() && after != before {
+                s.say_styled(
+                    Style::Good,
+                    &format!("{name} was restarted and is running."),
+                );
+                return Ok(());
+            }
+        }
+    }
+    if state_of(s)? == 4 {
+        Err(format!(
+            "{name} is running, but a restart could not be confirmed. If you declined the Windows permission window, or this account is not an administrator, nothing was changed."
+        ))
+    } else {
+        Err(format!(
+            "{name} is not running now. Type start service {name} to start it, or look at the administrator window for the reason."
         ))
     }
 }

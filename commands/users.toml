@@ -1,0 +1,186 @@
+# Users. Every command here is written entirely in this list.
+
+[group]
+id = "users"
+title = "Users"
+summary = "See the local accounts and groups of this PC, and add, disable or remove accounts."
+
+[[command]]
+id = "users.list"
+name = "users"
+summary = "Lists the local user accounts of this PC and whether each one is enabled."
+usage = "users"
+patterns = ["users", "local users", "user accounts", "user list", "all users", "accounts on this pc", "who has an account", "list users"]
+examples = ["users", "local users"]
+behind = "Reads the local accounts with `Get-LocalUser`, the same accounts `net user` lists."
+run = "Get-LocalUser | Select-Object Name, Enabled, LastLogon, Description | Format-Table -AutoSize -Wrap"
+via = "powershell"
+
+[[command]]
+id = "users.info"
+name = "user info"
+summary = "Shows the details of one local account: full name, last sign-in, password dates and groups."
+usage = "user info <name>"
+patterns = ["user info {name}", "user details {name}", "account info {name}", "account details {name}", "details of user {name}", "about user {name}"]
+examples = ["user info sara"]
+behind = "Runs `net user <name>`, which only reads the account."
+run = "net user {name}"
+fail = "Windows could not find that local account. Type `users` to see the account names."
+
+[[command]]
+id = "users.my-groups"
+name = "my groups"
+summary = "Lists the groups your signed-in account belongs to."
+usage = "my groups"
+patterns = ["my groups", "my group memberships", "group memberships", "groups of current user", "which groups am i in", "what groups am i in"]
+examples = ["my groups"]
+behind = "Reads the groups of the current sign-in with `whoami /groups` and prints the group names and their type."
+run = "whoami /groups /fo csv /nh | ConvertFrom-Csv -Header Group, Type, SID, Attributes | Select-Object Group, Type | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "users.groups"
+name = "local groups"
+summary = "Lists the local groups of this PC with their descriptions."
+usage = "local groups"
+patterns = ["local groups", "groups", "user groups", "group list", "all groups", "groups on this pc", "list groups"]
+examples = ["local groups"]
+behind = "Reads the local groups with `Get-LocalGroup`, the same groups `net localgroup` lists."
+run = "Get-LocalGroup | Select-Object Name, Description | Format-Table -AutoSize -Wrap"
+via = "powershell"
+
+[[command]]
+id = "users.group-members"
+name = "group members"
+summary = "Lists the accounts that belong to one local group."
+usage = "group members <group>"
+patterns = ["group members {group}", "members of group {group}", "members of {group}", "who is in group {group}", "who is in {group}", "users in group {group}"]
+examples = ["group members Users", "members of Remote Desktop Users"]
+behind = "Runs `net localgroup <group>`, which only reads the group."
+run = "net localgroup {group}"
+fail = "Windows could not find that local group. Type `local groups` to see the group names."
+
+[[command]]
+id = "users.administrators"
+name = "administrators"
+summary = "Lists the accounts that have administrator rights on this PC."
+usage = "administrators"
+patterns = ["administrators", "admins", "local administrators", "administrators on this pc", "administrator accounts", "who is administrator", "who are administrators", "who has admin rights"]
+examples = ["administrators"]
+behind = "Finds the local name of the built-in Administrators group from its fixed identifier (S-1-5-32-544), so it works in every display language, and lists it with `net localgroup`."
+run = "$g = (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value.Split('\\')[1]; net localgroup $g"
+via = "powershell"
+
+[[command]]
+id = "users.sessions"
+name = "signed in users"
+summary = "Lists the users who are signed in to this PC now, with their session state and sign-in time."
+usage = "signed in users"
+patterns = ["signed in users", "logged in users", "logged on users", "who is signed in", "who is logged in", "user sessions", "sessions"]
+examples = ["signed in users"]
+behind = "Runs `query user`. This tool is part of Windows Pro, Enterprise and Education; Windows Home does not include it."
+run = "query user"
+needs = "query"
+needs_message = "This edition of Windows has no session list (the query tool is part of Pro editions). For your own account, type who am i."
+fail = "Windows could not list the sessions. The `query user` tool is not included in Windows Home editions."
+
+[[command]]
+id = "users.add"
+name = "user add"
+summary = "Creates a new local standard account; you type its password in the administrator window."
+usage = "user add <name>"
+patterns = ["user add {name}", "add user {name}", "create user {name}", "new user {name}", "add local user {name}", "create local user {name}", "create account {name}"]
+examples = ["user add sara"]
+risk = "caution"
+warning = "This creates a new local standard account named {name} that can sign in to this PC. You type its password in the administrator window, where it is neither shown nor saved in any history."
+admin = true
+changes = true
+behind = "Runs `net user <name> * /add` in an administrator window. The `*` makes Windows ask for the password twice without showing it, so the password never appears in a command line."
+run = "net user {name} * /add"
+
+[[command]]
+id = "users.set-password"
+name = "user password"
+summary = "Sets a new password for a local account; you type it in the administrator window."
+usage = "user password <name>"
+patterns = ["user password {name}", "change password of {name}", "change password for {name}", "change password of user {name}", "change user password {name}", "reset password of {name}", "reset password for {name}"]
+examples = ["user password sara"]
+risk = "caution"
+warning = "This sets a new password for {name} without asking for the old one. That account loses access to its encrypted files and to the passwords Windows saved for it."
+admin = true
+changes = true
+behind = "Runs `net user <name> *` in an administrator window. Windows asks for the new password twice without showing it. It works for local accounts, not for Microsoft accounts."
+run = "net user {name} *"
+
+[[command]]
+id = "users.disable"
+name = "user disable"
+summary = "Disables a local account so that nobody can sign in with it."
+usage = "user disable <name>"
+patterns = ["user disable {name}", "disable user {name}", "disable account {name}", "disable local user {name}", "deactivate user {name}", "deactivate account {name}"]
+examples = ["user disable guest2"]
+risk = "caution"
+warning = "This disables the local account {name}, so nobody can sign in with it until it is enabled again; its files and settings are kept. Do not disable the only administrator account."
+admin = true
+changes = true
+behind = "Runs `net user <name> /active:no` in an administrator window. Undo it with `user enable <name>`."
+run = "net user {name} /active:no"
+
+[[command]]
+id = "users.enable"
+name = "user enable"
+summary = "Enables a local account that was disabled."
+usage = "user enable <name>"
+patterns = ["user enable {name}", "enable user {name}", "enable account {name}", "enable local user {name}", "activate user {name}", "activate account {name}"]
+examples = ["user enable guest2"]
+risk = "caution"
+warning = "This enables the local account {name}, so it appears on the sign-in screen and works again with its existing password. Check first that this password is still a strong one."
+admin = true
+changes = true
+behind = "Runs `net user <name> /active:yes` in an administrator window."
+run = "net user {name} /active:yes"
+
+[[command]]
+id = "users.grant-admin"
+name = "user grant admin"
+summary = "Adds an account to the Administrators group of this PC."
+usage = "user grant admin <name>"
+patterns = ["user grant admin {name}", "add user {name} to administrators", "add {name} to administrators", "user make admin {name}", "give administrator rights to {name}", "grant administrator rights to {name}", "promote user {name}"]
+examples = ["user grant admin sara", "add user sara to administrators"]
+risk = "caution"
+warning = "This adds {name} to the Administrators group. From the next sign-in that account can install software, change every setting, and read or delete the files of all users of this PC."
+admin = true
+changes = true
+behind = "Runs `Add-LocalGroupMember` on the built-in Administrators group, addressed by its fixed identifier (S-1-5-32-544) so that it works in every display language."
+run = "Add-LocalGroupMember -SID 'S-1-5-32-544' -Member {name}; if ($?) { Write-Output 'The account is now a member of the Administrators group.' }"
+via = "powershell"
+
+[[command]]
+id = "users.revoke-admin"
+name = "user revoke admin"
+summary = "Removes an account from the Administrators group of this PC."
+usage = "user revoke admin <name>"
+patterns = ["user revoke admin {name}", "take administrator rights from {name}", "revoke administrator rights from {name}", "user make standard {name}", "demote user {name}"]
+examples = ["user revoke admin sara"]
+risk = "caution"
+warning = "This removes {name} from the Administrators group from the next sign-in. Make sure another working administrator account remains, or nobody will be able to manage this PC."
+admin = true
+changes = true
+behind = "Runs `Remove-LocalGroupMember` on the built-in Administrators group, addressed by its fixed identifier (S-1-5-32-544). The account stays in its other groups."
+run = "Remove-LocalGroupMember -SID 'S-1-5-32-544' -Member {name}; if ($?) { Write-Output 'The account is no longer a member of the Administrators group.' }"
+via = "powershell"
+
+[[command]]
+id = "users.delete"
+name = "user delete"
+summary = "Deletes a local account from this PC."
+usage = "user delete <name>"
+patterns = ["user delete {name}", "user remove {name}", "local user delete {name}", "account delete {name}", "delete user {name}", "remove user {name}"]
+examples = ["user delete guest2"]
+risk = "critical"
+warning = "This deletes the local account {name} for good. It can never sign in again, creating the same name later does not bring its access back, and its folder under C:\\Users stays on the disk."
+confirm_word = "DELETE"
+admin = true
+changes = true
+behind = "Runs `net user <name> /delete` in an administrator window. The profile folder of the account is not removed; delete it yourself if the files are no longer needed."
+run = "net user {name} /delete"

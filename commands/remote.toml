@@ -1,0 +1,179 @@
+# Remote access. Every command here is written entirely in this list.
+
+[group]
+id = "remote"
+title = "Remote access"
+summary = "Connect with SSH or Remote Desktop, look after SSH keys, control Remote Desktop."
+
+[[command]]
+id = "remote.connect"
+name = "remote shell"
+summary = "Opens an SSH session on another computer, signing in with your Windows user name or the name set in your SSH configuration."
+usage = "remote shell to <host>"
+patterns = ["remote shell to {host}", "remote shell {host}", "secure shell to {host}", "connect to host {host}", "connect to server {host}", "remote login to {host}"]
+examples = ["remote shell to 192.168.1.20", "connect to host build-server"]
+changes = true
+behind = "Runs `ssh <host>`. On the first connection SSH shows the fingerprint of the other computer and asks whether to trust it. Type `exit` to end the session."
+run = "ssh {host}"
+slots = { host = "host" }
+needs = "ssh"
+needs_message = "The OpenSSH client is not installed on this PC. Add the optional feature `OpenSSH Client` in Windows Settings, then try again."
+
+[[command]]
+id = "remote.connect-as"
+name = "remote shell as user"
+summary = "Opens an SSH session on another computer and signs in with the user name you give."
+usage = "connect to <host> as <user>"
+patterns = ["connect to {host} as {user}", "connect to host {host} as {user}", "connect to server {host} as {user}", "remote shell to {host} as {user}", "secure shell to {host} as {user}", "connect as {user} to {host}"]
+examples = ["connect to 192.168.1.20 as admin", "remote shell to build-server as deploy"]
+changes = true
+behind = "Runs `ssh <user>@<host>`. SSH asks for the password or uses your SSH key. Type `exit` to end the session."
+run = "ssh {user}@{host}"
+slots = { host = "host", user = "word" }
+needs = "ssh"
+needs_message = "The OpenSSH client is missing from this PC. Add the optional feature `OpenSSH Client` in Windows Settings, then try again."
+
+[[command]]
+id = "remote.remote-desktop"
+name = "remote desktop"
+summary = "Opens the Remote Desktop window and connects to another computer."
+usage = "remote desktop to <host>"
+patterns = ["remote desktop to {host}", "remote desktop {host}", "remote desktop connection to {host}", "rdp to {host}", "rdp {host}"]
+examples = ["remote desktop to office-pc", "rdp 10.0.0.15"]
+changes = true
+behind = "Starts Remote Desktop Connection with `mstsc /v:<host>`. The sign-in is typed in the Remote Desktop window, never in this shell."
+run = "start mstsc /v:{host}"
+slots = { host = "host" }
+
+[[command]]
+id = "remote.ssh-keys"
+name = "my ssh keys"
+summary = "Lists the SSH keys kept in the .ssh folder of your user folder, by their public key files."
+usage = "my ssh keys"
+patterns = ["my ssh keys", "my keys for ssh", "secure shell keys", "which ssh keys do i have", "keys in ssh folder"]
+examples = ["my ssh keys"]
+behind = "Looks for *.pub files in %USERPROFILE%\\.ssh with `Get-ChildItem`. Each public key file belongs to one key pair."
+run = "$k = @(Get-ChildItem -LiteralPath (Join-Path $env:USERPROFILE '.ssh') -Filter '*.pub' -File -ErrorAction SilentlyContinue); if ($k.Count -gt 0) { $k | Select-Object Name, LastWriteTime | Format-Table -AutoSize } else { 'No SSH keys were found in the .ssh folder of your user folder.' }"
+via = "powershell"
+
+[[command]]
+id = "remote.public-key"
+name = "my public key"
+summary = "Prints your public SSH key, the line you give to a server or a website such as GitHub. The private key is never shown."
+usage = "my public key"
+patterns = ["my public key", "my ssh public key", "public key", "public ssh key", "my public ssh key"]
+examples = ["my public key"]
+behind = "Prints %USERPROFILE%\\.ssh\\id_ed25519.pub with `Get-Content`, or id_rsa.pub when the first file does not exist."
+run = "$d = Join-Path $env:USERPROFILE '.ssh'; $f = @('id_ed25519.pub', 'id_rsa.pub') | ForEach-Object { Join-Path $d $_ } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1; if ($f) { Get-Content -LiteralPath $f } else { 'No public key was found (id_ed25519.pub or id_rsa.pub in the .ssh folder of your user folder).' }"
+via = "powershell"
+
+[[command]]
+id = "remote.new-ssh-key"
+name = "new ssh key"
+summary = "Creates a new SSH key pair of the Ed25519 type. The key program asks where to save it and for an optional passphrase."
+usage = "new ssh key"
+patterns = ["new ssh key", "create ssh key", "create new ssh key", "generate ssh key"]
+examples = ["new ssh key"]
+risk = "caution"
+warning = "This starts the SSH key program, which asks where to save a new key. If it reports that the file already exists, answer n: replacing a key locks you out of every server that trusts the old one."
+changes = true
+behind = "Runs `ssh-keygen -t ed25519`. The key program never replaces an existing key without asking first."
+run = "ssh-keygen -t ed25519"
+needs = "ssh-keygen"
+needs_message = "The SSH key program is not installed on this PC. Add the optional feature `OpenSSH Client` in Windows Settings, then try again."
+
+[[command]]
+id = "remote.known-hosts"
+name = "known hosts"
+summary = "Lists the computers whose SSH identity this user account has saved, with the type of each saved key."
+usage = "known hosts"
+patterns = ["known hosts", "known ssh hosts", "trusted ssh hosts", "saved ssh hosts", "hosts i have connected to"]
+examples = ["known hosts"]
+behind = "Reads %USERPROFILE%\\.ssh\\known_hosts and prints the host and key type of each line. Hosts stored in hashed form appear as a code that starts with |1|."
+run = "$f = Join-Path $env:USERPROFILE '.ssh\\known_hosts'; if (Test-Path -LiteralPath $f) { Get-Content -LiteralPath $f | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object { $p = $_ -split ' '; [pscustomobject]@{ Host = $p[0]; KeyType = $p[1] } } | Format-Table -AutoSize } else { 'No SSH hosts have been saved for this user account yet.' }"
+via = "powershell"
+
+[[command]]
+id = "remote.forget-host"
+name = "forget host"
+summary = "Removes the saved SSH identity of one computer, for example after that computer was reinstalled."
+usage = "forget host <host>"
+patterns = ["forget host {host}", "forget ssh host {host}", "forget known host {host}", "clear host key of {host}", "clear saved key of host {host}"]
+examples = ["forget host 192.168.1.20"]
+risk = "caution"
+warning = "This removes the saved identity of {host} from your known hosts file. The next connection asks you to trust that computer again, so check its fingerprint; the old file is kept as known_hosts.old."
+changes = true
+behind = "Runs `ssh-keygen -R <host>`, which rewrites the known_hosts file of your user account and keeps a copy of the previous one."
+run = "ssh-keygen -R {host}"
+slots = { host = "host" }
+needs = "ssh-keygen"
+needs_message = "The SSH key program is missing from this PC. Add the optional feature `OpenSSH Client` in Windows Settings, then try again."
+
+[[command]]
+id = "remote.test-port"
+name = "test port"
+summary = "Checks whether a TCP port on another computer accepts a connection. A port that does not answer can take about twenty seconds to report."
+usage = "test port <port> on <host>"
+patterns = ["test port {port} on {host}", "check port {port} on {host}", "is port {port} open on {host}", "port {port} on {host}", "can i reach port {port} on {host}", "does {host} answer on port {port}"]
+examples = ["test port 22 on 192.168.1.20", "is port 3389 open on office-pc"]
+behind = "Runs `Test-NetConnection -ComputerName <host> -Port <port>`. The line TcpTestSucceeded shows True when the port answered."
+run = "Test-NetConnection -ComputerName {host} -Port {port}"
+via = "powershell"
+slots = { host = "host", port = "port" }
+
+[[command]]
+id = "remote.remote-desktop-status"
+name = "remote desktop status"
+summary = "Shows whether this PC is set to accept Remote Desktop connections."
+usage = "remote desktop status"
+patterns = ["remote desktop status", "remote desktop state", "is remote desktop on", "is remote desktop enabled", "check remote desktop", "does this pc accept remote desktop"]
+examples = ["remote desktop status"]
+behind = "Reads the value fDenyTSConnections under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server. Nothing is changed."
+run = "if ((Get-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server').fDenyTSConnections -eq 0) { 'Remote Desktop is ON: this PC accepts Remote Desktop connections.' } else { 'Remote Desktop is OFF: this PC refuses Remote Desktop connections.' }"
+via = "powershell"
+
+[[command]]
+id = "remote.enable-remote-desktop"
+name = "enable remote desktop"
+summary = "Sets this PC to accept Remote Desktop connections and opens the Remote Desktop rules in Windows Firewall."
+usage = "enable remote desktop"
+patterns = ["enable remote desktop", "turn on remote desktop", "allow remote desktop", "remote desktop on", "allow remote desktop connections to this pc"]
+examples = ["enable remote desktop"]
+risk = "caution"
+warning = "This lets anyone who can reach this PC on the network try to sign in to it with Remote Desktop. Every account needs a strong password first; it can be reversed with the command disable remote desktop."
+admin = true
+changes = true
+behind = "Sets fDenyTSConnections to 0 under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server and enables the Remote Desktop group of firewall rules."
+run = "$ErrorActionPreference = 'Stop'; Set-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server' -Name fDenyTSConnections -Value 0; Enable-NetFirewallRule -Group '@FirewallAPI.dll,-28752'; 'Remote Desktop is now enabled on this PC.'"
+via = "powershell"
+
+[[command]]
+id = "remote.disable-remote-desktop"
+name = "disable remote desktop"
+summary = "Sets this PC to refuse Remote Desktop connections and closes the Remote Desktop rules in Windows Firewall."
+usage = "disable remote desktop"
+patterns = ["disable remote desktop", "turn off remote desktop", "block remote desktop", "remote desktop off", "refuse remote desktop connections to this pc"]
+examples = ["disable remote desktop"]
+risk = "caution"
+warning = "This stops this PC from accepting Remote Desktop connections. If you are working on it remotely right now, you may be cut off and will need to sit at the PC itself to switch it back on."
+admin = true
+changes = true
+behind = "Sets fDenyTSConnections to 1 under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server and disables the Remote Desktop group of firewall rules."
+run = "$ErrorActionPreference = 'Stop'; Set-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server' -Name fDenyTSConnections -Value 1; Disable-NetFirewallRule -Group '@FirewallAPI.dll,-28752'; 'Remote Desktop is now disabled on this PC.'"
+via = "powershell"
+
+[[command]]
+id = "remote.send-file"
+name = "send file"
+summary = "Copies one file to the home folder of a user on another computer over SSH."
+usage = "send file <file> to <host> as <user>"
+patterns = ["send file {file} to {host} as {user}", "upload file {file} to {host} as {user}", "transfer file {file} to {host} as {user}", "secure copy {file} to {host} as {user}", "send {file} to host {host} as {user}"]
+examples = ["send file report.pdf to 192.168.1.20 as admin"]
+risk = "caution"
+warning = "This sends a copy of {file} to the home folder of {user} on {host}. A file with the same name there is replaced without a question, and the copy cannot be recalled once it has been sent."
+changes = true
+behind = "Runs `scp <file> <user>@<host>:`. SSH asks for the password or uses your SSH key."
+run = "scp {file} {user}@{host}:"
+slots = { file = "existing", host = "host", user = "word" }
+needs = "scp"
+needs_message = "The secure copy program is not installed on this PC. Add the optional feature `OpenSSH Client` in Windows Settings, then try again."

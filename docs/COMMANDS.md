@@ -1,6 +1,6 @@
 # arkShell command reference
 
-Every command of arkShell 0.2.0, grouped as in `help`. This file is checked against the command lists in `commands/` by the tests, so it cannot drift from the program.
+Every command of arkShell 0.3.0, grouped as in `help`. This file is checked against the command lists in `commands/` by the tests, so it cannot drift from the program.
 
 How to read it:
 
@@ -35,13 +35,13 @@ Explains what a command does in Windows before you use it.
 
 ### clear
 
-Clears the screen.
+Clears the screen and keeps the banner at the top.
 
 - How to type it: `clear`
 - Examples: `clear`
-- Also understood: `cls`
+- Also understood: `cls`, `clean screen`, `clean window`, `wipe screen`, `reset screen`
 - Safety: Safe. Runs straight away.
-- In Windows: Clears the console window, the same as `cls`.
+- In Windows: Clears the console window and its scroll-back, the same as `cls`, and then draws the banner again with the current folder. With the banner switched off the window is left empty.
 
 ### history
 
@@ -798,9 +798,20 @@ Stops a running Windows service.
 - Needs *administrator* permission; Windows asks for it for this one command.
 - In Windows: Stops the service, the same as `sc stop` or `net stop` in an administrator window. Services that Windows needs in order to keep running are always refused.
 
+### restart service
+
+Stops a Windows service and starts it again.
+
+- How to type it: `restart service <name>`
+- Examples: `restart service Spooler`
+- Also understood: `restart <name> service`, `restart windows service <name>`, `reboot service <name>`, `reboot <name> service`
+- Safety: **Caution.** Asks yes or no first. This stops the <name> service and starts it again. Work that the service is doing is interrupted, and services that depend on it are stopped and are not started again.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `net stop` and then `net start` for the service in one administrator window, and then checks that the service is running in a new process. Services that Windows needs in order to keep running are always refused. The PC itself is never restarted.
+
 ## Apps
 
-See what is installed, and find, install, update or remove apps with the Windows package manager.
+See installed apps, and find, install, update or remove apps with winget.
 
 ### installed apps
 
@@ -965,6 +976,3122 @@ Cancels a shutdown or restart that was scheduled with a timer.
 - Safety: Safe. Runs straight away.
 - In Windows: Cancels the Windows shutdown timer, the same as `shutdown /a`. When no shutdown is scheduled, the shell says so.
 
+## Windows Settings
+
+Open the page of the Windows Settings app you name, such as display or sound.
+
+### windows settings
+
+Opens the Windows Settings app on its home page.
+
+- How to type it: `windows settings`
+- Examples: `windows settings`
+- Also understood: `pc settings`, `computer settings`, `system settings`, `settings app`, `launch windows settings`, `open windows settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app with `ms-settings:`, the same window the gear icon in the Start menu opens. Nothing is changed until you change it there.
+- The line it runs (cmd): `start ms-settings:`
+
+### screen settings
+
+Opens the Display page of Windows Settings. Resolution, scaling, orientation and multiple screens are set there.
+
+- How to type it: `screen settings`
+- Examples: `screen settings`
+- Also understood: `monitor settings`, `settings for display`, `resolution settings`, `scaling settings`, `launch display settings`, `display settings`, `open display settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:display` (System > Display on Windows 10, System > Display on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:display`
+
+### night light settings
+
+Opens the Night light page of Windows Settings.
+
+- How to type it: `night light settings`
+- Examples: `night light settings`
+- Also understood: `night light`, `blue light settings`, `night mode settings`, `launch night light settings`, `open night light settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:nightlight` (System > Display > Night light settings on Windows 10, System > Display > Night light on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:nightlight`
+
+### sound settings
+
+Opens the Sound page of Windows Settings. Output and input devices and their volume are chosen there.
+
+- How to type it: `sound settings`
+- Examples: `sound settings`
+- Also understood: `audio settings`, `volume settings`, `speaker settings`, `launch sound settings`, `open sound settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:sound` (System > Sound on Windows 10, System > Sound on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:sound`
+
+### notification settings
+
+Opens the Notifications page of Windows Settings.
+
+- How to type it: `notification settings`
+- Examples: `notification settings`
+- Also understood: `notifications settings`, `settings for notifications`, `app notification settings`, `launch notification settings`, `open notification settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:notifications` (System > Notifications & actions on Windows 10, System > Notifications on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:notifications`
+
+### focus assist settings
+
+Opens the Focus assist page of Windows Settings. Windows 11 calls this page Focus and keeps Do not disturb under Notifications.
+
+- How to type it: `focus assist settings`
+- Examples: `focus assist settings`
+- Also understood: `focus assist`, `focus settings`, `do not disturb settings`, `quiet hours settings`, `launch focus settings`, `open focus settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:quiethours` (System > Focus assist on Windows 10, System > Focus on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:quiethours`
+
+### power settings
+
+Opens the Power & sleep page of Windows Settings. Screen and sleep timers are set there.
+
+- How to type it: `power settings`
+- Examples: `power settings`
+- Also understood: `power and sleep settings`, `screen timeout settings`, `power and battery settings`, `launch power settings`, `open power settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:powersleep` (System > Power & sleep on Windows 10, System > Power & battery on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:powersleep`
+
+### storage settings
+
+Opens the Storage page of Windows Settings. It shows what uses the system drive and holds Storage Sense.
+
+- How to type it: `storage settings`
+- Examples: `storage settings`
+- Also understood: `storage sense settings`, `settings for storage`, `storage usage settings`, `launch storage settings`, `open storage settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:storagesense` (System > Storage on Windows 10, System > Storage on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:storagesense`
+
+### bluetooth settings
+
+Opens the Bluetooth page of Windows Settings. Bluetooth is switched on or off and devices are paired there.
+
+- How to type it: `bluetooth settings`
+- Examples: `bluetooth settings`
+- Also understood: `bluetooth and devices settings`, `pair bluetooth device`, `add bluetooth device`, `launch bluetooth settings`, `open bluetooth settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:bluetooth` (Devices > Bluetooth & other devices on Windows 10, Bluetooth & devices on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:bluetooth`
+
+### mouse settings
+
+Opens the Mouse page of Windows Settings.
+
+- How to type it: `mouse settings`
+- Examples: `mouse settings`
+- Also understood: `pointer settings`, `mouse speed settings`, `settings for mouse`, `launch mouse settings`, `open mouse settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:mousetouchpad` (Devices > Mouse on Windows 10, Bluetooth & devices > Mouse on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:mousetouchpad`
+
+### keyboard settings
+
+Opens the Typing page of Windows Settings. Autocorrect, text suggestions and the advanced keyboard options are there.
+
+- How to type it: `keyboard settings`
+- Examples: `keyboard settings`
+- Also understood: `typing settings`, `autocorrect settings`, `settings for keyboard`, `launch keyboard settings`, `open keyboard settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:typing` (Devices > Typing on Windows 10, Time & language > Typing on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:typing`
+
+### wifi settings
+
+Opens the Wi-Fi page of Windows Settings. The page exists only on a PC with a Wi-Fi adapter.
+
+- How to type it: `wifi settings`
+- Examples: `wifi settings`
+- Also understood: `wi-fi settings`, `wireless settings`, `settings for wifi`, `launch wifi settings`, `open wifi settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:network-wifi` (Network & Internet > Wi-Fi on Windows 10, Network & internet > Wi-Fi on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:network-wifi`
+
+### network settings
+
+Opens the Network & internet page of Windows Settings.
+
+- How to type it: `network settings`
+- Examples: `network settings`
+- Also understood: `network status`, `network and internet settings`, `internet settings`, `launch network settings`, `open network settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:network-status` (Network & Internet > Status on Windows 10, Network & internet on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:network-status`
+
+### proxy settings
+
+Opens the Proxy page of Windows Settings.
+
+- How to type it: `proxy settings`
+- Examples: `proxy settings`
+- Also understood: `proxy server settings`, `settings for proxy`, `internet proxy settings`, `launch proxy settings`, `open proxy settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:network-proxy` (Network & Internet > Proxy on Windows 10, Network & internet > Proxy on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:network-proxy`
+
+### background settings
+
+Opens the Background page of Windows Settings. The desktop picture is chosen there.
+
+- How to type it: `background settings`
+- Examples: `background settings`
+- Also understood: `wallpaper settings`, `desktop background settings`, `change wallpaper`, `change desktop background`, `launch background settings`, `open background settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:personalization-background` (Personalization > Background on Windows 10, Personalization > Background on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:personalization-background`
+
+### colour settings
+
+Opens the Colors page of Windows Settings. Dark or light mode and the accent colour are chosen there.
+
+- How to type it: `colour settings`
+- Examples: `colour settings`
+- Also understood: `colours settings`, `colors settings`, `dark mode settings`, `light mode settings`, `accent colour settings`, `launch colour settings`, `open colour settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:personalization-colors` (Personalization > Colors on Windows 10, Personalization > Colors on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:personalization-colors`
+
+### apps and features
+
+Opens the Apps & features page of Windows Settings. Installed apps can be repaired, moved or uninstalled there.
+
+- How to type it: `apps and features`
+- Examples: `apps and features`
+- Also understood: `apps settings`, `installed apps settings`, `app settings`, `launch apps settings`, `open apps settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:appsfeatures` (Apps > Apps & features on Windows 10, Apps > Installed apps on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:appsfeatures`
+
+### account settings
+
+Opens the Your info page of Windows Settings.
+
+- How to type it: `account settings`
+- Examples: `account settings`
+- Also understood: `accounts settings`, `your info`, `microsoft account settings`, `user account settings`, `launch account settings`, `open account settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:yourinfo` (Accounts > Your info on Windows 10, Accounts > Your info on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:yourinfo`
+
+### sign-in options
+
+Opens the Sign-in options page of Windows Settings. The password, PIN, fingerprint and face sign-in are managed there.
+
+- How to type it: `sign-in options`
+- Examples: `sign-in options`
+- Also understood: `sign in options`, `sign-in settings`, `password settings`, `pin settings`, `windows hello settings`, `launch sign-in options`, `open sign-in options`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:signinoptions` (Accounts > Sign-in options on Windows 10, Accounts > Sign-in options on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:signinoptions`
+
+### clock settings
+
+Opens the Date & time page of Windows Settings.
+
+- How to type it: `clock settings`
+- Examples: `clock settings`
+- Also understood: `settings for date and time`, `change date and time`, `timezone settings`, `change time zone`, `launch date and time settings`, `open date and time settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:dateandtime` (Time & Language > Date & time on Windows 10, Time & language > Date & time on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:dateandtime`
+
+### language settings
+
+Opens the Language page of Windows Settings.
+
+- How to type it: `language settings`
+- Examples: `language settings`
+- Also understood: `languages settings`, `language and region settings`, `keyboard language settings`, `add language`, `launch language settings`, `open language settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:regionlanguage` (Time & Language > Language on Windows 10, Time & language > Language & region on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:regionlanguage`
+
+### camera privacy
+
+Opens the Camera privacy page of Windows Settings. It lists which apps may use the camera.
+
+- How to type it: `camera privacy`
+- Examples: `camera privacy`
+- Also understood: `camera permissions`, `camera access`, `which apps can use camera`, `launch camera privacy settings`, `open camera privacy settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:privacy-webcam` (Privacy > Camera on Windows 10, Privacy & security > Camera on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:privacy-webcam`
+
+### microphone privacy
+
+Opens the Microphone privacy page of Windows Settings. It lists which apps may use the microphone.
+
+- How to type it: `microphone privacy`
+- Examples: `microphone privacy`
+- Also understood: `microphone permissions`, `microphone access`, `which apps can use microphone`, `launch microphone privacy settings`, `open microphone privacy settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:privacy-microphone` (Privacy > Microphone on Windows 10, Privacy & security > Microphone on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:privacy-microphone`
+
+### about settings
+
+Opens the About page of Windows Settings. It shows the device name, processor, memory and Windows edition, and has the Rename this PC button.
+
+- How to type it: `about settings`
+- Examples: `about settings`
+- Also understood: `about page`, `device specifications`, `pc name settings`, `about pc settings`, `launch about settings`, `open about settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings app at `ms-settings:about` (System > About on Windows 10, System > About on Windows 11). Nothing is changed until you change it on that page.
+- The line it runs (cmd): `start ms-settings:about`
+
+## Windows tools
+
+Open the classic Windows tools by name, such as Task Manager or Disk Management.
+
+### windows control panel
+
+Opens the classic Windows Control Panel.
+
+- How to type it: `windows control panel`
+- Examples: `windows control panel`
+- Also understood: `classic control panel`, `old control panel`, `launch control panel`, `control panel`, `open control panel`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts `control.exe`, the classic Control Panel window.
+- The line it runs (cmd): `start control`
+
+### task manager
+
+Opens Windows Task Manager.
+
+- How to type it: `task manager`
+- Examples: `task manager`
+- Also understood: `windows task manager`, `launch task manager`, `open task manager`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts `taskmgr.exe`, the window that Ctrl+Shift+Esc opens.
+- The line it runs (cmd): `start taskmgr`
+
+### resource monitor
+
+Opens Resource Monitor, which shows live processor, memory, disk and network use per program.
+
+- How to type it: `resource monitor`
+- Examples: `resource monitor`
+- Also understood: `windows resource monitor`, `launch resource monitor`, `open resource monitor`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts `resmon.exe`. Windows asks for administrator permission first when the account is not already elevated.
+- The line it runs (cmd): `start resmon`
+
+### disk management
+
+Opens the Disk Management console, which shows every disk and its partitions.
+
+- How to type it: `disk management`
+- Examples: `disk management`
+- Also understood: `disk manager`, `partition manager`, `launch disk management`, `open disk management`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the `diskmgmt.msc` console. Windows asks for administrator permission first; nothing on a disk changes unless you choose an action in that window.
+- The line it runs (cmd): `start diskmgmt.msc`
+
+### service manager
+
+Opens the Services console, where Windows services are started, stopped and configured.
+
+- How to type it: `service manager`
+- Examples: `service manager`
+- Also understood: `windows services console`, `manage services`, `launch services console`, `open services console`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the `services.msc` console. A service changes only when you act on it in that window.
+- The line it runs (cmd): `start services.msc`
+
+### computer management
+
+Opens Computer Management, which gathers Event Viewer, Task Scheduler, Device Manager, Disk Management and Services in one window.
+
+- How to type it: `computer management`
+- Examples: `computer management`
+- Also understood: `launch computer management`, `open computer management`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the `compmgmt.msc` console. Windows asks for administrator permission first.
+- The line it runs (cmd): `start compmgmt.msc`
+
+### system information tool
+
+Opens the Windows System Information window with the full hardware and software report.
+
+- How to type it: `system information tool`
+- Examples: `system information tool`
+- Also understood: `system information window`, `system information app`, `launch system information`, `full system report`, `open system information`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts `msinfo32.exe`, the System Information tool. It only shows information.
+- The line it runs (cmd): `start msinfo32`
+
+### system configuration
+
+Opens System Configuration, the Windows tool for boot options and diagnostic start-up.
+
+- How to type it: `system configuration`
+- Examples: `system configuration`
+- Also understood: `boot options tool`, `launch system configuration`, `open system configuration`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts `msconfig.exe`. Windows asks for administrator permission first; boot options change only when you press OK or Apply in that window.
+- The line it runs (cmd): `start msconfig`
+
+### system properties
+
+Opens the classic System Properties window (computer name, hardware, advanced, system protection, remote).
+
+- How to type it: `system properties`
+- Examples: `system properties`
+- Also understood: `advanced system settings`, `classic system properties`, `launch system properties`, `open system properties`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the `sysdm.cpl` control panel item.
+- The line it runs (cmd): `start sysdm.cpl`
+
+### programs and features
+
+Opens the classic Programs and Features window, where desktop programs are uninstalled or changed.
+
+- How to type it: `programs and features`
+- Examples: `programs and features`
+- Also understood: `add or remove programs`, `classic uninstall window`, `launch programs and features`, `open programs and features`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the `appwiz.cpl` control panel item. A program is removed only when you choose Uninstall in that window.
+- The line it runs (cmd): `start appwiz.cpl`
+
+### network connections window
+
+Opens the classic Network Connections window with every network adapter.
+
+- How to type it: `network connections window`
+- Examples: `network connections window`
+- Also understood: `network connections folder`, `adapter settings`, `change adapter options`, `launch network connections`, `open network connections`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the `ncpa.cpl` control panel item, the window that Change adapter options opens.
+- The line it runs (cmd): `start ncpa.cpl`
+
+### registry editor
+
+Opens Registry Editor, the tool that edits the Windows registry directly.
+
+- How to type it: `registry editor`
+- Examples: `registry editor`
+- Also understood: `windows registry editor`, `launch registry editor`, `edit registry`, `open registry editor`
+- Safety: **Caution.** Asks yes or no first. Registry Editor edits the Windows registry directly. Changes made there apply at once, have no undo, and a wrong edit can stop programs or Windows itself from starting.
+- In Windows: Starts `regedit.exe` after the Windows administrator permission prompt.
+- The line it runs (cmd): `start regedit`
+
+### group policy editor
+
+Opens Local Group Policy Editor (Pro, Enterprise and Education editions of Windows only).
+
+- How to type it: `group policy editor`
+- Examples: `group policy editor`
+- Also understood: `local group policy editor`, `policy editor`, `launch group policy editor`, `open group policy editor`
+- Safety: **Caution.** Asks yes or no first. Local Group Policy Editor changes Windows policies for every user of this PC. A wrong policy can lock settings or switch off features until it is set back by hand.
+- In Windows: Opens the `gpedit.msc` console after the Windows administrator permission prompt. Windows Home does not include it.
+- The line it runs (cmd): `start gpedit.msc`
+- Needs `gpedit.msc` to be installed.
+
+### on-screen keyboard
+
+Opens the Windows On-Screen Keyboard, which can be used with the mouse or touch.
+
+- How to type it: `on-screen keyboard`
+- Examples: `on-screen keyboard`
+- Also understood: `on screen keyboard`, `screen keyboard`, `virtual keyboard`, `launch on-screen keyboard`, `open on-screen keyboard`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts `osk.exe`, the On-Screen Keyboard.
+- The line it runs (cmd): `start osk`
+
+## Screen, audio and Bluetooth
+
+See screens, audio, Bluetooth devices and cameras, and set the screen brightness.
+
+### screen resolution
+
+Shows the current resolution and refresh rate for each graphics adapter.
+
+- How to type it: `screen resolution`
+- Examples: `screen resolution`
+- Also understood: `resolution`, `current resolution`, `monitor resolution`, `refresh rate`, `screen refresh rate`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the current mode of each graphics adapter from `Win32_VideoController`. An adapter that drives several screens reports one mode only, and an adapter with no screen attached shows blanks.
+- The line it runs (PowerShell): `Get-CimInstance Win32_VideoController | Select-Object Name, @{ n = 'Width'; e = { $_.CurrentHorizontalResolution } }, @{ n = 'Height'; e = { $_.CurrentVerticalResolution } }, @{ n = 'RefreshHz'; e = { $_.CurrentRefreshRate } } | Format-Table -AutoSize`
+
+### monitors
+
+Shows the maker, model name and year of manufacture of each connected monitor.
+
+- How to type it: `monitors`
+- Examples: `monitors`
+- Also understood: `monitor models`, `monitor names`, `monitor info`, `connected monitors`, `which monitor do i have`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the identification each monitor sends to Windows (`WmiMonitorID`). The maker is a three-letter code, and built-in laptop panels often send no model name.
+- The line it runs (PowerShell): `Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID | ForEach-Object { [pscustomobject]@{ Maker = -join [char[]]($_.ManufacturerName | Where-Object { $_ }); Model = -join [char[]]($_.UserFriendlyName | Where-Object { $_ }); Year = $_.YearOfManufacture; Active = $_.Active } } | Format-Table -AutoSize`
+
+### brightness
+
+Shows the current screen brightness as a percentage (built-in laptop and tablet screens).
+
+- How to type it: `brightness`
+- Examples: `brightness`
+- Also understood: `screen brightness`, `current brightness`, `how bright is screen`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `WmiMonitorBrightness` from Windows. Only built-in screens report it; an external monitor on a desktop PC does not.
+- The line it runs (PowerShell): `$b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue; if ($b) { $b | ForEach-Object { 'Screen brightness: ' + $_.CurrentBrightness + ' percent' } } else { 'This screen does not report its brightness to Windows. That is usual for desktop monitors; use the buttons on the monitor.' }`
+
+### set brightness
+
+Sets the screen brightness to a percentage from 0 to 100 (built-in laptop and tablet screens).
+
+- How to type it: `brightness <percent>`
+- Examples: `brightness 60`
+- Also understood: `brightness <level>`, `brightness <level> percent`, `brightness to <level>`, `brightness to <level> percent`, `change brightness to <level>`, `change brightness to <level> percent`, `screen brightness <level>`, `adjust brightness to <level>`
+- Safety: Safe. Runs straight away.
+- In Windows: Calls `WmiSetBrightness` on the built-in screen, the same control as the brightness slider in Windows. A value above 100 is treated as 100. It can be changed back at any time.
+- The line it runs (PowerShell): `$m = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction SilentlyContinue; if ($m) { $v = [Math]::Min(100, <level> ); $m | Invoke-CimMethod -MethodName WmiSetBrightness -Arguments @{ Timeout = [uint32]1; Brightness = [byte]$v } | Out-Null; 'Screen brightness set to ' + $v + ' percent.' } else { 'This screen does not let Windows set its brightness. That is usual for desktop monitors; use the buttons on the monitor.' }`
+
+### audio devices
+
+Lists the speakers, headphones and microphones Windows currently has available.
+
+- How to type it: `audio devices`
+- Examples: `audio devices`
+- Also understood: `sound devices`, `speakers and microphones`, `playback devices`, `recording devices`, `microphones`
+- Safety: Safe. Runs straight away.
+- In Windows: Lists the present audio endpoints with `Get-PnpDevice -Class AudioEndpoint`, the devices offered in the Windows sound output and input lists.
+- The line it runs (PowerShell): `Get-PnpDevice -Class AudioEndpoint -PresentOnly -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize`
+
+### bluetooth devices
+
+Lists the Bluetooth adapter and the Bluetooth devices this PC knows.
+
+- How to type it: `bluetooth devices`
+- Examples: `bluetooth devices`
+- Also understood: `paired devices`, `paired bluetooth devices`, `bluetooth device list`, `known bluetooth devices`
+- Safety: Safe. Runs straight away.
+- In Windows: Lists the Bluetooth device class with `Get-PnpDevice -Class Bluetooth`. The list includes the adapter and its Windows helper entries; Status OK means present now, Unknown means known but not present.
+- The line it runs (PowerShell): `Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize`
+
+### bluetooth adapter
+
+Shows whether this PC has a working Bluetooth adapter and whether the Windows Bluetooth service is running.
+
+- How to type it: `bluetooth adapter`
+- Examples: `bluetooth adapter`
+- Also understood: `bluetooth check`, `is bluetooth available`, `does this pc have bluetooth`, `has bluetooth`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks for present devices of the Bluetooth class and reads the state of the Bluetooth Support Service (`bthserv`). It does not read the on/off switch in Settings; use `bluetooth settings` for that.
+- The line it runs (PowerShell): `$a = Get-PnpDevice -Class Bluetooth -PresentOnly -ErrorAction SilentlyContinue; if ($a) { 'A Bluetooth adapter is present.'; Get-Service -Name bthserv | Select-Object DisplayName, Status, StartType | Format-Table -AutoSize } else { 'No working Bluetooth adapter was found on this PC.' }`
+
+### cameras
+
+Lists the webcams and other cameras connected to this PC.
+
+- How to type it: `cameras`
+- Examples: `cameras`
+- Also understood: `webcams`, `webcam`, `camera devices`, `camera list`, `connected cameras`
+- Safety: Safe. Runs straight away.
+- In Windows: Lists the present devices of the Camera and Image classes with `Get-PnpDevice`. Scanners also belong to the Image class and can appear in the list.
+- The line it runs (PowerShell): `Get-PnpDevice -Class Camera, Image -PresentOnly -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Class, Status | Format-Table -AutoSize`
+
+## Text and CSV
+
+Count, slice, sort, compare and replace the text of a file, and read CSV files as tables.
+
+### count lines
+
+Counts the lines, words and characters of a text file.
+
+- How to type it: `count lines of <file>`
+- Examples: `count lines of notes.txt`, `word count of report.txt`
+- Also understood: `count words of <file>`, `count words in <file>`, `count characters of <file>`, `count characters in <file>`, `line count of <file>`, `word count of <file>`, `how many lines in <file>`, `how many words in <file>`, `count words <file>`, `line count <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `Get-Content` and counts with `Measure-Object`. Empty lines are counted as lines; line breaks are not counted as characters.
+- The line it runs (PowerShell): `$l = @(Get-Content -LiteralPath <file>); $m = $l | Measure-Object -Word -Character; [pscustomobject]@{ Lines = $l.Count; Words = [int]$m.Words; Characters = [int]$m.Characters } | Format-List`
+
+### first lines
+
+Shows the first lines of a text file.
+
+- How to type it: `first <number> lines of <file>`
+- Examples: `first 20 lines of server.log`
+- Also understood: `first <count> lines of <file>`, `first <count> lines in <file>`, `top <count> lines of <file>`, `head <count> lines of <file>`, `beginning <count> lines of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads only the start of the file, the same as `Get-Content -TotalCount`.
+- The line it runs (PowerShell): `Get-Content -LiteralPath <file> -TotalCount <count>`
+
+### last lines
+
+Shows the last lines of a text file.
+
+- How to type it: `last <number> lines of <file>`
+- Examples: `last 50 lines of server.log`
+- Also understood: `last <count> lines of <file>`, `last <count> lines in <file>`, `bottom <count> lines of <file>`, `tail <count> lines of <file>`, `end <count> lines of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads only the end of the file, the same as `Get-Content -Tail`.
+- The line it runs (PowerShell): `Get-Content -LiteralPath <file> -Tail <count>`
+
+### lines from to
+
+Shows a range of lines of a text file, counted from line 1.
+
+- How to type it: `lines <first> to <last> of <file>`
+- Examples: `lines 100 to 120 of server.log`
+- Also understood: `lines <from> to <to> of <file>`, `lines <from> to <to> in <file>`, `lines <from> through <to> of <file>`, `lines from <from> to <to> of <file>`, `range <from> to <to> of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file up to the last line you asked for and skips the lines before the first one, with `Get-Content -TotalCount` and `Select-Object -Skip`.
+- The line it runs (PowerShell): `Get-Content -LiteralPath <file> -TotalCount <to> | Select-Object -Skip ([math]::Max(<from> - 1, 0))`
+
+### follow file
+
+Shows the last ten lines of a file and keeps printing new lines as they are added, until you press Ctrl+C.
+
+- How to type it: `follow file <file>`
+- Examples: `follow file server.log`
+- Also understood: `follow <file>`, `follow log <file>`, `watch file <file>`, `watch log <file>`, `tail file <file>`, `live view of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Keeps the file open for reading with `Get-Content -Tail 10 -Wait`. The file is not changed or locked. Press Ctrl+C to stop.
+- The line it runs (PowerShell): `Get-Content -LiteralPath <file> -Tail 10 -Wait`
+
+### line numbers
+
+Shows a text file with a number in front of every line.
+
+- How to type it: `line numbers of <file>`
+- Examples: `line numbers of script.py`
+- Also understood: `number lines of <file>`, `numbered lines of <file>`, `read <file> with line numbers`, `read file <file> with line numbers`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `Get-Content` and prints each line after its number. The file is not changed.
+- The line it runs (PowerShell): `$i = 0; Get-Content -LiteralPath <file> | ForEach-Object { $i++; ([string]$i).PadLeft(5) + '  ' + $_ }`
+
+### sorted lines
+
+Shows the lines of a text file in alphabetical order. The file itself is not changed.
+
+- How to type it: `sorted lines of <file>`
+- Examples: `sorted lines of names.txt`
+- Also understood: `lines of <file> sorted`, `order lines of <file>`, `alphabetical lines of <file>`, `lines of <file> in alphabetical order`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file and prints the lines through `Sort-Object`. Upper and lower case are treated the same. Nothing is written to the file.
+- The line it runs (PowerShell): `Get-Content -LiteralPath <file> | Sort-Object`
+
+### unique lines
+
+Shows the lines of a text file with every repeated line printed only once. The file itself is not changed.
+
+- How to type it: `unique lines of <file>`
+- Examples: `unique lines of emails.txt`
+- Also understood: `distinct lines of <file>`, `lines of <file> without duplicates`, `lines of <file> without repeats`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file and keeps the first copy of each line in its original order, with `Select-Object -Unique`. Upper and lower case count as different. Nothing is written to the file.
+- The line it runs (PowerShell): `Get-Content -LiteralPath <file> | Select-Object -Unique`
+
+### duplicate lines
+
+Lists the lines that occur more than once in a text file, with the number of times each one occurs.
+
+- How to type it: `duplicate lines of <file>`
+- Examples: `duplicate lines of emails.txt`
+- Also understood: `repeated lines of <file>`, `repeated lines in <file>`, `which lines repeat in <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Groups equal lines with `Group-Object -CaseSensitive` and shows the groups that hold more than one line. The file is not changed.
+- The line it runs (PowerShell): `$g = @(Get-Content -LiteralPath <file> | Group-Object -CaseSensitive | Where-Object { $_.Count -gt 1 }); if ($g.Count -eq 0) { 'No line occurs more than once.' } else { $g | Sort-Object Count -Descending | Select-Object @{ n = 'Times'; e = { $_.Count } }, @{ n = 'Line'; e = { $_.Name } } | Format-Table -AutoSize -Wrap }`
+
+### compare files
+
+Shows the lines that are in only one of two text files.
+
+- How to type it: `compare files <first file> and <second file>`
+- Examples: `compare files old.txt and new.txt`, `difference between config.ini and config-backup.ini`
+- Also understood: `compare <first> with <second>`, `compare file <first> with <second>`, `compare text of <first> and <second>`, `difference between <first> and <second>`, `differences between <first> and <second>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads both files and compares their lines with `Compare-Object -CaseSensitive`. Only the differences are printed, and the position of a line in its file is not compared. Neither file is changed.
+- The line it runs (PowerShell): `$a = @(Get-Content -LiteralPath <first>); $b = @(Get-Content -LiteralPath <second>); if ($a.Count -eq 0 -or $b.Count -eq 0) { if ($a.Count -eq $b.Count) { 'Both files are empty.' } else { 'One of the files is empty, so every line of the other file is a difference.' } } else { $d = @(Compare-Object $a $b -CaseSensitive); if ($d.Count -eq 0) { 'The two files contain the same lines.' } else { $d | Select-Object @{ n = 'Found only in'; e = { if ($_.SideIndicator -eq '<=') { 'first file' } else { 'second file' } } }, @{ n = 'Line'; e = { $_.InputObject } } | Format-Table -AutoSize -Wrap } }`
+
+### replace text
+
+Replaces every occurrence of a piece of text inside one file with other text.
+
+- How to type it: `change text <old text> to <new text> in <file>`
+- Examples: `change text 2025 to 2026 in footer.html`, `substitute "Draft version" with "Final version" in report.txt`
+- Also understood: `change text <old> to <new> in <file>`, `swap text <old> for <new> in <file>`, `substitute <old> with <new> in <file>`, `text replace <old> with <new> in <file>`, `in file <file> replace <old> with <new>`
+- Safety: **Caution.** Asks yes or no first. This rewrites <file> with every exact, case-sensitive occurrence of the old text replaced. No backup copy is kept, so the change cannot be undone; copy the file first if it matters.
+- In Windows: Reads the whole file, replaces the exact text with the .NET `String.Replace` method (no wildcards or regular expressions, upper and lower case must match) and writes the file back in the encoding it was read in. Line endings are kept. Put quotation marks around text that contains the words to, for, with or in.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; $p = <file>; $o = <old>; $n = <new>; $r = New-Object System.IO.StreamReader($p, (New-Object System.Text.UTF8Encoding($false, $true)), $true); try { $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } catch { $r.Close(); $r = New-Object System.IO.StreamReader($p, [System.Text.Encoding]::Default, $true); $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } finally { $r.Close() }; $c = ($t.Length - $t.Replace($o, '').Length) / $o.Length; if ($c -eq 0) { 'Nothing was changed: the text was not found in the file.' } else { [System.IO.File]::WriteAllText($p, $t.Replace($o, $n), $e); 'Replaced ' + $c + ' occurrence(s) in ' + $p }`
+
+### csv table
+
+Shows a CSV file as a table with one column per field.
+
+- How to type it: `csv table <file>`
+- Examples: `csv table customers.csv`
+- Also understood: `csv <file> as table`, `table of csv <file>`, `table from csv <file>`, `read csv <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `Import-Csv` (comma-separated, first line holds the column names) and prints it with `Format-Table -AutoSize`. Columns that do not fit the window width are cut off.
+- The line it runs (PowerShell): `Import-Csv -LiteralPath <file> | Format-Table -AutoSize`
+
+### csv columns
+
+Lists the column names of a CSV file.
+
+- How to type it: `csv columns of <file>`
+- Examples: `csv columns of customers.csv`
+- Also understood: `csv headers of <file>`, `csv header of <file>`, `column names of <file>`, `columns of csv <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads only the first line of the file and splits it into names with `ConvertFrom-Csv`.
+- The line it runs (PowerShell): `$h = Get-Content -LiteralPath <file> -TotalCount 1; ($h, $h | ConvertFrom-Csv).PSObject.Properties.Name`
+
+### csv rows
+
+Counts the data rows of a CSV file, not counting the line with the column names.
+
+- How to type it: `csv rows of <file>`
+- Examples: `csv rows of customers.csv`
+- Also understood: `csv row count of <file>`, `count rows of <file>`, `count rows in <file>`, `how many rows in <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `Import-Csv` and counts the records, so a field that contains a line break is still one row.
+- The line it runs (PowerShell): `'Rows: ' + @(Import-Csv -LiteralPath <file>).Count`
+
+### csv select columns
+
+Shows only the columns you name from a CSV file. Separate several column names with commas.
+
+- How to type it: `csv columns <column, column> of <file>`
+- Examples: `csv columns name, email of customers.csv`, `csv column city from customers.csv`
+- Also understood: `csv columns <columns> of <file>`, `csv columns <columns> from <file>`, `csv column <columns> of <file>`, `csv column <columns> from <file>`, `csv select <columns> from <file>`, `columns <columns> of csv <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `Import-Csv` and keeps the named columns with `Select-Object`. A name that is not a column of the file gives an empty column. The file is not changed.
+- The line it runs (PowerShell): `$c = (<columns>).Split(',').Trim(); Import-Csv -LiteralPath <file> | Select-Object -Property $c | Format-Table -AutoSize`
+
+### csv to json
+
+Prints the rows of a CSV file as JSON. No file is written.
+
+- How to type it: `csv to json <file>`
+- Examples: `csv to json customers.csv`
+- Also understood: `csv <file> to json`, `csv <file> as json`, `json from csv <file>`, `json of csv <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `Import-Csv` and prints it with `ConvertTo-Json` as a list of objects. Every value is written as text, as it is in the CSV file.
+- The line it runs (PowerShell): `ConvertTo-Json -InputObject @(Import-Csv -LiteralPath <file>)`
+
+## Clipboard
+
+Read the clipboard, put text or a path on it, save it to a file or clear it.
+
+### clipboard
+
+Shows the text that is on the clipboard.
+
+- How to type it: `clipboard`
+- Examples: `clipboard`, `what is on the clipboard`
+- Also understood: `paste`, `paste clipboard`, `in clipboard`, `on clipboard`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the clipboard with `Get-Clipboard -Raw` and prints it. The clipboard is not changed. Pictures and copied files are not shown.
+- The line it runs (PowerShell): `$c = Get-Clipboard -Raw; if ($null -eq $c -or $c -eq '') { 'The clipboard holds no text.' } else { $c }`
+
+### clipboard copy
+
+Puts the text you type on the clipboard, ready to paste with Ctrl+V.
+
+- How to type it: `clipboard copy <text>`
+- Examples: `clipboard copy Invoice 2026-118`, `put "Kind regards, A. Khan" on clipboard`
+- Also understood: `clipboard set <text>`, `put <text> on clipboard`, `put text <text> on clipboard`, `place <text> on clipboard`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `Set-Clipboard -Value` with your text. Whatever was on the clipboard before is replaced.
+- The line it runs (PowerShell): `Set-Clipboard -Value <text>`
+
+### clipboard from file
+
+Puts the whole text of a file on the clipboard.
+
+- How to type it: `clipboard from file <file>`
+- Examples: `clipboard from file notes.txt`
+- Also understood: `clipboard copy contents of <file>`, `clipboard copy text of <file>`, `put contents of <file> on clipboard`, `put text of <file> on clipboard`, `load <file> into clipboard`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `Get-Content -Raw` and passes the text to `Set-Clipboard`. Whatever was on the clipboard before is replaced. The file is not changed.
+- The line it runs (PowerShell): `Get-Content -LiteralPath <file> -Raw | Set-Clipboard`
+
+### clipboard copy current folder
+
+Puts the full path of the current folder on the clipboard.
+
+- How to type it: `clipboard copy current folder`
+- Examples: `clipboard copy current folder`
+- Also understood: `clipboard copy folder path`, `clipboard copy current path`, `put current folder on clipboard`, `put current path on clipboard`, `put folder path on clipboard`, `current folder to clipboard`
+- Safety: Safe. Runs straight away.
+- In Windows: Passes the working folder, `(Get-Location).Path`, to `Set-Clipboard`. Whatever was on the clipboard before is replaced.
+- The line it runs (PowerShell): `$p = (Get-Location).Path; Set-Clipboard -Value $p; 'On the clipboard: ' + $p`
+
+### clipboard copy path of
+
+Puts the full path of a file or folder on the clipboard.
+
+- How to type it: `clipboard copy path of <file or folder>`
+- Examples: `clipboard copy path of report.pdf`
+- Also understood: `clipboard copy full path of <target>`, `put path of <target> on clipboard`, `put full path of <target> on clipboard`, `full path of <target> to clipboard`
+- Safety: Safe. Runs straight away.
+- In Windows: Works out the full path of the item and passes it to `Set-Clipboard`. Whatever was on the clipboard before is replaced. The item itself is not copied.
+- The line it runs (PowerShell): `$p = <target>; Set-Clipboard -Value $p; 'On the clipboard: ' + $p`
+
+### save clipboard
+
+Saves the text on the clipboard to a new file. An existing file is never replaced.
+
+- How to type it: `save clipboard to <file>`
+- Examples: `save clipboard to snippet.txt`
+- Also understood: `clipboard to file <file>`, `paste clipboard into file <file>`, `paste clipboard to file <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the clipboard with `Get-Clipboard -Raw` and writes the text to a new UTF-8 file. If a file with that name already exists, or the clipboard holds no text, nothing is written.
+- The line it runs (PowerShell): `$p = <file>; $c = Get-Clipboard -Raw; if (Test-Path -LiteralPath $p) { 'Not saved: ' + $p + ' already exists. Choose another name.' } elseif ($null -eq $c -or $c -eq '') { 'Not saved: the clipboard holds no text.' } else { $s = New-Object System.IO.FileStream($p, [System.IO.FileMode]::CreateNew); $w = New-Object System.IO.StreamWriter($s, (New-Object System.Text.UTF8Encoding($true))); $w.Write($c); $w.Close(); 'Saved the clipboard text to ' + $p }`
+
+### clear clipboard
+
+Removes whatever is on the clipboard.
+
+- How to type it: `clear clipboard`
+- Examples: `clear clipboard`
+- Also understood: `empty clipboard`, `clipboard clear`, `wipe clipboard`, `discard clipboard`
+- Safety: Safe. Runs straight away.
+- In Windows: Calls the Windows clipboard `Clear` function through .NET. Items already kept in the Windows clipboard history (Win+V) stay there; clear those in Settings > System > Clipboard.
+- The line it runs (PowerShell): `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::Clear(); 'The clipboard is empty.'`
+
+## Screenshots
+
+Capture the screen or an area to a picture file and see saved screenshots.
+
+### screenshot
+
+Captures the whole screen now and saves it as a PNG picture in Pictures\Screenshots.
+
+- How to type it: `screenshot`
+- Examples: `screenshot`, `take a screenshot`
+- Also understood: `take screenshot`, `take screenshot of screen`, `capture screen`, `screen capture`
+- Safety: Safe. Runs straight away.
+- In Windows: Copies the picture of all connected screens with the .NET `Graphics.CopyFromScreen` method and saves it as `Screenshot <date> <time>.png` in the Screenshots folder inside your Pictures folder, which is created if it is missing. This window is part of the picture; use `screenshot in 5 seconds` to switch to another window first.
+- The line it runs (PowerShell): `Add-Type -Namespace Native -Name Dpi -MemberDefinition ('[DllImport(' + [char]34 + 'user32.dll' + [char]34 + ')] public static extern bool SetProcessDPIAware();'); [Native.Dpi]::SetProcessDPIAware() | Out-Null; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f = Join-Path $d ('Screenshot ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.png'); $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object System.Drawing.Bitmap($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose(); $i.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose(); 'Saved ' + $f`
+
+### screenshot in seconds
+
+Waits the number of seconds you give, then captures the whole screen and saves it as a PNG picture in Pictures\Screenshots.
+
+- How to type it: `screenshot in <seconds> seconds`
+- Examples: `screenshot in 5 seconds`
+- Also understood: `screenshot in <seconds> seconds`, `screenshot in <seconds>`, `screenshot after <seconds> seconds`, `take screenshot in <seconds> seconds`, `take screenshot after <seconds> seconds`, `capture screen in <seconds> seconds`, `delayed screenshot <seconds>`
+- Safety: Safe. Runs straight away.
+- In Windows: Waits with `Start-Sleep`, so that you can bring another window to the front, then copies the picture of all connected screens with the .NET `Graphics.CopyFromScreen` method and saves it as `Screenshot <date> <time>.png` in the Screenshots folder inside your Pictures folder.
+- The line it runs (PowerShell): `Add-Type -Namespace Native -Name Dpi -MemberDefinition ('[DllImport(' + [char]34 + 'user32.dll' + [char]34 + ')] public static extern bool SetProcessDPIAware();'); [Native.Dpi]::SetProcessDPIAware() | Out-Null; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; 'Capturing the screen in ' + <seconds> + ' seconds.'; Start-Sleep -Seconds <seconds>; $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f = Join-Path $d ('Screenshot ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.png'); $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object System.Drawing.Bitmap($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose(); $i.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose(); 'Saved ' + $f`
+
+### snip
+
+Opens the Windows screen-snipping bar so that you can select the area, window or screen to capture.
+
+- How to type it: `snip`
+- Examples: `snip`, `screenshot area`
+- Also understood: `screen snip`, `screenshot area`, `screenshot of area`, `screenshot region`, `capture area`, `capture area of screen`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the address `ms-screenclip:`, which starts the snipping bar of Snip & Sketch on Windows 10 and of Snipping Tool on Windows 11, the same as pressing Win+Shift+S. Windows puts the capture on the clipboard.
+- The line it runs (cmd): `start ms-screenclip:`
+
+### screenshots folder
+
+Opens the Screenshots folder of your Pictures folder in File Explorer.
+
+- How to type it: `screenshots folder`
+- Examples: `screenshots folder`
+- Also understood: `screenshot folder`, `browse screenshots`, `screenshots in explorer`, `screenshots location`, `folder of screenshots`
+- Safety: Safe. Runs straight away.
+- In Windows: Finds your Pictures folder through Windows, so a Pictures folder that was moved to OneDrive is followed, and opens its Screenshots folder with `Invoke-Item`. Win+PrtScn saves its pictures in the same folder.
+- The line it runs (PowerShell): `$d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (Test-Path -LiteralPath $d) { Invoke-Item -LiteralPath $d; 'Opened ' + $d } else { 'There is no Screenshots folder yet. It will be created at ' + $d + ' when the first screenshot is saved.' }`
+
+### recent screenshots
+
+Lists the fifteen newest files in the Screenshots folder, newest first.
+
+- How to type it: `recent screenshots`
+- Examples: `recent screenshots`
+- Also understood: `latest screenshots`, `last screenshots`, `newest screenshots`, `screenshots`, `saved screenshots`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Screenshots folder inside your Pictures folder with `Get-ChildItem` and sorts the files by the time they were last written.
+- The line it runs (PowerShell): `$d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (Test-Path -LiteralPath $d) { Get-ChildItem -LiteralPath $d -File | Sort-Object LastWriteTime -Descending | Select-Object -First 15 -Property Name, LastWriteTime, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } } | Format-Table -AutoSize } else { 'There is no Screenshots folder yet: ' + $d }`
+
+## Date, time and numbers
+
+Clock, calendar, days between dates, sums, percentages and temperatures.
+
+### now
+
+Shows the current date and time of this PC.
+
+- How to type it: `now`
+- Examples: `now`, `what time is it`
+- Also understood: `current time`, `current date`, `current date and time`, `today`, `todays date`, `what time is it`, `what day is it`, `clock`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the PC clock with `Get-Date` and prints the weekday, the date and the time in 24-hour form.
+- The line it runs (PowerShell): `Get-Date -Format 'dddd, d MMMM yyyy, HH:mm:ss'`
+
+### utc time
+
+Shows the current date and time in Coordinated Universal Time (UTC).
+
+- How to type it: `utc time`
+- Examples: `utc time`
+- Also understood: `utc`, `utc now`, `current utc time`, `universal time`, `gmt time`, `gmt`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the PC clock with `Get-Date` and converts it with `ToUniversalTime`.
+- The line it runs (PowerShell): `(Get-Date).ToUniversalTime().ToString('dddd, d MMMM yyyy, HH:mm:ss') + ' UTC'`
+
+### timezone
+
+Shows the time zone this PC is set to and its present difference from UTC.
+
+- How to type it: `timezone`
+- Examples: `timezone`
+- Also understood: `current timezone`, `current time zone`, `which time zone`, `which time zone am i in`, `utc offset`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the time zone setting with `Get-TimeZone`. Nothing is changed.
+- The line it runs (PowerShell): `$z = Get-TimeZone; $n = Get-Date; [pscustomobject]@{ 'Time zone' = $z.DisplayName; 'Windows name' = $z.Id; 'UTC offset now' = $z.GetUtcOffset($n).ToString(); 'Daylight saving time now' = $z.IsDaylightSavingTime($n) } | Format-List`
+
+### week number
+
+Shows the ISO week number of today, the day of the year and the days left in the year.
+
+- How to type it: `week number`
+- Examples: `week number`
+- Also understood: `week of year`, `current week`, `which week is it`, `iso week`, `day of year`, `days left in year`
+- Safety: Safe. Runs straight away.
+- In Windows: Works the numbers out from the PC clock. The week number follows ISO 8601: weeks start on Monday and week 1 is the week with the first Thursday of the year.
+- The line it runs (PowerShell): `$d = Get-Date; $t = $d.AddDays(3 - (([int]$d.DayOfWeek + 6) % 7)); [pscustomobject]@{ 'Date' = $d.ToString('dddd, d MMMM yyyy'); 'ISO week number' = [int][math]::Floor(($t.DayOfYear - 1) / 7) + 1; 'Day of year' = $d.DayOfYear; 'Days left in year' = (Get-Date -Year $d.Year -Month 12 -Day 31).DayOfYear - $d.DayOfYear } | Format-List`
+
+### calendar
+
+Shows a calendar of the current month, with weeks starting on Monday.
+
+- How to type it: `calendar`
+- Examples: `calendar`
+- Also understood: `month calendar`, `this month`
+- Safety: Safe. Runs straight away.
+- In Windows: Builds the month from the PC clock and prints one line per week. Nothing is read from a calendar account.
+- The line it runs (PowerShell): `$t = Get-Date; $f = Get-Date -Year $t.Year -Month $t.Month -Day 1; $t.ToString('MMMM yyyy'); 'Mo Tu We Th Fr Sa Su'; $l = '   ' * (([int]$f.DayOfWeek + 6) % 7); 1..([datetime]::DaysInMonth($t.Year, $t.Month)) | ForEach-Object { $l += ([string]$_).PadLeft(2) + ' '; if ($l.Length -ge 21) { $l; $l = '' } }; if ($l) { $l }`
+
+### days until
+
+Counts the days from today to a date, or since a date that has passed.
+
+- How to type it: `days until <date>`
+- Examples: `days until 2027-01-01`, `days until 25 December 2026`
+- Also understood: `days till <date>`, `days to <date>`, `days since <date>`, `days between today and <date>`, `how many days until <date>`, `how many days since <date>`, `how many days to <date>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the date with the .NET `DateTime.Parse` method, which follows the date format of your Windows region, and subtracts today. The date is printed back in full so that you can see how it was read.
+- The line it runs (PowerShell): `$d = [datetime]::Parse(<date>).Date; $n = ($d - (Get-Date).Date).Days; $s = $d.ToString('dddd, d MMMM yyyy'); if ($n -gt 0) { [string]$n + ' days until ' + $s } elseif ($n -lt 0) { [string](-$n) + ' days since ' + $s } else { 'That date is today: ' + $s }`
+
+### days between
+
+Counts the days between two dates.
+
+- How to type it: `days between <date> and <date>`
+- Examples: `days between 2026-12-11 and 2027-03-01`
+- Also understood: `days from <from> to <to>`, `how many days between <from> and <to>`, `how many days from <from> to <to>`, `number of days between <from> and <to>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads both dates with the .NET `DateTime.Parse` method, which follows the date format of your Windows region, and subtracts one from the other. Both dates are printed back in full so that you can see how they were read.
+- The line it runs (PowerShell): `$a = [datetime]::Parse(<from>).Date; $b = [datetime]::Parse(<to>).Date; [string][math]::Abs(($b - $a).Days) + ' days between ' + $a.ToString('dddd, d MMMM yyyy') + ' and ' + $b.ToString('dddd, d MMMM yyyy')`
+
+### calculate
+
+Works out an arithmetic expression with numbers, brackets and the signs + - * / and % (remainder).
+
+- How to type it: `calculate <expression>`
+- Examples: `calculate (1250 + 380) * 1.17`, `how much is 4096 / 3`
+- Also understood: `compute <expression>`, `evaluate <expression>`, `work out <expression>`, `how much is <expression>`, `result of <expression>`
+- Safety: Safe. Runs straight away.
+- In Windows: Passes the expression to PowerShell, which follows the usual order of operations. Only digits, spaces, the decimal point, brackets and + - * / % are accepted; anything else is refused before PowerShell sees it.
+- The line it runs (PowerShell): `<expression>`
+
+### percent of
+
+Works out a percentage of a number, for example 15 percent of 2400.
+
+- How to type it: `percent <percentage> of <number>`
+- Examples: `what is 15 percent of 2400`, `percent 7.5 of 1200`
+- Also understood: `percent <percent> of <total>`, `percentage <percent> of <total>`, `what is <percent> percent of <total>`, `how much is <percent> percent of <total>`, `calculate <percent> percent of <total>`
+- Safety: Safe. Runs straight away.
+- In Windows: Multiplies the two numbers and divides by 100 in PowerShell. Decimal points are accepted.
+- The line it runs (PowerShell): `(<percent>) * (<total>) / 100`
+
+### what percent
+
+Works out what percentage one number is of another, for example 45 of 60 is 75 percent.
+
+- How to type it: `what percent is <part> of <total>`
+- Examples: `what percent is 45 of 60`
+- Also understood: `percent that <part> is of <total>`, `share of <part> in <total>`, `ratio of <part> to <total> in percent`
+- Safety: Safe. Runs straight away.
+- In Windows: Divides the first number by the second and multiplies by 100 in PowerShell, rounded to two decimal places.
+- The line it runs (PowerShell): `[string][math]::Round((<part>) / (<total>) * 100, 2) + ' percent'`
+
+### celsius to fahrenheit
+
+Converts a temperature from degrees Celsius to degrees Fahrenheit.
+
+- How to type it: `celsius to fahrenheit <degrees>`
+- Examples: `celsius to fahrenheit 37.5`, `celsius -5 to fahrenheit`
+- Also understood: `celsius <value> to fahrenheit`, `celsius <value> in fahrenheit`, `c to f <value>`, `fahrenheit of <value> celsius`
+- Safety: Safe. Runs straight away.
+- In Windows: Multiplies by 9, divides by 5 and adds 32 in PowerShell, rounded to one decimal place.
+- The line it runs (PowerShell): `[string][math]::Round((<value>) * 9 / 5 + 32, 1) + ' F'`
+
+### fahrenheit to celsius
+
+Converts a temperature from degrees Fahrenheit to degrees Celsius.
+
+- How to type it: `fahrenheit to celsius <degrees>`
+- Examples: `fahrenheit to celsius 98.6`
+- Also understood: `fahrenheit <value> to celsius`, `fahrenheit <value> in celsius`, `f to c <value>`, `celsius of <value> fahrenheit`
+- Safety: Safe. Runs straight away.
+- In Windows: Subtracts 32, multiplies by 5 and divides by 9 in PowerShell, rounded to one decimal place.
+- The line it runs (PowerShell): `[string][math]::Round(((<value>) - 32) * 5 / 9, 1) + ' C'`
+
+### random number
+
+Picks a random whole number between two numbers, both included.
+
+- How to type it: `random number between <lowest> and <highest>`
+- Examples: `random number between 1 and 100`
+- Also understood: `random between <low> and <high>`, `random from <low> to <high>`, `pick number between <low> and <high>`, `pick number from <low> to <high>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `Get-Random` with the lowest number as the minimum and the highest number plus one as the maximum, so that both ends can be picked.
+- The line it runs (PowerShell): `Get-Random -Minimum <low> -Maximum (<high> + 1)`
+
+### sync clock
+
+Sets the PC clock from the internet time server that Windows is configured to use.
+
+- How to type it: `sync clock`
+- Examples: `sync clock`
+- Also understood: `sync time`, `synchronise clock`, `synchronize clock`, `resync clock`, `correct clock`, `fix clock`, `clock sync`
+- Safety: **Caution.** Asks yes or no first. This sets the PC clock from the internet time server now. The clock can jump forwards or backwards, which may disturb programs that are timing, recording or logging; the old time is not kept.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `w32tm /resync` in an administrator window, which asks the Windows Time service to synchronise straight away. The time server and the time zone are not changed.
+- The line it runs (cmd): `w32tm /resync`
+
+## Developer tools
+
+Helpers for programmers: PATH, hashes, Base64, JSON, new identifiers, hosts file.
+
+### path entries
+
+Lists the folders of PATH, one per line, in the order Windows searches them for programs.
+
+- How to type it: `path entries`
+- Examples: `folders in path`
+- Also understood: `folders in path`, `entries in path`, `search path`, `environment path`, `program search folders`
+- Safety: Safe. Runs straight away.
+- In Windows: Splits the PATH variable this shell runs with at every semicolon, the same list `echo %PATH%` prints on one long line.
+- The line it runs (PowerShell): `$env:Path -split ';' | Where-Object { $_ }`
+
+### add to path
+
+Adds a folder to the PATH of your user account, so programs in it can be started by name.
+
+- How to type it: `add <folder> to path`
+- Examples: `add tools to path`, `add "C:\Program Files\MyTool\bin" to path`
+- Also understood: `add <folder> to path`, `add <folder> to user path`, `add folder <folder> to path`, `append <folder> to path`, `put <folder> in path`
+- Safety: **Caution.** Asks yes or no first. This adds <folder> to the PATH of your user account. Programs in that folder can then be started by name from any window, and they are found only by windows opened afterwards.
+- In Windows: Reads the user PATH, appends the folder if it is not already listed and saves it with `[Environment]::SetEnvironmentVariable`. It does not use `setx`, which can cut a long PATH short. The system PATH is not touched.
+- The line it runs (PowerShell): `$d = <folder>; if (-not (Test-Path -LiteralPath $d -PathType Container)) { 'This is a file, not a folder. PATH takes folders only. Nothing was changed.'; return }; $p = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }); if (@($p | Where-Object { $_.TrimEnd('\') -eq $d.TrimEnd('\') }).Count -gt 0) { 'This folder is already in your user PATH. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable('Path', (($p + $d) -join ';'), 'User'); 'Added to your user PATH. Open a new window to use it.' }`
+
+### hash of file
+
+Calculates the SHA-256 hash of a file, for comparing it with a published checksum.
+
+- How to type it: `hash of <file>`
+- Examples: `hash of setup.exe`
+- Also understood: `hash of <file>`, `hash <file>`, `checksum of <file>`, `sha256 of <file>`, `file hash <file>`, `fingerprint of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `Get-FileHash -Algorithm SHA256` on the file. The file is only read.
+- The line it runs (PowerShell): `Get-FileHash -Algorithm SHA256 -LiteralPath <file> | Format-List`
+
+### hash of file with algorithm
+
+Calculates the hash of a file with the algorithm you name: MD5, SHA1, SHA256, SHA384 or SHA512.
+
+- How to type it: `hash of <file> with <algorithm>`
+- Examples: `hash of setup.exe with md5`, `checksum of backup.zip using sha1`
+- Also understood: `hash of <file> with <algorithm>`, `hash <file> with <algorithm>`, `hash of <file> using <algorithm>`, `checksum of <file> with <algorithm>`, `checksum of <file> using <algorithm>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `Get-FileHash` with the algorithm you name. MD5 and SHA1 are suitable for comparing with an older published checksum, not for security.
+- The line it runs (PowerShell): `Get-FileHash -Algorithm <algorithm> -LiteralPath <file> | Format-List`
+
+### encode base64
+
+Converts text to Base64.
+
+- How to type it: `encode <text> to base64`
+- Examples: `encode hello world to base64`
+- Also understood: `encode <text> to base64`, `base64 encode <text>`, `base64 of <text>`, `convert <text> to base64`, `text to base64 <text>`
+- Safety: Safe. Runs straight away.
+- In Windows: Takes the UTF-8 bytes of the text and prints them as Base64 with `[Convert]::ToBase64String`.
+- The line it runs (PowerShell): `[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(<text>))`
+
+### decode base64
+
+Converts Base64 back to readable text.
+
+- How to type it: `decode base64 <text>`
+- Examples: `decode base64 aGVsbG8gd29ybGQ=`
+- Also understood: `base64 decode <text>`, `decode <text> from base64`, `convert base64 <text> to text`, `base64 to text <text>`
+- Safety: Safe. Runs straight away.
+- In Windows: Decodes the Base64 with `[Convert]::FromBase64String` and prints the bytes as UTF-8 text.
+- The line it runs (PowerShell): `[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(<text>))`
+
+### pretty print json
+
+Prints a JSON file with line breaks and indentation so it is easy to read. The file is not changed.
+
+- How to type it: `pretty print json <file>`
+- Examples: `pretty print json package.json`
+- Also understood: `pretty json <file>`, `tidy json <file>`, `beautify json <file>`, `json format <file>`, `readable json <file>`, `format json <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file as UTF-8, parses it with `ConvertFrom-Json` and prints it again with `ConvertTo-Json -Depth 100`. Nothing is written to the file.
+- The line it runs (PowerShell): `ConvertTo-Json -InputObject (Get-Content -Raw -Encoding UTF8 -LiteralPath <file> | ConvertFrom-Json) -Depth 100`
+
+### check json
+
+Checks whether a file contains valid JSON and reports the first problem if it does not.
+
+- How to type it: `check json <file>`
+- Examples: `check json settings.json`
+- Also understood: `validate json <file>`, `is <file> valid json`, `json check <file>`, `test json <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file as UTF-8 and parses it with `ConvertFrom-Json`. The file is only read.
+- The line it runs (PowerShell): `try { $null = Get-Content -Raw -Encoding UTF8 -LiteralPath <file> -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop; 'Valid JSON.' } catch { 'Not valid JSON: ' + $_.Exception.Message }`
+
+### new id
+
+Creates a new random unique identifier (GUID, also called UUID).
+
+- How to type it: `new id`
+- Examples: `new id`, `new guid`
+- Also understood: `new guid`, `new uuid`, `generate id`, `generate guid`, `generate uuid`, `random guid`
+- Safety: Safe. Runs straight away.
+- In Windows: Prints the result of `[guid]::NewGuid()`, a random version 4 identifier.
+- The line it runs (PowerShell): `[guid]::NewGuid().ToString()`
+
+### dev check
+
+Shows which developer tools are installed and their versions: Git, Node.js, npm, Python, pip, Java, .NET, Visual Studio Code and Docker.
+
+- How to type it: `dev check`
+- Examples: `dev check`
+- Also understood: `developer check`, `developer tools`, `dev tools`, `check dev tools`, `installed developer tools`, `which developer tools are installed`, `tool versions`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks for git, node, npm, python, pip, java, dotnet, code and docker in the folders of PATH and asks each one it finds for its version (`--version`, or `-version` for Java). A missing tool is shown as not installed.
+- The line it runs (PowerShell): `'git','node','npm','python','pip','java','dotnet','code','docker' | ForEach-Object { $n = $_; $c = Get-Command $n -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; $v = 'not installed'; if ($c) { $a = if ($n -eq 'java') { '-version' } else { '--version' }; $global:LASTEXITCODE = 0; $o = & $c.Source $a 2>&1; if ($LASTEXITCODE -eq 0 -and $o) { $v = ([string]@($o)[0]).Trim() } elseif ($c.Source -like '*\WindowsApps\*') { $v = 'not installed (only the Microsoft Store shortcut is present)' } else { $v = 'found, but it did not report a version' } }; [pscustomobject]@{ Tool = $n; Version = $v } } | Format-Table -AutoSize`
+
+### which program
+
+Shows the full path of the program that runs when you type a command name.
+
+- How to type it: `which <name>`
+- Examples: `which python`, `location of command git`
+- Also understood: `which <name>`, `location of program <name>`, `location of command <name>`, `full path of command <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `where`, which searches the current folder and the folders of PATH. When several copies exist, the first line is the one Windows starts.
+- The line it runs (cmd): `where <name>`
+
+### hosts file
+
+Shows the Windows hosts file, which maps host names to IP addresses before DNS is asked.
+
+- How to type it: `hosts file`
+- Examples: `hosts file`
+- Also understood: `hosts`, `hosts entries`, `read hosts file`, `contents of hosts file`
+- Safety: Safe. Runs straight away.
+- In Windows: Prints `C:\Windows\System32\drivers\etc\hosts` with `type`. The file is only read.
+- The line it runs (cmd): `type %SystemRoot%\System32\drivers\etc\hosts`
+
+### edit hosts file
+
+Opens the Windows hosts file in Notepad with administrator rights so it can be changed and saved.
+
+- How to type it: `edit hosts file`
+- Examples: `edit hosts file`
+- Also understood: `edit hosts`, `change hosts file`, `modify hosts file`, `hosts file in notepad`
+- Safety: **Caution.** Asks yes or no first. This opens the hosts file in Notepad as administrator. A wrong line saved there can stop websites or local servers from being reached on this PC until the line is removed again.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Starts Notepad as administrator with `C:\Windows\System32\drivers\etc\hosts`. Nothing changes unless you save the file in Notepad.
+- The line it runs (cmd): `start notepad %SystemRoot%\System32\drivers\etc\hosts`
+
+## Git repositories
+
+Git in the current folder: status, history, branches, commits, pull, push, stash.
+
+### repo status
+
+Shows the current branch and which files are changed, staged or new in this Git repository.
+
+- How to type it: `repo status`
+- Examples: `repo status`
+- Also understood: `repository status`, `status of repo`, `status of repository`, `uncommitted changes`, `working tree status`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git status` in the current folder.
+- The line it runs (cmd): `git status`
+- Needs `git` to be installed.
+
+### repo history
+
+Shows the last 15 commits of the current branch, one line each.
+
+- How to type it: `repo history`
+- Examples: `repo history`
+- Also understood: `repository history`, `commit history`, `commit log`, `recent commits`, `last commits`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git log --oneline --decorate -n 15` without the pager.
+- The line it runs (cmd): `git --no-pager log --oneline --decorate -n 15`
+- Needs `git` to be installed.
+
+### repo history count
+
+Shows the number of most recent commits you ask for, one line each.
+
+- How to type it: `repo history <count>`
+- Examples: `repo history 30`, `last 5 commits`
+- Also understood: `repo history <count>`, `repository history <count>`, `commit history <count>`, `recent commits <count>`, `last <count> commits`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git log --oneline --decorate -n` with your number, without the pager.
+- The line it runs (cmd): `git --no-pager log --oneline --decorate -n <count>`
+- Needs `git` to be installed.
+
+### branches
+
+Lists the local and remote branches of this repository and marks the one you are on.
+
+- How to type it: `branches`
+- Examples: `branches`
+- Also understood: `repo branches`, `all branches`, `current branch`, `which branch am i on`, `branch overview`, `list branches`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git branch --all -vv` without the pager. The current branch is marked with a star.
+- The line it runs (cmd): `git --no-pager branch --all -vv`
+- Needs `git` to be installed.
+
+### new branch
+
+Creates a new branch from the current commit and switches to it.
+
+- How to type it: `new branch <name>`
+- Examples: `new branch feature/login`
+- Also understood: `create branch <name>`, `branch named <name>`, `branch off as <name>`, `create and switch to branch <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git switch -c` (Git 2.23 or newer). Your uncommitted changes come along to the new branch.
+- The line it runs (cmd): `git switch -c <name>`
+- Needs `git` to be installed.
+
+### switch branch
+
+Switches the working folder to another existing branch.
+
+- How to type it: `switch branch <name>`
+- Examples: `switch branch main`, `switch to branch feature/login`
+- Also understood: `switch to branch <name>`, `change branch to <name>`, `checkout branch <name>`, `use branch <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git switch` (Git 2.23 or newer). Git refuses the switch when it would overwrite uncommitted changes, so no work is lost.
+- The line it runs (cmd): `git switch <name>`
+- Needs `git` to be installed.
+
+### stage all
+
+Stages every change in the repository, including new and deleted files, for the next commit.
+
+- How to type it: `stage all`
+- Examples: `stage all`
+- Also understood: `stage everything`, `stage changes`, `add all changes`, `add all files to commit`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git add --all`. Files matched by .gitignore are left out. Staging can be reversed with `git restore --staged .`.
+- The line it runs (cmd): `git add --all`
+- Needs `git` to be installed.
+
+### commit all
+
+Stages every change and saves it as one commit with your message.
+
+- How to type it: `commit all <message>`
+- Examples: `commit all Fix the login redirect`, `commit all with message Add unit tests`
+- Also understood: `commit everything <message>`, `commit changes <message>`, `commit <message>`, `save commit <message>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git add --all` and then `git commit -m` with your message. The commit stays on this PC until you push, and it can be taken back with `undo last commit`.
+- The line it runs (cmd): `git add --all && git commit -m <message>`
+- Needs `git` to be installed.
+
+### pull
+
+Downloads the new commits of the current branch from the remote and merges them into your branch.
+
+- How to type it: `pull`
+- Examples: `pull`
+- Also understood: `get latest changes`, `sync from remote`, `download latest commits`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git pull`. Git stops without changing your files when the incoming commits would overwrite uncommitted changes.
+- The line it runs (cmd): `git pull`
+- Needs `git` to be installed.
+
+### push
+
+Uploads the commits of the current branch to the remote repository.
+
+- How to type it: `push`
+- Examples: `push`
+- Also understood: `upload commits`, `publish commits`, `send commits to remote`
+- Safety: **Caution.** Asks yes or no first. This uploads your local commits to the remote repository, where other people can see and download them. Once others have pulled them, they cannot be cleanly taken back.
+- In Windows: Runs `git push` for the current branch. Nothing is forced: Git refuses when the remote has commits you do not have yet.
+- The line it runs (cmd): `git push`
+- Needs `git` to be installed.
+
+### discard changes
+
+Throws away every uncommitted change to tracked files and returns them to the last commit.
+
+- How to type it: `discard changes`
+- Examples: `discard changes`
+- Also understood: `discard all changes`, `discard local changes`, `discard uncommitted changes`, `throw away changes`, `undo all changes`, `reset repo to last commit`
+- Safety: **Critical.** You must type `DISCARD` to continue. This returns every tracked file to the last commit. All edits you have not committed, staged or not, are lost for good; Git keeps no copy and the Recycle Bin is not used.
+- In Windows: Runs `git reset --hard HEAD`. New files that Git does not track yet are left in place.
+- The line it runs (cmd): `git reset --hard HEAD`
+- Needs `git` to be installed.
+
+### discard changes in file
+
+Throws away the uncommitted changes of one file and returns it to the last commit.
+
+- How to type it: `discard changes in <file>`
+- Examples: `discard changes in index.html`
+- Also understood: `discard changes in <file>`, `discard changes to <file>`, `discard changes of <file>`, `undo changes in <file>`, `throw away changes in <file>`, `reset file <file> to last commit`
+- Safety: **Critical.** You must type `DISCARD` to continue. This returns <file> to its state in the last commit. Every edit to it that you have not committed is lost for good; Git keeps no copy of uncommitted work.
+- In Windows: Runs `git restore --staged --worktree` on the file (Git 2.23 or newer). Other files are not touched.
+- The line it runs (cmd): `git restore --staged --worktree -- <file>`
+- Needs `git` to be installed.
+
+### undo last commit
+
+Takes back the last commit but keeps all of its changes staged in your files.
+
+- How to type it: `undo last commit`
+- Examples: `undo last commit`
+- Also understood: `undo commit`, `uncommit`, `take back last commit`, `cancel last commit`
+- Safety: **Caution.** Asks yes or no first. This removes the last commit from the current branch and keeps its changes staged. If that commit was already pushed, your branch and the remote will no longer agree.
+- In Windows: Runs `git reset --soft HEAD~1`. No file content changes. It cannot be used on the very first commit of a repository.
+- The line it runs (cmd): `git reset --soft HEAD~1`
+- Needs `git` to be installed.
+
+### stash changes
+
+Puts your uncommitted changes, including new files, aside so the working folder is clean.
+
+- How to type it: `stash changes`
+- Examples: `stash changes`
+- Also understood: `stash`, `stash my work`, `shelve changes`, `put changes aside`, `save changes for later`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git stash push --include-untracked`. The changes are kept in the stash until you bring them back with `restore stash`.
+- The line it runs (cmd): `git stash push --include-untracked`
+- Needs `git` to be installed.
+
+### restore stash
+
+Brings the most recently stashed changes back into the working folder.
+
+- How to type it: `restore stash`
+- Examples: `restore stash`
+- Also understood: `unstash`, `pop stash`, `apply stash`, `bring back stashed changes`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git stash pop`. If the changes conflict with the current files, Git reports the conflict and keeps the stash.
+- The line it runs (cmd): `git stash pop`
+- Needs `git` to be installed.
+
+### remotes
+
+Lists the remote repositories this repository is connected to, with their addresses.
+
+- How to type it: `remotes`
+- Examples: `remotes`
+- Also understood: `repo remotes`, `remote repositories`, `remote urls`, `remote addresses`, `remote list`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git remote -v`.
+- The line it runs (cmd): `git remote -v`
+- Needs `git` to be installed.
+
+### what changed
+
+Shows which files differ from the last commit and how many lines were added and removed in each.
+
+- How to type it: `what changed`
+- Examples: `what changed`
+- Also understood: `repo changes`, `changed files`, `change summary`, `summary of changes`, `changes since last commit`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git diff --stat HEAD` without the pager. Staged and unstaged changes are counted; new untracked files are not.
+- The line it runs (cmd): `git --no-pager diff --stat HEAD`
+- Needs `git` to be installed.
+
+### clone repo
+
+Downloads a copy of a Git repository into a new folder inside the current folder.
+
+- How to type it: `clone repo <address>`
+- Examples: `clone repo https://github.com/microsoft/terminal.git`
+- Also understood: `clone <url>`, `download repo <url>`, `download repository <url>`, `fetch repository <url>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git clone` with the address. The new folder is named after the repository.
+- The line it runs (cmd): `git clone <url>`
+- Needs `git` to be installed.
+
+## Language packages
+
+See and install the Python packages of pip and the global Node.js packages of npm.
+
+### installed python packages
+
+Lists the Python packages installed for the Python that pip belongs to, with their versions.
+
+- How to type it: `installed python packages`
+- Examples: `installed python packages`
+- Also understood: `packages for python`, `packages of python`, `modules installed in python`, `installed pip packages`, `python packages`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `pip list`.
+- The line it runs (cmd): `pip list`
+- Needs `pip` to be installed.
+
+### outdated python packages
+
+Lists the installed Python packages for which a newer version is available.
+
+- How to type it: `outdated python packages`
+- Examples: `outdated python packages`
+- Also understood: `outdated pip packages`, `old python packages`, `updates for python packages`, `which python packages are outdated`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `pip list --outdated`. It asks the package index on the internet, so it can take a little while. Nothing is installed.
+- The line it runs (cmd): `pip list --outdated`
+- Needs `pip` to be installed.
+
+### python package info
+
+Shows the version, summary, home page, install location and requirements of one installed Python package.
+
+- How to type it: `info about python package <name>`
+- Examples: `info about python package requests`
+- Also understood: `info about python package <name>`, `details of python package <name>`, `about python package <name>`, `installed version of python package <name>`, `describe python package <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `pip show` with the package name.
+- The line it runs (cmd): `pip show <name>`
+- Needs `pip` to be installed.
+
+### add python package
+
+Downloads a Python package and the packages it requires from the Python Package Index and installs them.
+
+- How to type it: `add python package <name>`
+- Examples: `add python package requests`, `add python package requests==2.32.3`
+- Also understood: `get python package <name>`, `download python package <name>`, `add pip package <name>`, `install python package <name>`
+- Safety: **Caution.** Asks yes or no first. This downloads <name> and the packages it requires from the Python Package Index and installs them. Installing can run code from the package, so check the spelling of the name.
+- In Windows: Runs `pip install` with the name. The package goes into the Python that pip belongs to, or into the virtual environment that is active. It can be removed with `pip uninstall`.
+- The line it runs (cmd): `pip install <name>`
+- Needs `pip` to be installed.
+
+### global node packages
+
+Lists the Node.js packages installed globally with npm, with their versions.
+
+- How to type it: `global node packages`
+- Examples: `global node packages`
+- Also understood: `installed node packages`, `global npm packages`, `installed npm packages`, `packages for node`, `node packages`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `npm list -g --depth=0`.
+- The line it runs (cmd): `npm list -g --depth=0`
+- Needs `npm` to be installed.
+
+### outdated node packages
+
+Lists the globally installed Node.js packages for which a newer version is available.
+
+- How to type it: `outdated node packages`
+- Examples: `outdated node packages`
+- Also understood: `outdated global node packages`, `outdated npm packages`, `old node packages`, `updates for node packages`, `which node packages are outdated`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `npm outdated -g`, which asks the npm registry on the internet. An empty answer means everything is current. Nothing is installed.
+- The line it runs (cmd): `npm outdated -g`
+- Needs `npm` to be installed.
+
+### add global node package
+
+Downloads a Node.js package from the npm registry and installs it globally, so its commands work in every folder.
+
+- How to type it: `add global node package <name>`
+- Examples: `add global node package typescript`, `add node package @angular/cli`
+- Also understood: `add node package <name>`, `get node package <name>`, `add npm package <name>`, `download node package <name>`, `install node package <name>`
+- Safety: **Caution.** Asks yes or no first. This downloads <name> from the npm registry and installs it for all your projects. Its install scripts and commands run with your rights, so check the spelling of the name.
+- In Windows: Runs `npm install -g` with the name. The package can be removed again with `npm uninstall -g`.
+- The line it runs (cmd): `npm install -g <name>`
+- Needs `npm` to be installed.
+
+## Environment
+
+Inspect and tidy the saved PATH and the saved variables of your user account.
+
+### saved path
+
+Lists the folders saved in PATH and shows whether each belongs to the system or to your user account.
+
+- How to type it: `saved path`
+- Examples: `saved path`, `user path`
+- Also understood: `user path`, `system path`, `user and system path`, `permanent path`, `scope of path entries`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the saved PATH of the system and of your user account with `[Environment]::GetEnvironmentVariable`. Nothing is changed.
+- The line it runs (PowerShell): `$(foreach ($s in @('Machine','System'),@('User','User')) { [Environment]::GetEnvironmentVariable('Path', $s[0]) -split ';' | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Scope = $s[1]; Folder = $_ } } }) | Format-Table -AutoSize`
+
+### check path
+
+Finds folders in the saved PATH that do not exist or are listed more than once.
+
+- How to type it: `check path`
+- Examples: `check path`
+- Also understood: `problems in path`, `broken path entries`, `missing path folders`, `validate path`, `invalid path entries`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the saved PATH of the system and of your user account and tests every folder with `Test-Path`. Nothing is changed.
+- The line it runs (PowerShell): `$seen = @{ }; $bad = @($(foreach ($s in @('Machine','System'),@('User','User')) { [Environment]::GetEnvironmentVariable('Path', $s[0]) -split ';' | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Scope = $s[1]; Folder = $_ } } }) | ForEach-Object { $k = $_.Scope + '|' + $_.Folder.TrimEnd('\').ToLower(); $p = if (-not (Test-Path -LiteralPath $_.Folder)) { 'folder does not exist' } elseif ($seen[$k]) { 'listed more than once' } else { $null }; $seen[$k] = $true; if ($p) { [pscustomobject]@{ Scope = $_.Scope; Folder = $_.Folder; Problem = $p } } }); if ($bad.Count -gt 0) { $bad | Format-Table -AutoSize } else { 'No problems found: every folder in PATH exists and none is listed twice.' }`
+
+### take out of path
+
+Takes one folder out of the PATH of your user account. The folder itself is not deleted.
+
+- How to type it: `take <folder> out of path`
+- Examples: `take tools out of path`, `drop "C:\Old Tools\bin" from path`
+- Also understood: `take <folder> out of path`, `take <folder> out of user path`, `drop <folder> from path`, `exclude <folder> from path`, `strip <folder> from path`
+- Safety: **Caution.** Asks yes or no first. This takes <folder> out of the PATH of your user account, so programs in it can no longer be started by name in new windows. The folder and its files stay, and it can be added back.
+- In Windows: Reads the user PATH, leaves out the entry for this folder and saves the rest with `[Environment]::SetEnvironmentVariable`. The system PATH is not touched.
+- The line it runs (PowerShell): `$d = <folder>; $p = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }); $n = @($p | Where-Object { $_.TrimEnd('\') -ne $d.TrimEnd('\') }); if ($n.Count -eq $p.Count) { 'This folder is not in your user PATH. Nothing was changed.' } elseif ($n.Count -eq 0) { 'Refused: this is the only folder in your user PATH. Use the Environment Variables window to empty it.' } else { [Environment]::SetEnvironmentVariable('Path', ($n -join ';'), 'User'); 'Removed from your user PATH. Open a new window to see the change.' }`
+
+### unset variable
+
+Removes a saved environment variable from your user account.
+
+- How to type it: `unset variable <name>`
+- Examples: `unset variable JAVA_HOME`
+- Also understood: `unset environment variable <name>`, `clear variable <name>`, `drop variable <name>`, `forget variable <name>`, `remove variable <name>`, `delete variable <name>`
+- Safety: **Caution.** Asks yes or no first. This removes the saved variable <name> from your user account. Programs that read it will not find it the next time they start, and the old value is not kept anywhere.
+- In Windows: Removes the variable with `[Environment]::SetEnvironmentVariable(name, $null, 'User')`, the same as Delete in the Environment Variables window. System variables are not touched, and Path is refused.
+- The line it runs (PowerShell): `$n = <name>; if ($n -eq 'Path') { 'Refused: removing Path would delete your whole user PATH. To take one folder out, type: take <folder> out of path' } elseif ($null -eq [Environment]::GetEnvironmentVariable($n, 'User')) { 'Your user account has no variable named ' + $n + '. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable($n, $null, 'User'); 'The user variable ' + $n + ' was removed. Open a new window to see the change.' }`
+
+### edit variables
+
+Opens the Windows Environment Variables window, where variables and PATH can be edited by hand.
+
+- How to type it: `edit variables`
+- Examples: `edit variables`
+- Also understood: `edit environment variables`, `environment variables window`, `environment variables dialog`, `variables window`, `edit path`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the window with `rundll32 sysdm.cpl,EditEnvironmentVariables`. Opened this way it edits the variables of your user account; the system variables need the administrator route through System Properties.
+- The line it runs (cmd): `rundll32.exe sysdm.cpl,EditEnvironmentVariables`
+
+## Archives and hashing
+
+Look inside archives, pack and unpack tar archives, and check SHA-256 values.
+
+### archive contents
+
+Lists the files inside a .zip, .tar, .tar.gz or .tgz archive without unpacking it.
+
+- How to type it: `archive contents <archive>`
+- Examples: `archive contents reports.zip`, `what is in archive backup.tar.gz`
+- Also understood: `contents of archive <archive>`, `contents of zip <archive>`, `zip contents <archive>`, `what is in archive <archive>`, `what is in zip <archive>`, `look inside archive <archive>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `tar -tvf <archive>` with the tar program that is part of Windows. Nothing is written to the disk.
+- The line it runs (cmd): `tar -tvf <archive>`
+- Needs `tar` to be installed.
+
+### unpack tar
+
+Unpacks a .tar, .tar.gz or .tgz archive into the current folder. Files that already exist are kept as they are.
+
+- How to type it: `unpack tar <archive>`
+- Examples: `unpack tar backup.tar.gz`
+- Also understood: `untar <archive>`, `extract tar <archive>`, `extract tar archive <archive>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `tar -x -k -f <archive>` in the current folder. The switch -k tells tar not to replace existing files.
+- The line it runs (cmd): `tar -x -k -f <archive>`
+- Needs `tar` to be installed.
+
+### unpack tar to
+
+Unpacks a .tar, .tar.gz or .tgz archive into the folder you name, creating that folder when needed. Files that already exist are kept as they are.
+
+- How to type it: `unpack tar <archive> to <folder>`
+- Examples: `unpack tar backup.tar.gz to Restored`
+- Also understood: `unpack tar <archive> to <destination>`, `unpack tar <archive> into <destination>`, `untar <archive> to <destination>`, `untar <archive> into <destination>`, `extract tar <archive> to <destination>`, `extract tar <archive> into <destination>`
+- Safety: Safe. Runs straight away.
+- In Windows: Creates the folder when it is missing, then runs `tar -x -k -f <archive> -C <folder>`. The switch -k tells tar not to replace existing files.
+- The line it runs (cmd): `(if not exist <destination> mkdir <destination>) & tar -x -k -f <archive> -C <destination>`
+- Needs `tar` to be installed.
+
+### create tar
+
+Packs the contents of a folder into a gzip-compressed tar archive (.tar.gz). An existing archive is never replaced.
+
+- How to type it: `create tar <archive.tar.gz> from <folder>`
+- Examples: `create tar reports.tar.gz from Reports`
+- Also understood: `new tar <archive> from <folder>`, `pack folder <folder> into tar <archive>`, `compress folder <folder> to tar <archive>`
+- Safety: Safe. Runs straight away.
+- In Windows: Checks that the archive does not exist yet, then runs `tar -czf <archive> -C <folder> .`. Save the archive outside the folder that is being packed.
+- The line it runs (cmd): `if exist <archive> (echo That archive already exists. Nothing was packed.) else (tar -czf <archive> -C <folder> .)`
+- Needs `tar` to be installed.
+
+### check hash
+
+Compares the SHA-256 value of a file with the value you expect, for example the one published on a download page, and prints MATCH or DIFFERENT.
+
+- How to type it: `check hash of <file> against <expected value>`
+- Examples: `check hash of setup.exe against 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`
+- Also understood: `check <file> against hash <hash>`, `check sha256 of <file> against <hash>`, `does <file> match hash <hash>`, `confirm hash of <file> is <hash>`, `validate <file> against hash <hash>`
+- Safety: Safe. Runs straight away.
+- In Windows: Calculates the value with `Get-FileHash -Algorithm SHA256` and compares it with yours. Upper and lower case are treated the same.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; $h = (Get-FileHash -Algorithm SHA256 -LiteralPath <file>).Hash; if ($h -eq <hash>) { 'MATCH - the file has the expected SHA-256 value.' } else { 'DIFFERENT - the SHA-256 value of the file is ' + $h }`
+
+### hash text
+
+Prints the SHA-256 value of a piece of text. Put the text in double quotes to keep its spacing exactly as typed.
+
+- How to type it: `hash text <text>`
+- Examples: `hash text hello`, `hash text "hello world"`
+- Also understood: `hash of text <text>`, `sha256 of text <text>`, `sha256 text <text>`, `checksum of text <text>`
+- Safety: Safe. Runs straight away.
+- In Windows: Encodes the text as UTF-8 and hashes it with the SHA256 class of .NET, printing lower-case hexadecimal.
+- The line it runs (PowerShell): `$s = [Security.Cryptography.SHA256]::Create(); -join ($s.ComputeHash([Text.Encoding]::UTF8.GetBytes(<text>)) | ForEach-Object { $_.ToString('x2') })`
+
+### folder hashes
+
+Shows the SHA-256 value of every file directly inside a folder as a short table. Subfolders are not included.
+
+- How to type it: `folder hashes <folder>`
+- Examples: `folder hashes Downloads`
+- Also understood: `hashes of folder <folder>`, `hashes of files in <folder>`, `hash every file in <folder>`, `checksums of folder <folder>`, `hash folder <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `Get-FileHash -Algorithm SHA256` on each file that `Get-ChildItem -File` finds in the folder.
+- The line it runs (PowerShell): `Get-ChildItem -LiteralPath <folder> -File | Get-FileHash -Algorithm SHA256 | Select-Object Hash, @{ Name = 'File'; Expression = { Split-Path -Leaf $_.Path } } | Format-Table -AutoSize`
+
+### same content
+
+Tells whether two files have exactly the same content, whatever their names and dates are, and prints SAME or DIFFERENT.
+
+- How to type it: `same content <first file> and <second file>`
+- Examples: `same content report.docx and report-copy.docx`, `is setup.exe identical to setup-copy.exe`
+- Also understood: `do <first> and <second> have the same content`, `are files <first> and <second> the same`, `is <first> the same as <second>`, `is <first> identical to <second>`
+- Safety: Safe. Runs straight away.
+- In Windows: Calculates the SHA-256 value of both files with `Get-FileHash` and compares the two values.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; if ((Get-FileHash -Algorithm SHA256 -LiteralPath <first>).Hash -eq (Get-FileHash -Algorithm SHA256 -LiteralPath <second>).Hash) { 'SAME - both files have exactly the same content.' } else { 'DIFFERENT - the content of the two files is not the same.' }`
+
+## Registry
+
+Read registry keys and values, back them up, and change or remove them with care.
+
+### registry key
+
+Shows the values stored in one registry key, and the names of the keys directly under it.
+
+- How to type it: `registry key <key path>`
+- Examples: `registry key HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, `registry key "HKCU\Control Panel\Desktop"`
+- Also understood: `registry values of <key>`, `registry values in <key>`, `values of registry key <key>`, `read registry key <key>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `reg query` on the key. Write the key with a short root such as HKCU or HKLM, and put it in double quotes when it contains spaces.
+- The line it runs (cmd): `reg query <key>`
+
+### registry value
+
+Shows one named value of a registry key, with its type and data.
+
+- How to type it: `registry value <value name> in <key path>`
+- Examples: `registry value WallPaper in "HKCU\Control Panel\Desktop"`
+- Also understood: `read registry value <name> in <key>`, `read registry value <name> from <key>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `reg query <key> /v <name>`, which prints the value name, its type and its data.
+- The line it runs (cmd): `reg query <key> /v <name>`
+
+### registry subkeys
+
+Lists the keys that sit directly under a registry key, without their values.
+
+- How to type it: `registry subkeys of <key path>`
+- Examples: `registry subkeys of HKCU\Software\Microsoft`
+- Also understood: `registry keys under <key>`, `subkeys of <key>`, `sub keys of <key>`, `keys under registry key <key>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the key through the PowerShell registry provider with `Get-ChildItem` and prints the full name of each sub-key.
+- The line it runs (PowerShell): `Get-ChildItem -LiteralPath ('Registry::' + <key>) | ForEach-Object { $_.Name }`
+
+### registry search
+
+Searches a registry key and everything under it for a word in key names, value names and data. On a large key this can take several minutes.
+
+- How to type it: `registry search <key path> for <word>`
+- Examples: `registry search HKCU\Software for OneDrive`
+- Also understood: `search registry <key> for <word>`, `search registry key <key> for <word>`, `look in registry <key> for <word>`, `look in registry key <key> for <word>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `reg query <key> /f <word> /s`. Press Ctrl+C to stop a search that takes too long.
+- The line it runs (cmd): `reg query <key> /f <word> /s`
+
+### export registry key
+
+Saves a registry key, with everything under it, to a .reg file that can be imported again later. An existing file is never replaced.
+
+- How to type it: `export registry key <key path> to <file.reg>`
+- Examples: `export registry key HKCU\Software\Microsoft\Windows\CurrentVersion\Run to run-backup.reg`
+- Also understood: `export registry <key> to <file>`, `back up registry key <key> to <file>`, `backup registry key <key> to <file>`, `save registry key <key> to <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Checks that the file does not exist yet, then runs `reg export <key> <file>`. Give the file a name that ends with .reg.
+- The line it runs (cmd): `if exist <file> (echo That file already exists. Nothing was exported.) else (reg export <key> <file>)`
+
+### change registry value
+
+Writes a text value (REG_SZ) into a registry key, creating the key and the value when they do not exist.
+
+- How to type it: `change registry value <value name> in <key path> to <text>`
+- Examples: `change registry value Greeting in HKCU\Software\Contoso to "Good morning"`
+- Also understood: `change registry text <name> in <key> to <value>`, `store registry value <name> in <key> as <value>`, `create registry value <name> in <key> with <value>`, `registry write <name> in <key> to <value>`
+- Safety: **Caution.** Asks yes or no first. This writes the text value <name> into <key> and replaces the data it holds now. The old data is not kept, so export the key first; keys outside HKCU can affect every user.
+- In Windows: Runs `reg add <key> /v <name> /t REG_SZ /d <text> /f`. Keys under HKLM are refused unless the shell runs as administrator.
+- The line it runs (cmd): `reg add <key> /v <name> /t REG_SZ /d <value> /f`
+
+### change registry number
+
+Writes a whole-number value (REG_DWORD) into a registry key, creating the key and the value when they do not exist.
+
+- How to type it: `change registry number <value name> in <key path> to <number>`
+- Examples: `change registry number ShowSeconds in HKCU\Software\Contoso to 1`
+- Also understood: `change registry dword <name> in <key> to <number>`, `store registry number <name> in <key> as <number>`, `create registry number <name> in <key> with <number>`, `registry write number <name> in <key> to <number>`
+- Safety: **Caution.** Asks yes or no first. This writes the number <number> into the value <name> of <key> as a DWORD, replacing the number or text stored there now. Export the key first, because a wrong number can switch a Windows feature off.
+- In Windows: Runs `reg add <key> /v <name> /t REG_DWORD /d <number> /f`. The number is read as a decimal number.
+- The line it runs (cmd): `reg add <key> /v <name> /t REG_DWORD /d <number> /f`
+
+### registry delete value
+
+Removes one named value from a registry key. The key itself and its other values stay.
+
+- How to type it: `registry delete value <value name> from <key path>`
+- Examples: `registry delete value Greeting from HKCU\Software\Contoso`
+- Also understood: `registry remove value <name> from <key>`, `registry erase value <name> from <key>`, `registry erase value <name> in <key>`
+- Safety: **Critical.** You must type `DELETE` to continue. This removes the value <name> from <key> for good. The Registry has no Recycle Bin, so unless you exported the key first, the setting can only be typed in again by hand.
+- In Windows: Runs `reg delete <key> /v <name> /f`.
+- The line it runs (cmd): `reg delete <key> /v <name> /f`
+
+### registry delete key
+
+Removes a registry key together with every value and every key under it.
+
+- How to type it: `registry delete key <key path>`
+- Examples: `registry delete key HKCU\Software\Contoso`
+- Also understood: `registry remove key <key>`, `registry erase key <key>`, `registry delete whole key <key>`
+- Safety: **Critical.** You must type `DELETE` to continue. This removes <key> with all its values and every key below it, and it cannot be undone. A program that keeps its settings there may reset or stop starting, so export the key to a .reg file first.
+- In Windows: Runs `reg delete <key> /f`, which removes the whole branch.
+- The line it runs (cmd): `reg delete <key> /f`
+
+### import registry file
+
+Merges a .reg file into the Windows Registry.
+
+- How to type it: `import registry file <file.reg>`
+- Examples: `import registry file run-backup.reg`
+- Also understood: `import registry <file>`, `registry import <file>`, `apply registry file <file>`, `merge registry file <file>`
+- Safety: **Critical.** You must type `IMPORT` to continue. This merges every key and value written in <file> into the Registry, overwriting what is there, and nothing records the old state. Import only a file you made or have read line by line.
+- In Windows: Runs `reg import <file>`. Entries for keys outside HKCU are refused unless the shell runs as administrator.
+- The line it runs (cmd): `reg import <file>`
+
+## Firewall
+
+Check Windows Firewall, look through its rules, and allow or block ports and programs.
+
+### firewall status
+
+Shows whether Windows Firewall is on for the domain, private and public network profiles.
+
+- How to type it: `firewall status`
+- Examples: `firewall status`, `is firewall on`
+- Also understood: `firewall state`, `firewall`, `is firewall on`, `is firewall enabled`, `check firewall`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `netsh advfirewall show allprofiles state`, the same state the Firewall page of Windows Security shows.
+- The line it runs (cmd): `netsh advfirewall show allprofiles state`
+
+### firewall rules
+
+Lists the first 40 enabled inbound firewall rules by name, with their profile and action.
+
+- How to type it: `firewall rules`
+- Examples: `firewall rules`
+- Also understood: `firewall rule list`, `inbound firewall rules`, `enabled firewall rules`, `active firewall rules`, `list firewall rules`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the enabled inbound rules with `Get-NetFirewallRule`, sorts them by name and prints the first 40. Use `firewall rule <name>` to search all rules.
+- The line it runs (PowerShell): `Get-NetFirewallRule -Enabled True -Direction Inbound | Sort-Object DisplayName | Select-Object -First 40 DisplayName, Profile, Action | Format-Table -AutoSize`
+
+### firewall rule
+
+Finds firewall rules whose name contains the text you give, in both directions, enabled or not.
+
+- How to type it: `firewall rule <name>`
+- Examples: `firewall rule chrome`, `firewall rules for remote desktop`
+- Also understood: `search firewall rules <name>`, `look up firewall rule <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads every rule with `Get-NetFirewallRule` and keeps those whose display name contains the text. Nothing is printed when no rule matches.
+- The line it runs (PowerShell): `Get-NetFirewallRule | Where-Object { $_.DisplayName -like ('*' + <name> + '*') } | Sort-Object DisplayName | Select-Object DisplayName, Enabled, Direction, Action, Profile | Format-Table -AutoSize`
+
+### allow port
+
+Adds a firewall rule that allows incoming connections on one TCP port.
+
+- How to type it: `allow port <port>`
+- Examples: `allow port 8080`
+- Also understood: `firewall allow port <port>`, `allow incoming port <port>`
+- Safety: **Caution.** Asks yes or no first. This adds a firewall rule that lets other devices on the network connect to TCP port <port> on this PC. Allow only a port that a program you trust listens on; remove the rule to undo it.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Adds an inbound allow rule named Allow-TCP-<port> with `netsh advfirewall firewall add rule`. A block rule for the same port still wins over it.
+- The line it runs (cmd): `netsh advfirewall firewall add rule name=Allow-TCP-<port> dir=in action=allow protocol=TCP localport=<port>`
+
+### block port
+
+Adds a firewall rule that blocks incoming connections on one TCP port.
+
+- How to type it: `block port <port>`
+- Examples: `block port 8080`
+- Also understood: `firewall block port <port>`, `close port <port> in firewall`, `deny port <port>`, `block incoming port <port>`
+- Safety: **Caution.** Asks yes or no first. This adds a firewall rule that blocks incoming connections on TCP port <port>. Any server or game on this PC that listens on that port will stop being reachable from other devices.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Adds an inbound block rule named Block-TCP-<port> with `netsh advfirewall firewall add rule`. Block rules win over allow rules for the same port.
+- The line it runs (cmd): `netsh advfirewall firewall add rule name=Block-TCP-<port> dir=in action=block protocol=TCP localport=<port>`
+
+### allow app
+
+Adds a firewall rule that lets one program accept incoming connections.
+
+- How to type it: `allow app <program file>`
+- Examples: `allow app server.exe`
+- Also understood: `allow program <program>`, `allow program <program> through firewall`, `allow <program> through firewall`, `firewall allow app <program>`
+- Safety: **Caution.** Asks yes or no first. This adds a firewall rule that lets <program> accept incoming connections from other devices on every network profile. Allow only a program you trust; remove the rule to undo it.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Adds an inbound allow rule for the program file with `New-NetFirewallRule`. The rule is named Allow followed by the file name, for example `Allow server.exe`.
+- The line it runs (PowerShell): `New-NetFirewallRule -DisplayName ('Allow ' + (Split-Path -Leaf <program>)) -Direction Inbound -Action Allow -Program <program> | Format-List DisplayName, Enabled, Direction, Action`
+
+### block app
+
+Adds a firewall rule that stops one program from making outgoing connections.
+
+- How to type it: `block app <program file>`
+- Examples: `block app game.exe`
+- Also understood: `block program <program>`, `block program <program> from internet`, `block <program> from internet`, `block internet for <program>`, `firewall block app <program>`
+- Safety: **Caution.** Asks yes or no first. This adds a firewall rule that stops <program> from making outgoing connections, so it can no longer reach the internet or the local network until the rule is removed.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Adds an outbound block rule for the program file with `New-NetFirewallRule`. The rule is named Block followed by the file name, for example `Block game.exe`.
+- The line it runs (PowerShell): `New-NetFirewallRule -DisplayName ('Block ' + (Split-Path -Leaf <program>)) -Direction Outbound -Action Block -Program <program> | Format-List DisplayName, Enabled, Direction, Action`
+
+### firewall remove rule
+
+Deletes the firewall rules that have exactly the name you give.
+
+- How to type it: `firewall remove rule <exact name>`
+- Examples: `firewall remove rule Block-TCP-8080`
+- Also understood: `firewall delete rule <name>`, `firewall rule remove <name>`, `firewall rule delete <name>`, `remove firewall rule <name>`, `delete firewall rule <name>`
+- Safety: **Caution.** Asks yes or no first. This deletes every firewall rule named exactly <name>. A deleted rule cannot be restored; whatever it allowed or blocked goes back to the default behaviour of Windows Firewall.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Looks for rules whose display name equals the text (wildcards are not expanded, so `*` or `all` never removes everything) and deletes them with `Remove-NetFirewallRule`.
+- The line it runs (PowerShell): `$r = @(Get-NetFirewallRule | Where-Object { $_.DisplayName -eq <name> }); if ($r.Count -eq 0) { Write-Output 'No firewall rule has exactly that name. Nothing was removed.' } else { $r | Remove-NetFirewallRule; Write-Output ('Removed ' + $r.Count + ' firewall rule(s).') }`
+
+### firewall on
+
+Turns Windows Firewall on for all network profiles.
+
+- How to type it: `firewall on`
+- Examples: `firewall on`
+- Also understood: `firewall enable`, `turn on firewall`, `turn firewall on`, `enable firewall`, `switch on firewall`
+- Safety: **Caution.** Asks yes or no first. This turns Windows Firewall on for the domain, private and public profiles. Programs without an allow rule stop accepting incoming connections, which can cut off sharing or local servers.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `netsh advfirewall set allprofiles state on` in an administrator window.
+- The line it runs (cmd): `netsh advfirewall set allprofiles state on`
+
+### firewall off
+
+Turns Windows Firewall off for all network profiles.
+
+- How to type it: `firewall off`
+- Examples: `firewall off`
+- Also understood: `firewall disable`, `turn off firewall`, `turn firewall off`, `disable firewall`, `switch off firewall`
+- Safety: **Critical.** You must type `DISABLE` to continue. This turns Windows Firewall off for every network profile. Any device on the same network, including public Wi-Fi, can then reach every open port on this PC until you turn it on again.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `netsh advfirewall set allprofiles state off` in an administrator window. Turn it back on with `firewall on`.
+- The line it runs (cmd): `netsh advfirewall set allprofiles state off`
+
+### firewall reset
+
+Restores Windows Firewall to its default rules and settings.
+
+- How to type it: `firewall reset`
+- Examples: `firewall reset`
+- Also understood: `reset firewall`, `reset firewall rules`, `reset firewall to defaults`, `restore firewall defaults`, `firewall defaults`
+- Safety: **Critical.** You must type `RESET` to continue. This deletes every firewall rule that you or your apps added and restores the Windows defaults. Apps may ask for network access again, and custom rules are lost unless you exported them first.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `netsh advfirewall reset` in an administrator window, the same as Restore defaults in the Windows Firewall control panel.
+- The line it runs (cmd): `netsh advfirewall reset`
+
+### firewall export
+
+Saves the complete firewall policy, with all rules, to a file.
+
+- How to type it: `firewall export <file>`
+- Examples: `firewall export firewall-backup.wfw`
+- Also understood: `export firewall rules to <file>`, `save firewall rules to <file>`, `back up firewall rules to <file>`, `backup firewall rules to <file>`, `firewall backup <file>`
+- Safety: **Caution.** Asks yes or no first. This writes the complete firewall policy, with every rule and program path, to <file>. Keep that file private, and choose a new file name: the export may fail if the file already exists.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `netsh advfirewall export` in an administrator window. The usual file ending is .wfw; the file can be loaded again with `firewall import`.
+- The line it runs (cmd): `netsh advfirewall export <file>`
+
+### firewall import
+
+Replaces the firewall policy with one that was saved to a file earlier.
+
+- How to type it: `firewall import <file>`
+- Examples: `firewall import firewall-backup.wfw`
+- Also understood: `import firewall rules from <file>`, `restore firewall rules from <file>`, `load firewall rules from <file>`, `firewall restore <file>`
+- Safety: **Critical.** You must type `REPLACE` to continue. This replaces the whole current firewall policy with the one stored in <file>. Every rule that exists now is deleted, so export the current rules first if you may want them back.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `netsh advfirewall import` in an administrator window with a file made by `firewall export`.
+- The line it runs (cmd): `netsh advfirewall import <file>`
+
+### firewall settings
+
+Opens the Windows Firewall window of Control Panel.
+
+- How to type it: `firewall settings`
+- Examples: `firewall settings`
+- Also understood: `firewall window`, `firewall control panel`, `windows firewall`, `windows firewall settings`, `open firewall settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Windows Defender Firewall page of Control Panel with `control /name Microsoft.WindowsFirewall`.
+- The line it runs (cmd): `control /name Microsoft.WindowsFirewall`
+
+### firewall advanced settings
+
+Opens the advanced firewall console, where every inbound and outbound rule can be edited.
+
+- How to type it: `firewall advanced settings`
+- Examples: `firewall advanced settings`
+- Also understood: `firewall advanced`, `advanced firewall`, `advanced firewall settings`, `firewall console`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens Windows Defender Firewall with Advanced Security with `start wf.msc`. Windows may ask for administrator permission before it opens.
+- The line it runs (cmd): `start wf.msc`
+
+## Users
+
+See the local accounts and groups of this PC, and add, disable or remove accounts.
+
+### users
+
+Lists the local user accounts of this PC and whether each one is enabled.
+
+- How to type it: `users`
+- Examples: `users`, `local users`
+- Also understood: `local users`, `user accounts`, `user list`, `all users`, `accounts on this pc`, `who has an account`, `list users`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the local accounts with `Get-LocalUser`, the same accounts `net user` lists.
+- The line it runs (PowerShell): `Get-LocalUser | Select-Object Name, Enabled, LastLogon, Description | Format-Table -AutoSize -Wrap`
+
+### user info
+
+Shows the details of one local account: full name, last sign-in, password dates and groups.
+
+- How to type it: `user info <name>`
+- Examples: `user info sara`
+- Also understood: `user details <name>`, `account info <name>`, `account details <name>`, `details of user <name>`, `about user <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `net user <name>`, which only reads the account.
+- The line it runs (cmd): `net user <name>`
+
+### my groups
+
+Lists the groups your signed-in account belongs to.
+
+- How to type it: `my groups`
+- Examples: `my groups`
+- Also understood: `my group memberships`, `group memberships`, `groups of current user`, `which groups am i in`, `what groups am i in`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the groups of the current sign-in with `whoami /groups` and prints the group names and their type.
+- The line it runs (PowerShell): `whoami /groups /fo csv /nh | ConvertFrom-Csv -Header Group, Type, SID, Attributes | Select-Object Group, Type | Format-Table -AutoSize`
+
+### local groups
+
+Lists the local groups of this PC with their descriptions.
+
+- How to type it: `local groups`
+- Examples: `local groups`
+- Also understood: `groups`, `user groups`, `group list`, `all groups`, `groups on this pc`, `list groups`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the local groups with `Get-LocalGroup`, the same groups `net localgroup` lists.
+- The line it runs (PowerShell): `Get-LocalGroup | Select-Object Name, Description | Format-Table -AutoSize -Wrap`
+
+### group members
+
+Lists the accounts that belong to one local group.
+
+- How to type it: `group members <group>`
+- Examples: `group members Users`, `members of Remote Desktop Users`
+- Also understood: `members of group <group>`, `members of <group>`, `who is in group <group>`, `who is in <group>`, `users in group <group>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `net localgroup <group>`, which only reads the group.
+- The line it runs (cmd): `net localgroup <group>`
+
+### administrators
+
+Lists the accounts that have administrator rights on this PC.
+
+- How to type it: `administrators`
+- Examples: `administrators`
+- Also understood: `admins`, `local administrators`, `administrator accounts`, `who is administrator`, `who are administrators`, `who has admin rights`
+- Safety: Safe. Runs straight away.
+- In Windows: Finds the local name of the built-in Administrators group from its fixed identifier (S-1-5-32-544), so it works in every display language, and lists it with `net localgroup`.
+- The line it runs (PowerShell): `$g = (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value.Split('\')[1]; net localgroup $g`
+
+### signed in users
+
+Lists the users who are signed in to this PC now, with their session state and sign-in time.
+
+- How to type it: `signed in users`
+- Examples: `signed in users`
+- Also understood: `logged in users`, `logged on users`, `who is signed in`, `who is logged in`, `user sessions`, `sessions`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `query user`. This tool is part of Windows Pro, Enterprise and Education; Windows Home does not include it.
+- The line it runs (cmd): `query user`
+- Needs `query` to be installed.
+
+### user add
+
+Creates a new local standard account; you type its password in the administrator window.
+
+- How to type it: `user add <name>`
+- Examples: `user add sara`
+- Also understood: `add user <name>`, `create user <name>`, `new user <name>`, `add local user <name>`, `create local user <name>`, `create account <name>`
+- Safety: **Caution.** Asks yes or no first. This creates a new local standard account named <name> that can sign in to this PC. You type its password in the administrator window, where it is neither shown nor saved in any history.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `net user <name> * /add` in an administrator window. The `*` makes Windows ask for the password twice without showing it, so the password never appears in a command line.
+- The line it runs (cmd): `net user <name> * /add`
+
+### user password
+
+Sets a new password for a local account; you type it in the administrator window.
+
+- How to type it: `user password <name>`
+- Examples: `user password sara`
+- Also understood: `change password of <name>`, `change password for <name>`, `change password of user <name>`, `change user password <name>`, `reset password of <name>`, `reset password for <name>`
+- Safety: **Caution.** Asks yes or no first. This sets a new password for <name> without asking for the old one. That account loses access to its encrypted files and to the passwords Windows saved for it.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `net user <name> *` in an administrator window. Windows asks for the new password twice without showing it. It works for local accounts, not for Microsoft accounts.
+- The line it runs (cmd): `net user <name> *`
+
+### user disable
+
+Disables a local account so that nobody can sign in with it.
+
+- How to type it: `user disable <name>`
+- Examples: `user disable guest2`
+- Also understood: `disable user <name>`, `disable account <name>`, `disable local user <name>`, `deactivate user <name>`, `deactivate account <name>`
+- Safety: **Caution.** Asks yes or no first. This disables the local account <name>, so nobody can sign in with it until it is enabled again; its files and settings are kept. Do not disable the only administrator account.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `net user <name> /active:no` in an administrator window. Undo it with `user enable <name>`.
+- The line it runs (cmd): `net user <name> /active:no`
+
+### user enable
+
+Enables a local account that was disabled.
+
+- How to type it: `user enable <name>`
+- Examples: `user enable guest2`
+- Also understood: `enable user <name>`, `enable account <name>`, `enable local user <name>`, `activate user <name>`, `activate account <name>`
+- Safety: **Caution.** Asks yes or no first. This enables the local account <name>, so it appears on the sign-in screen and works again with its existing password. Check first that this password is still a strong one.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `net user <name> /active:yes` in an administrator window.
+- The line it runs (cmd): `net user <name> /active:yes`
+
+### user grant admin
+
+Adds an account to the Administrators group of this PC.
+
+- How to type it: `user grant admin <name>`
+- Examples: `user grant admin sara`, `add user sara to administrators`
+- Also understood: `add user <name> to administrators`, `add <name> to administrators`, `user make admin <name>`, `give administrator rights to <name>`, `grant administrator rights to <name>`, `promote user <name>`
+- Safety: **Caution.** Asks yes or no first. This adds <name> to the Administrators group. From the next sign-in that account can install software, change every setting, and read or delete the files of all users of this PC.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `Add-LocalGroupMember` on the built-in Administrators group, addressed by its fixed identifier (S-1-5-32-544) so that it works in every display language.
+- The line it runs (PowerShell): `Add-LocalGroupMember -SID 'S-1-5-32-544' -Member <name>; if ($?) { Write-Output 'The account is now a member of the Administrators group.' }`
+
+### user revoke admin
+
+Removes an account from the Administrators group of this PC.
+
+- How to type it: `user revoke admin <name>`
+- Examples: `user revoke admin sara`
+- Also understood: `take administrator rights from <name>`, `revoke administrator rights from <name>`, `user make standard <name>`, `demote user <name>`
+- Safety: **Caution.** Asks yes or no first. This removes <name> from the Administrators group from the next sign-in. Make sure another working administrator account remains, or nobody will be able to manage this PC.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `Remove-LocalGroupMember` on the built-in Administrators group, addressed by its fixed identifier (S-1-5-32-544). The account stays in its other groups.
+- The line it runs (PowerShell): `Remove-LocalGroupMember -SID 'S-1-5-32-544' -Member <name>; if ($?) { Write-Output 'The account is no longer a member of the Administrators group.' }`
+
+### user delete
+
+Deletes a local account from this PC.
+
+- How to type it: `user delete <name>`
+- Examples: `user delete guest2`
+- Also understood: `user remove <name>`, `local user delete <name>`, `account delete <name>`, `delete user <name>`, `remove user <name>`
+- Safety: **Critical.** You must type `DELETE` to continue. This deletes the local account <name> for good. It can never sign in again, creating the same name later does not bring its access back, and its folder under C:\Users stays on the disk.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `net user <name> /delete` in an administrator window. The profile folder of the account is not removed; delete it yourself if the files are no longer needed.
+- The line it runs (cmd): `net user <name> /delete`
+
+## Security
+
+Check Microsoft Defender, scan for viruses, see encryption, Secure Boot, TPM and UAC.
+
+### defender status
+
+Shows whether Microsoft Defender is running, whether real-time protection is on, and the age of its definitions and last scans.
+
+- How to type it: `defender status`
+- Examples: `defender status`
+- Also understood: `defender`, `antivirus status`, `virus protection status`, `protection status`, `is defender on`, `is antivirus on`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the key fields of `Get-MpComputerStatus`. When another antivirus product has replaced Microsoft Defender, Windows may report an error or show the fields as off.
+- The line it runs (PowerShell): `Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, IsTamperProtected, AntivirusSignatureVersion, AntivirusSignatureLastUpdated, QuickScanEndTime, FullScanEndTime | Format-List`
+
+### antivirus
+
+Lists the antivirus products that are registered with Windows Security on this PC.
+
+- How to type it: `antivirus`
+- Examples: `antivirus`
+- Also understood: `installed antivirus`, `which antivirus`, `which antivirus do i have`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the AntiVirusProduct entries of the Windows Security Center with `Get-CimInstance`, the list behind Windows Security > Virus & threat protection > Manage providers.
+- The line it runs (PowerShell): `Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct | Select-Object @{ n = 'Product'; e = { $_.displayName } }, @{ n = 'LastReported'; e = { $_.timestamp } } | Format-Table -AutoSize`
+
+### quick scan
+
+Runs a Microsoft Defender quick scan of the places where threats usually hide.
+
+- How to type it: `quick scan`
+- Examples: `quick scan`, `scan for viruses`
+- Also understood: `quick virus scan`, `virus scan`, `scan for viruses`, `scan pc`, `scan this pc`, `scan pc for viruses`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `Start-MpScan -ScanType QuickScan` and waits until the scan ends, which usually takes a few minutes.
+- The line it runs (PowerShell): `Start-MpScan -ScanType QuickScan`
+
+### full scan
+
+Runs a Microsoft Defender full scan of every file on every drive.
+
+- How to type it: `full scan`
+- Examples: `full scan`
+- Also understood: `full virus scan`, `complete virus scan`, `deep scan`, `scan whole pc`, `scan entire pc`, `scan everything`
+- Safety: **Caution.** Asks yes or no first. A full scan checks every file on every drive. It can take an hour or more, slows the PC while it runs, and this window waits until the scan has ended.
+- In Windows: Runs `Start-MpScan -ScanType FullScan` and waits until the scan ends.
+- The line it runs (PowerShell): `Start-MpScan -ScanType FullScan`
+
+### scan file
+
+Scans one file or folder with Microsoft Defender.
+
+- How to type it: `scan file <file or folder>`
+- Examples: `scan file setup.exe`, `scan folder Downloads`
+- Also understood: `scan folder <target>`, `virus scan <target>`, `scan <target> for viruses`, `check <target> for viruses`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `Start-MpScan -ScanType CustomScan` on the file or folder and waits until the scan ends.
+- The line it runs (PowerShell): `Start-MpScan -ScanType CustomScan -ScanPath <target>`
+
+### defender update
+
+Downloads the latest virus definitions for Microsoft Defender.
+
+- How to type it: `defender update`
+- Examples: `defender update`
+- Also understood: `defender definitions update`, `antivirus update`, `virus definitions update`, `refresh virus definitions`, `get latest virus definitions`, `update defender`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `Update-MpSignature`, the same as Check for updates under Virus & threat protection updates in Windows Security.
+- The line it runs (PowerShell): `Update-MpSignature`
+
+### threat history
+
+Lists the last 20 threats Microsoft Defender detected, with the time and the affected item.
+
+- How to type it: `threat history`
+- Examples: `threat history`
+- Also understood: `threats`, `threats found`, `detected threats`, `virus history`, `protection history`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the detections with `Get-MpThreatDetection` and adds the threat names from `Get-MpThreat`. Nothing on the PC is changed.
+- The line it runs (PowerShell): `$n = @{ }; Get-MpThreat | ForEach-Object { $n[[string]$_.ThreatID] = $_.ThreatName }; $d = @(Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 20); if ($d.Count -eq 0) { Write-Output 'No threat detections are recorded on this PC.' } else { $d | Select-Object @{ n = 'Detected'; e = { $_.InitialDetectionTime } }, @{ n = 'Threat'; e = { $n[[string]$_.ThreatID] } }, @{ n = 'Item'; e = { $_.Resources -join '; ' } } | Format-List }`
+
+### bitlocker status
+
+Shows for each drive whether BitLocker encryption is on, how far it is and whether protection is active.
+
+- How to type it: `bitlocker status`
+- Examples: `bitlocker status`
+- Also understood: `bitlocker`, `encryption status`, `drive encryption status`, `is drive encrypted`, `are drives encrypted`
+- Safety: **Caution.** Asks yes or no first. This only reads the BitLocker state of each drive and changes nothing. Windows protects these details, so it asks for administrator permission and shows the result in a separate window.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `manage-bde -status` in an administrator window. Windows does not give these details to a session without administrator rights.
+- The line it runs (cmd): `manage-bde -status`
+
+### secure boot
+
+Shows whether Secure Boot is on for this PC.
+
+- How to type it: `secure boot`
+- Examples: `secure boot`
+- Also understood: `secureboot`, `is secure boot on`, `is secure boot enabled`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the value UEFISecureBootEnabled under HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot\State, which needs no administrator rights, unlike `Confirm-SecureBootUEFI`.
+- The line it runs (PowerShell): `$v = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' -ErrorAction SilentlyContinue).UEFISecureBootEnabled; if ($v -eq 1) { Write-Output 'Secure Boot is on.' } elseif ($v -eq 0) { Write-Output 'Secure Boot is off.' } else { Write-Output 'The Secure Boot state is not available. This PC probably starts in legacy BIOS mode.' }`
+
+### tpm status
+
+Shows whether this PC has a security chip (TPM), whether it is ready, and its specification version.
+
+- How to type it: `tpm status`
+- Examples: `tpm status`
+- Also understood: `tpm`, `tpm version`, `security chip`, `is tpm enabled`, `does pc have tpm`
+- Safety: **Caution.** Asks yes or no first. This only reads the state of the security chip (TPM) and changes nothing. Windows keeps these details for administrators, so a permission prompt and a separate window appear.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `Get-Tpm` in an administrator window and adds the specification version from the Win32_Tpm class. Windows 11 expects version 2.0.
+- The line it runs (PowerShell): `Get-Tpm | Format-List TpmPresent, TpmReady, TpmEnabled, TpmActivated, ManufacturerIdTxt, ManufacturerVersion; Write-Output ('Specification version: ' + (Get-CimInstance -Namespace 'root/cimv2/security/microsofttpm' -ClassName Win32_Tpm).SpecVersion)`
+
+### uac level
+
+Shows the User Account Control level: whether Windows asks before apps make changes to the PC.
+
+- How to type it: `uac level`
+- Examples: `uac level`
+- Also understood: `uac`, `uac status`, `user account control`, `user account control level`, `is uac on`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads EnableLUA, ConsentPromptBehaviorAdmin and PromptOnSecureDesktop under HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System and names the matching level of the User Account Control slider.
+- The line it runs (PowerShell): `$p = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; $l = if ($p.EnableLUA -eq 0) { 'Off (User Account Control is disabled)' } elseif ($p.ConsentPromptBehaviorAdmin -eq 2) { 'Always notify' } elseif ($p.ConsentPromptBehaviorAdmin -eq 5 -and $p.PromptOnSecureDesktop -eq 1) { 'Notify only when apps try to make changes (default)' } elseif ($p.ConsentPromptBehaviorAdmin -eq 5) { 'Notify only when apps try to make changes, without dimming the desktop' } elseif ($p.ConsentPromptBehaviorAdmin -eq 0) { 'Never notify' } else { 'Custom' }; [pscustomobject]@{ Level = $l; EnableLUA = $p.EnableLUA; ConsentPromptBehaviorAdmin = $p.ConsentPromptBehaviorAdmin; PromptOnSecureDesktop = $p.PromptOnSecureDesktop } | Format-List`
+
+### windows security
+
+Opens the Windows Security app.
+
+- How to type it: `windows security`
+- Examples: `windows security`
+- Also understood: `windows defender`, `security center`, `security app`, `defender app`, `virus protection`, `open windows security`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Windows Security app with `start windowsdefender:`.
+- The line it runs (cmd): `start windowsdefender:`
+
+## Updates
+
+Open Windows Update, check for updates, see installed updates and pending restarts.
+
+### windows update
+
+Opens the Windows Update page of Settings.
+
+- How to type it: `windows update`
+- Examples: `windows update`
+- Also understood: `updates`, `open windows update`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens Settings at Windows Update with `start ms-settings:windowsupdate`.
+- The line it runs (cmd): `start ms-settings:windowsupdate`
+
+### check for updates
+
+Opens Windows Update and starts a check for new updates.
+
+- How to type it: `check for updates`
+- Examples: `check for updates`
+- Also understood: `check updates`, `check for windows updates`, `check windows update`, `search for updates`, `look for updates`, `any updates`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens Settings with `start ms-settings:windowsupdate-action`, which starts the same check as the Check for updates button. Windows may then download and install what it finds.
+- The line it runs (cmd): `start ms-settings:windowsupdate-action`
+
+### installed updates
+
+Lists the 30 most recently installed Windows updates with their KB number, type and date.
+
+- How to type it: `installed updates`
+- Examples: `installed updates`
+- Also understood: `updates installed`, `windows updates installed`, `windows update list`, `hotfixes`, `installed hotfixes`, `installed patches`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the installed updates with `Get-HotFix` and sorts them by date. Definition updates for Microsoft Defender, drivers and Store apps are not part of this list.
+- The line it runs (PowerShell): `Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 30 HotFixID, Description, InstalledOn | Format-Table -AutoSize`
+
+### last update
+
+Shows the most recently installed Windows update and how many days ago it was installed.
+
+- How to type it: `last update`
+- Examples: `last update`
+- Also understood: `last windows update`, `latest installed update`, `when was last update`, `when was windows last updated`
+- Safety: Safe. Runs straight away.
+- In Windows: Takes the newest entry of `Get-HotFix` and works out the days since its installation date.
+- The line it runs (PowerShell): `$h = Get-HotFix | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1; if ($h) { Write-Output ('Last update installed: ' + $h.HotFixID + ' (' + $h.Description + ') on ' + $h.InstalledOn.ToString('d MMMM yyyy') + ', ' + ((Get-Date) - $h.InstalledOn).Days + ' days ago.') } else { Write-Output 'Windows reports no installed updates with a date.' }`
+
+### windows update history
+
+Opens the Update history page of Settings.
+
+- How to type it: `windows update history`
+- Examples: `windows update history`
+- Also understood: `updates history`, `past updates`, `previous updates`, `failed updates`, `update history`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens Settings at Windows Update > Update history with `start ms-settings:windowsupdate-history`. That page also lists failed updates and has the Uninstall updates link.
+- The line it runs (cmd): `start ms-settings:windowsupdate-history`
+
+### updates pause
+
+Opens the Settings page that holds the Pause updates control.
+
+- How to type it: `updates pause`
+- Examples: `updates pause`, `postpone updates`
+- Also understood: `windows update pause`, `delay updates`, `postpone updates`, `hold updates`, `snooze updates`, `pause updates`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Windows Update page on Windows 11 and Advanced options on Windows 10, where the pause control is. You choose the pause length yourself; nothing is paused for you.
+- The line it runs (PowerShell): `if ([Environment]::OSVersion.Version.Build -ge 22000) { Start-Process 'ms-settings:windowsupdate' } else { Start-Process 'ms-settings:windowsupdate-options' }`
+
+### active hours
+
+Opens the Settings page for active hours, the time of day when Windows does not restart for updates.
+
+- How to type it: `active hours`
+- Examples: `active hours`
+- Also understood: `windows update active hours`, `change active hours`, `restart hours`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens Settings with `start ms-settings:windowsupdate-activehours`.
+- The line it runs (cmd): `start ms-settings:windowsupdate-activehours`
+
+### optional updates
+
+Opens the Settings page for optional updates, where driver and preview updates are offered.
+
+- How to type it: `optional updates`
+- Examples: `optional updates`
+- Also understood: `optional windows updates`, `driver updates`, `preview updates`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens Settings with `start ms-settings:windowsupdate-optionalupdates`.
+- The line it runs (cmd): `start ms-settings:windowsupdate-optionalupdates`
+
+### pending restart
+
+Checks whether Windows is waiting for a restart to finish installing updates.
+
+- How to type it: `pending restart`
+- Examples: `pending restart`
+- Also understood: `pending reboot`, `restart pending`, `restart required`, `is restart pending`, `is restart needed`, `is restart required`, `does pc need restart`
+- Safety: Safe. Runs straight away.
+- In Windows: Checks whether the registry keys RebootRequired (Windows Update) and RebootPending (Component Based Servicing) exist. It only reads; the PC is not restarted.
+- The line it runs (PowerShell): `$k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'; $f = @($k | Where-Object { Test-Path -LiteralPath $_ }); if ($f.Count -gt 0) { Write-Output 'A restart is pending to finish installing updates.' } else { Write-Output 'No restart is pending for Windows updates.' }`
+
+### uninstall update
+
+Uninstalls one Windows update by its KB number.
+
+- How to type it: `uninstall update <KB number>`
+- Examples: `uninstall update KB5031356`, `uninstall update 5031356`
+- Also understood: `uninstall windows update <kb>`, `uninstall kb <kb>`, `roll back update <kb>`, `rollback update <kb>`
+- Safety: **Critical.** You must type `UNINSTALL` to continue. This removes Windows update <kb> from this PC. The security fixes of that update are lost until it is installed again, a restart is usually needed, and Windows Update may reinstall it later.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Takes the digits of the KB number and runs `wusa /uninstall /kb:<number>` in an administrator window. Windows shows its own confirmation and reports updates that cannot be removed.
+- The line it runs (PowerShell): `$n = <kb> -replace '\D', ''; if ($n) { Start-Process wusa.exe -ArgumentList '/uninstall', ('/kb:' + $n) -Wait } else { Write-Output 'Type the KB number of the update, for example 5031356.' }`
+
+## Scheduled tasks
+
+See, run, switch on or off, create and delete scheduled tasks.
+
+### scheduled tasks
+
+Lists the scheduled tasks that do not belong to Windows itself, with their state, next run and last run.
+
+- How to type it: `scheduled tasks`
+- Examples: `scheduled tasks`
+- Also understood: `my scheduled tasks`, `scheduled jobs`, `task scheduler tasks`, `which tasks are scheduled`, `list scheduled tasks`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the task list with `Get-ScheduledTask` and `Get-ScheduledTaskInfo` and leaves out the built-in tasks stored under \Microsoft\. Nothing is changed.
+- The line it runs (PowerShell): `Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' } | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; NextRun = $i.NextRunTime; LastRun = $(if ($i.LastRunTime -gt (Get-Date).AddYears(-20)) { $i.LastRunTime }) } } | Sort-Object Folder, Name | Format-Table -AutoSize`
+
+### running scheduled tasks
+
+Lists the scheduled tasks that are running at this moment.
+
+- How to type it: `running scheduled tasks`
+- Examples: `running scheduled tasks`
+- Also understood: `scheduled tasks running now`, `active scheduled tasks`, `which scheduled tasks are running`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the task list with `Get-ScheduledTask` and keeps the tasks whose state is Running, the same list Task Scheduler shows under Display All Running Tasks.
+- The line it runs (PowerShell): `$t = @(Get-ScheduledTask | Where-Object { $_.State -eq 'Running' }); if ($t.Count -eq 0) { 'No scheduled task is running at the moment.' } else { $t | Sort-Object TaskPath, TaskName | Format-Table TaskName, TaskPath -AutoSize }`
+
+### failed tasks
+
+Lists the scheduled tasks whose last run ended with an error code, newest first. Built-in Windows tasks are left out.
+
+- How to type it: `failed tasks`
+- Examples: `failed tasks`
+- Also understood: `failed scheduled tasks`, `tasks that failed`, `scheduled tasks that failed`, `task failures`, `which tasks failed`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the last result of every task outside \Microsoft\ with `Get-ScheduledTaskInfo` and keeps those that ran and did not return 0. Tasks that are running or have never run are not counted.
+- The line it runs (PowerShell): `$r = @(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' } | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue | Where-Object { $_.LastRunTime -gt (Get-Date).AddYears(-20) -and @(0, 267009, 267011) -notcontains $_.LastTaskResult }); if ($r.Count -eq 0) { 'No scheduled task reported an error on its last run.' } else { $r | Sort-Object LastRunTime -Descending | Select-Object TaskName, TaskPath, LastRunTime, @{ Name = 'Result'; Expression = { '0x' + $_.LastTaskResult.ToString('X') } } | Format-Table -AutoSize }`
+
+### task details
+
+Shows one scheduled task in detail: state, author, account, the program it runs, its triggers, last run, last result and next run.
+
+- How to type it: `task details <name>`
+- Examples: `task details GoogleUpdateTaskMachineCore`
+- Also understood: `task info <name>`, `details of task <name>`, `info about task <name>`, `scheduled task <name>`, `about task <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Finds the task by its exact name (or its full path such as \Folder\Name) with `Get-ScheduledTask` and reads its run times with `Get-ScheduledTaskInfo`. A last result of 0 means success.
+- The line it runs (PowerShell): `$n = <name>; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { $t | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; Author = $_.Author; RunsAs = $_.Principal.UserId; Action = (($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + $_.Arguments).Trim() }) -join '; '); Triggers = (($_.Triggers | ForEach-Object { $_.CimClass.CimClassName -replace 'MSFT_Task|Trigger', '' }) -join ', '); LastRun = $i.LastRunTime; LastResult = $i.LastTaskResult; NextRun = $i.NextRunTime } } | Format-List }`
+
+### task run
+
+Starts a scheduled task immediately, without waiting for its schedule.
+
+- How to type it: `task run <name>`
+- Examples: `task run Nightly Backup`
+- Also understood: `trigger task <name>`, `execute task <name>`, `launch task <name>`, `task start <name>`, `run task <name>`, `start task <name>`
+- Safety: **Caution.** Asks yes or no first. This starts the scheduled task <name> immediately, outside its normal schedule. Whatever program the task launches will run now with the account and rights stored in the task.
+- In Windows: Finds the task by its exact name or full path and starts it with `Start-ScheduledTask`, the same as Run in Task Scheduler. If two tasks share the name, nothing is started.
+- The line it runs (PowerShell): `$n = <name>; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Start-ScheduledTask; if ($?) { 'Started: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was started. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }`
+
+### task stop
+
+Stops a scheduled task that is running now.
+
+- How to type it: `task stop <name>`
+- Examples: `task stop Nightly Backup`
+- Also understood: `end scheduled task <name>`, `halt task <name>`, `cancel running task <name>`, `task end <name>`, `stop task <name>`
+- Safety: **Caution.** Asks yes or no first. This ends the running instance of the scheduled task <name>. The program it started is closed at once, so work it had not finished, such as a backup or update, is left incomplete.
+- In Windows: Finds the task by its exact name or full path and ends its running instances with `Stop-ScheduledTask`, the same as End in Task Scheduler. The task stays enabled and runs again at its next scheduled time.
+- The line it runs (PowerShell): `$n = <name>; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Stop-ScheduledTask; if ($?) { 'Stopped: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was stopped. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }`
+
+### enable task
+
+Switches a disabled scheduled task back on.
+
+- How to type it: `enable task <name>`
+- Examples: `enable task Nightly Backup`
+- Also understood: `enable scheduled task <name>`, `turn on task <name>`, `turn on scheduled task <name>`, `task enable <name>`
+- Safety: **Caution.** Asks yes or no first. This switches the scheduled task <name> back on. From now on Windows starts its program automatically whenever the triggers of the task fire, without asking you again.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Finds the task by its exact name or full path and enables it with `Enable-ScheduledTask` in an administrator window, the same as Enable in Task Scheduler.
+- The line it runs (PowerShell): `$n = <name>; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Enable-ScheduledTask | Format-Table TaskPath, TaskName, State -AutoSize } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was changed. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }`
+
+### disable task
+
+Switches a scheduled task off without deleting it.
+
+- How to type it: `disable task <name>`
+- Examples: `disable task Nightly Backup`
+- Also understood: `disable scheduled task <name>`, `turn off task <name>`, `turn off scheduled task <name>`, `task disable <name>`
+- Safety: **Caution.** Asks yes or no first. This switches off the scheduled task <name>, so its program no longer starts on schedule. Updates or maintenance it performs will stop until the task is enabled again.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Finds the task by its exact name or full path and disables it with `Disable-ScheduledTask` in an administrator window, the same as Disable in Task Scheduler. The task and its settings are kept.
+- The line it runs (PowerShell): `$n = <name>; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Disable-ScheduledTask | Format-Table TaskPath, TaskName, State -AutoSize } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was changed. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }`
+
+### task delete
+
+Deletes a scheduled task permanently.
+
+- How to type it: `task delete <name>`
+- Examples: `task delete Nightly Backup`
+- Also understood: `task remove <name>`, `unregister task <name>`, `unschedule task <name>`, `task unregister <name>`, `delete task <name>`, `remove task <name>`
+- Safety: **Critical.** You must type `DELETE` to continue. This removes the scheduled task <name> from Task Scheduler for good, with its triggers and settings. It cannot be restored; the task would have to be created again by hand.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Finds the task by its exact name or full path and removes it with `Unregister-ScheduledTask` in an administrator window. Wildcards are not accepted, and if two tasks share the name nothing is deleted. The program the task ran is not removed.
+- The line it runs (PowerShell): `$n = <name>; $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $n -or ($_.TaskPath + $_.TaskName) -eq $n }); if ($t.Count -eq 1) { $t | Unregister-ScheduledTask -Confirm:$false; if ($?) { 'Deleted: ' + $t[0].TaskPath + $t[0].TaskName } } elseif ($t.Count -eq 0) { 'No scheduled task has the name ' + $n } else { 'More than one task has this name, so nothing was deleted. Type the folder and the name together, as listed here:'; $t | ForEach-Object { $_.TaskPath + $_.TaskName } }`
+
+### create daily task
+
+Creates a scheduled task that starts one program every day at the time you give (24-hour HH:MM).
+
+- How to type it: `create daily task <name> to run <program> at <HH:MM>`
+- Examples: `create daily task Morning Notes to run notes.exe at 08:30`
+- Also understood: `new daily task <name> to run <program> at <time>`, `create scheduled task <name> to run <program> daily at <time>`, `schedule daily task <name> to run <program> at <time>`, `daily task <name> to run <program> at <time>`
+- Safety: **Caution.** Asks yes or no first. This creates the scheduled task <name>, which starts the program every day at <time> under your account while you are signed in. It keeps running daily until the task is disabled or deleted.
+- In Windows: Checks that the time is a valid 24-hour HH:MM value, then registers the task with `New-ScheduledTaskAction`, `New-ScheduledTaskTrigger -Daily` and `Register-ScheduledTask`. An existing task with the same name is never replaced.
+- The line it runs (PowerShell): `$h = <time>; if ($h -notmatch '\A([01]?[0-9]|2[0-3]):[0-5][0-9]\z') { 'The time must be written as HH:MM in 24-hour form, for example 18:30. Nothing was created.' } else { $a = New-ScheduledTaskAction -Execute <program>; $g = New-ScheduledTaskTrigger -Daily -At $h; Register-ScheduledTask -TaskName <name> -Action $a -Trigger $g | Format-Table TaskName, State -AutoSize }`
+
+### task scheduler
+
+Opens the Task Scheduler window of Windows.
+
+- How to type it: `task scheduler`
+- Examples: `task scheduler`
+- Also understood: `launch task scheduler`, `windows task scheduler`, `scheduled tasks window`, `open task scheduler`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Task Scheduler console with `start taskschd.msc`.
+- The line it runs (cmd): `start taskschd.msc`
+
+## Event logs
+
+Read recent errors, warnings, crashes and the start and shutdown history.
+
+### recent errors
+
+Shows the last 20 errors and critical events of the System log with time, source, event id and the start of the message.
+
+- How to type it: `recent errors`
+- Examples: `recent errors`
+- Also understood: `system errors`, `latest errors`, `windows errors`, `error log`, `errors in system log`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the System log with `Get-WinEvent`, filtered to level 1 (critical) and level 2 (error), the entries Event Viewer marks in red. Only the first line of each message is shown.
+- The line it runs (PowerShell): `$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 1, 2 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'The System log holds no errors.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\r?\n')[0] } } | Format-Table -AutoSize }`
+
+### recent warnings
+
+Shows the last 20 warnings of the System log with time, source, event id and the start of the message.
+
+- How to type it: `recent warnings`
+- Examples: `recent warnings`
+- Also understood: `system warnings`, `latest warnings`, `windows warnings`, `warning log`, `warnings in system log`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the System log with `Get-WinEvent`, filtered to level 3 (warning). Only the first line of each message is shown.
+- The line it runs (PowerShell): `$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 3 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'The System log holds no warnings.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\r?\n')[0] } } | Format-Table -AutoSize }`
+
+### app crashes
+
+Shows the last 15 application crashes and hangs recorded by Windows, with the time and the program concerned.
+
+- How to type it: `app crashes`
+- Examples: `app crashes`
+- Also understood: `application crashes`, `recent crashes`, `program crashes`, `crash log`, `crash history`, `which apps crashed`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Application log with `Get-WinEvent` for event 1000 (Application Error), 1002 (Application Hang) and 1026 (.NET Runtime), the records Reliability Monitor is built on.
+- The line it runs (PowerShell): `$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1002, 1026 } -MaxEvents 100 -ErrorAction SilentlyContinue | Where-Object { @('Application Error', 'Application Hang', '.NET Runtime') -contains $_.ProviderName } | Select-Object -First 15); if ($e.Count -eq 0) { 'No application crash is recorded in the Application log.' } else { $e | Select-Object TimeCreated, ProviderName, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\r?\n')[0] } } | Format-Table -AutoSize }`
+
+### startup history
+
+Shows when Windows was last started and shut down, and which program or user asked for each shutdown or restart.
+
+- How to type it: `startup history`
+- Examples: `startup history`
+- Also understood: `power history`, `boot history`, `restart history`, `startups and shutdowns`, `when was pc turned on`, `when was pc turned off`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads events 6005 (event log service started), 6006 (stopped) and 1074 (shutdown or restart requested) from the System log with `Get-WinEvent`. With Fast Startup on, an ordinary shut down may not record 6005 and 6006.
+- The line it runs (PowerShell): `$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'EventLog', 'User32'; Id = 6005, 6006, 1074 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No start or shutdown records were found in the System log.' } else { $e | Select-Object TimeCreated, Id, @{ Name = 'Event'; Expression = { switch ($_.Id) { 6005 { 'Windows started' } 6006 { 'Windows shut down' } 1074 { 'Shutdown or restart requested' } } } }, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\r?\n')[0] } } | Format-Table -AutoSize }`
+
+### unexpected shutdowns
+
+Shows the times the PC lost power, froze or was switched off without a proper shutdown.
+
+- How to type it: `unexpected shutdowns`
+- Examples: `unexpected shutdowns`
+- Also understood: `improper shutdowns`, `sudden shutdowns`, `unclean shutdowns`, `power loss history`, `did pc shut down unexpectedly`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads event 41 (Kernel-Power: restarted without a clean shutdown) and event 6008 (previous shutdown was unexpected) from the System log with `Get-WinEvent`.
+- The line it runs (PowerShell): `$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power', 'EventLog'; Id = 41, 6008 } -MaxEvents 15 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No unexpected shutdown is recorded in the System log.' } else { $e | Select-Object TimeCreated, ProviderName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\r?\n')[0] } } | Format-Table -AutoSize }`
+
+### event logs
+
+Lists the 25 largest Windows event logs with their number of records, current size and size limit.
+
+- How to type it: `event logs`
+- Examples: `event logs`
+- Also understood: `event log sizes`, `log sizes`, `windows logs`, `largest event logs`, `size of event logs`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the log list with `Get-WinEvent -ListLog *` and keeps the logs that hold records. Logs that your account may not read are skipped.
+- The line it runs (PowerShell): `Get-WinEvent -ListLog * -ErrorAction SilentlyContinue | Where-Object { $_.RecordCount -gt 0 } | Sort-Object FileSize -Descending | Select-Object -First 25 LogName, RecordCount, @{ Name = 'SizeMB'; Expression = { [math]::Round($_.FileSize / 1MB, 1) } }, @{ Name = 'LimitMB'; Expression = { [math]::Round($_.MaximumSizeInBytes / 1MB, 1) } }, LogMode | Format-Table -AutoSize`
+
+### events from
+
+Shows the last 20 events written by one source, for example Disk, Service Control Manager or Microsoft-Windows-Kernel-Power.
+
+- How to type it: `events from <source>`
+- Examples: `events from Service Control Manager`
+- Also understood: `events by <source>`, `recent events from <source>`, `event log for <source>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the newest events of that provider with `Get-WinEvent -ProviderName`. The name must be the source name Event Viewer shows; logs that your account may not read are skipped.
+- The line it runs (PowerShell): `$e = @(Get-WinEvent -ProviderName <source> -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No events were found for that source. Use the source name exactly as Event Viewer shows it, for example Disk or Service Control Manager.' } else { $e | Select-Object TimeCreated, LevelDisplayName, Id, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\r?\n')[0] } } | Format-Table -AutoSize }`
+
+### event id
+
+Shows the last 20 events with one event id in the System and Application logs.
+
+- How to type it: `event id <number>`
+- Examples: `event id 7036`
+- Also understood: `events with id <id>`, `event number <id>`, `search events for id <id>`, `look up event id <id>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the System and Application logs with `Get-WinEvent`, filtered to that event id. Only the first line of each message is shown.
+- The line it runs (PowerShell): `$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'System', 'Application'; Id = <id> } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'No event with that id was found in the System and Application logs.' } else { $e | Select-Object TimeCreated, LogName, ProviderName, @{ Name = 'Message'; Expression = { ([string]$_.Message -split '\r?\n')[0] } } | Format-Table -AutoSize }`
+
+### clear event log
+
+Erases all records of one Windows event log, for example Application or System.
+
+- How to type it: `clear event log <log>`
+- Examples: `clear event log Application`
+- Also understood: `clear log <log>`, `empty event log <log>`, `purge event log <log>`, `wipe event log <log>`
+- Safety: **Critical.** You must type `CLEAR` to continue. This erases every record in the <log> event log. The history needed to investigate past errors, crashes or sign-ins is gone permanently and Windows keeps no copy.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Clears the log with `wevtutil cl` in an administrator window, the same as Clear Log in Event Viewer but without saving a copy first.
+- The line it runs (cmd): `wevtutil cl <log>`
+
+### event viewer
+
+Opens the Event Viewer window of Windows.
+
+- How to type it: `event viewer`
+- Examples: `event viewer`
+- Also understood: `launch event viewer`, `event log viewer`, `windows event viewer`, `open event viewer`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Event Viewer console with `start eventvwr.msc`.
+- The line it runs (cmd): `start eventvwr.msc`
+
+## Devices and drivers
+
+See devices and drivers, find devices with problems, switch a device on or off.
+
+### device problems
+
+Lists the connected devices that Windows reports as not working properly, with the problem code.
+
+- How to type it: `device problems`
+- Examples: `device problems`
+- Also understood: `devices with problems`, `problem devices`, `faulty devices`, `hardware problems`, `device errors`, `devices not working`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices with `Get-PnpDevice -PresentOnly` and keeps those whose status is not OK, the devices Device Manager marks with a yellow sign or a down arrow.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.Status -ne 'OK' }); if ($d.Count -eq 0) { 'All connected devices report that they are working.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName, Problem -AutoSize }`
+
+### devices
+
+Lists all devices that are connected to this PC now, sorted by device class.
+
+- How to type it: `devices`
+- Examples: `devices`
+- Also understood: `all devices`, `connected devices`, `hardware devices`, `hardware list`, `device list`, `list devices`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices with `Get-PnpDevice -PresentOnly`, the same devices Device Manager shows. Nothing is changed.
+- The line it runs (PowerShell): `Get-PnpDevice -PresentOnly | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize`
+
+### device classes
+
+Lists the device classes in use on this PC, such as Net, Display, USB or Bluetooth, with the number of devices in each.
+
+- How to type it: `device classes`
+- Examples: `device classes`
+- Also understood: `device types`, `classes of devices`, `device class names`, `hardware classes`
+- Safety: Safe. Runs straight away.
+- In Windows: Groups the present devices from `Get-PnpDevice -PresentOnly` by their class name. These are the names the command `devices of class` accepts.
+- The line it runs (PowerShell): `Get-PnpDevice -PresentOnly | Group-Object Class | Sort-Object Name | Format-Table Name, Count -AutoSize`
+
+### devices of class
+
+Lists the connected devices of one device class, for example Net, Display, USB, Bluetooth, Keyboard or Camera.
+
+- How to type it: `devices of class <class>`
+- Examples: `devices of class Net`
+- Also understood: `devices in class <class>`, `devices of type <class>`, `device class <class>`, `connected devices of class <class>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices of that class with `Get-PnpDevice -PresentOnly -Class`. The class names are listed by the command `device classes`.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -PresentOnly -Class <class> -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No connected device belongs to that class. The command device classes lists the class names.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName, InstanceId -AutoSize }`
+
+### usb devices
+
+Lists the devices that are connected through USB now, including hubs and built-in USB devices.
+
+- How to type it: `usb devices`
+- Examples: `usb devices`
+- Also understood: `connected usb devices`, `usb list`, `what is connected to usb`, `usb hardware`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices with `Get-PnpDevice -PresentOnly` and keeps those whose instance id begins with USB.
+- The line it runs (PowerShell): `Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\*' } | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize`
+
+### drivers
+
+Lists the driver of every device with its version, date and provider.
+
+- How to type it: `drivers`
+- Examples: `drivers`
+- Also understood: `installed drivers`, `device drivers`, `driver list`, `driver versions`, `all drivers`, `list drivers`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the device drivers with `Get-CimInstance Win32_PnPSignedDriver`, the facts the Driver tab of a device in Device Manager shows. The query can take several seconds.
+- The line it runs (PowerShell): `Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName } | Sort-Object DeviceClass, DeviceName | Format-Table DeviceName, DeviceClass, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, DriverProviderName -AutoSize`
+
+### third party drivers
+
+Lists the drivers in use that did not come with Windows, with their provider, version and package file.
+
+- How to type it: `third party drivers`
+- Examples: `third party drivers`
+- Also understood: `third-party drivers`, `non microsoft drivers`, `oem drivers`, `added drivers`, `manufacturer drivers`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the device drivers with `Get-CimInstance Win32_PnPSignedDriver` and keeps those installed from an added driver package (oem*.inf), the packages `pnputil /enum-drivers` lists.
+- The line it runs (PowerShell): `Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.InfName -like 'oem*.inf' } | Sort-Object DriverProviderName, DeviceName | Format-Table DeviceName, DriverProviderName, DriverVersion, InfName -AutoSize`
+
+### graphics card
+
+Shows the graphics adapters of this PC with their driver version, driver date and current resolution.
+
+- How to type it: `graphics card`
+- Examples: `graphics card`
+- Also understood: `graphics driver`, `gpu`, `gpu info`, `video card`, `video adapter`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the display adapters with `Get-CimInstance Win32_VideoController`, the facts Device Manager shows under Display adapters.
+- The line it runs (PowerShell): `Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion, @{ Name = 'DriverDate'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, @{ Name = 'Resolution'; Expression = { if ($_.CurrentHorizontalResolution) { [string]$_.CurrentHorizontalResolution + ' x ' + $_.CurrentVerticalResolution } } }, VideoProcessor | Format-List`
+
+### disk health
+
+Shows each physical disk or SSD with its type, size and the health status Windows reports.
+
+- How to type it: `disk health`
+- Examples: `disk health`
+- Also understood: `drive health`, `ssd health`, `hard disk health`, `physical disks`, `health of disks`, `are disks healthy`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the physical disks with `Get-PhysicalDisk`. Healthy means the disk reports no failure; it is not a full surface test.
+- The line it runs (PowerShell): `Get-PhysicalDisk | Sort-Object DeviceId | Format-Table DeviceId, FriendlyName, MediaType, BusType, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB) } }, HealthStatus, OperationalStatus -AutoSize`
+
+### disable device
+
+Switches one device off until it is enabled again. The device and its driver stay installed.
+
+- How to type it: `disable device <name>`
+- Examples: `disable device Integrated Webcam`
+- Also understood: `turn off device <name>`, `switch off device <name>`, `deactivate device <name>`, `device disable <name>`
+- Safety: **Caution.** Asks yes or no first. This turns off the device <name> until it is enabled again. If it is the keyboard, mouse, display, disk or network adapter in use, you can lose control of the PC or the connection.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Finds the connected device by its exact name (or its instance id) and disables it with `Disable-PnpDevice` in an administrator window, the same as Disable device in Device Manager. If several devices share the name, nothing is changed.
+- The line it runs (PowerShell): `$n = <name>; $d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.FriendlyName -eq $n -or $_.InstanceId -eq $n }); if ($d.Count -eq 1) { $d | Disable-PnpDevice -Confirm:$false; Get-PnpDevice -InstanceId $d[0].InstanceId | Format-Table Status, Class, FriendlyName -AutoSize } elseif ($d.Count -eq 0) { 'No connected device has the name ' + $n } else { 'More than one device has this name, so nothing was changed. Use the instance id of the right one instead of the name:'; $d | Format-Table Status, FriendlyName, InstanceId -AutoSize }`
+
+### enable device
+
+Switches a disabled device back on.
+
+- How to type it: `enable device <name>`
+- Examples: `enable device Integrated Webcam`
+- Also understood: `turn on device <name>`, `switch on device <name>`, `activate device <name>`, `device enable <name>`
+- Safety: **Caution.** Asks yes or no first. This turns the device <name> back on with administrator rights. Windows loads its driver again, and a device that was disabled because it was faulty may cause the same trouble again.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Finds the connected device by its exact name (or its instance id) and enables it with `Enable-PnpDevice` in an administrator window, the same as Enable device in Device Manager.
+- The line it runs (PowerShell): `$n = <name>; $d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.FriendlyName -eq $n -or $_.InstanceId -eq $n }); if ($d.Count -eq 1) { $d | Enable-PnpDevice -Confirm:$false; Get-PnpDevice -InstanceId $d[0].InstanceId | Format-Table Status, Class, FriendlyName -AutoSize } elseif ($d.Count -eq 0) { 'No connected device has the name ' + $n } else { 'More than one device has this name, so nothing was changed. Use the instance id of the right one instead of the name:'; $d | Format-Table Status, FriendlyName, InstanceId -AutoSize }`
+
+### scan for hardware changes
+
+Asks Windows to look for hardware that was added or removed, like Scan for hardware changes in Device Manager.
+
+- How to type it: `scan for hardware changes`
+- Examples: `scan for hardware changes`
+- Also understood: `scan hardware`, `scan for new devices`, `detect new hardware`, `rescan devices`, `refresh devices`
+- Safety: **Caution.** Asks yes or no first. This makes Windows look for newly attached or removed hardware and install drivers for anything new it finds. Devices may reconnect briefly while the scan runs.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `pnputil /scan-devices` in an administrator window. This switch exists in Windows 10 version 2004 and later and in Windows 11.
+- The line it runs (cmd): `pnputil /scan-devices`
+
+### device manager
+
+Opens the Device Manager window of Windows.
+
+- How to type it: `device manager`
+- Examples: `device manager`
+- Also understood: `launch device manager`, `windows device manager`, `open device manager`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Device Manager console with `start devmgmt.msc`.
+- The line it runs (cmd): `start devmgmt.msc`
+
+## Printers
+
+See printers and waiting documents, choose the default printer, print a test page.
+
+### printers
+
+Lists the printers installed on this PC with their driver, port and status.
+
+- How to type it: `printers`
+- Examples: `printers`
+- Also understood: `my printers`, `installed printers`, `printer list`, `all printers`, `which printers are installed`, `list printers`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the printer list with `Get-Printer`, the printers shown in Settings > Bluetooth & devices > Printers & scanners.
+- The line it runs (PowerShell): `Get-Printer | Sort-Object Name | Format-Table Name, DriverName, PortName, PrinterStatus, Shared -AutoSize`
+
+### default printer
+
+Shows which printer is the default printer of your account.
+
+- How to type it: `default printer`
+- Examples: `default printer`
+- Also understood: `current default printer`, `which printer is default`, `which is default printer`, `main printer`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the printers with `Get-CimInstance Win32_Printer` and shows the one marked as default.
+- The line it runs (PowerShell): `$p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Default }); if ($p.Count -eq 0) { 'No default printer is set for your account.' } else { $p | Format-List Name, DriverName, PortName, WorkOffline }`
+
+### change default printer
+
+Makes one installed printer the default printer of your account.
+
+- How to type it: `change default printer to <name>`
+- Examples: `change default printer to Microsoft Print to PDF`
+- Also understood: `switch default printer to <name>`, `use <name> as default printer`, `choose <name> as default printer`, `default printer is <name>`, `set default printer to <name>`
+- Safety: **Caution.** Asks yes or no first. This makes <name> the default printer for your account. Every app that prints without asking will send its pages there instead of the printer used until now.
+- In Windows: Finds the printer by its exact name and calls the `SetDefaultPrinter` method of `Win32_Printer`, the same as Set as default in Settings. If Windows is set to manage the default printer, it may change it again later.
+- The line it runs (PowerShell): `$n = <name>; $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $r = $p | Invoke-CimMethod -MethodName SetDefaultPrinter; if ($r.ReturnValue -eq 0) { 'The default printer is now ' + $p[0].Name } else { 'Windows could not change the default printer. Error code: ' + $r.ReturnValue } } else { 'No printer has the name ' + $n + '. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }`
+
+### printer queue
+
+Lists the documents that are waiting to be printed on all printers.
+
+- How to type it: `printer queue`
+- Examples: `printer queue`
+- Also understood: `printing queue`, `printer jobs`, `waiting print jobs`, `pending print jobs`, `documents waiting to print`, `print queue`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the waiting documents of every printer with `Get-PrintJob`, the list the print queue window of each printer shows.
+- The line it runs (PowerShell): `$j = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); if ($j.Count -eq 0) { 'No documents are waiting to be printed.' } else { $j | Format-Table PrinterName, Id, DocumentName, UserName, JobStatus, SubmittedTime -AutoSize }`
+
+### clear printer queue
+
+Cancels every waiting document on all printers, including documents that are stuck.
+
+- How to type it: `clear printer queue`
+- Examples: `clear printer queue`
+- Also understood: `clear print queue`, `clear printing queue`, `cancel all print jobs`, `empty printer queue`, `fix stuck print jobs`
+- Safety: **Caution.** Asks yes or no first. This stops the print service, deletes every waiting document for all printers and all users, then starts the service again. The cancelled documents must be printed again.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: In an administrator window: stops the Print Spooler service, deletes the files in the spool folder (System32\spool\PRINTERS), then starts the service and the services that depend on it again. The service is started again even if a step fails.
+- The line it runs (PowerShell): `$s = @(Get-Service -Name Spooler -DependentServices | Where-Object { $_.Status -eq 'Running' }); Stop-Service -Name Spooler -Force; Remove-Item -Path (Join-Path $env:SystemRoot 'System32\spool\PRINTERS\*') -Force -ErrorAction SilentlyContinue; Start-Service -Name Spooler; $s | Start-Service; Get-Service -Name Spooler | Format-Table Name, Status -AutoSize`
+
+### test page
+
+Prints the Windows test page on one printer.
+
+- How to type it: `test page on <name>`
+- Examples: `test page on HP LaserJet Pro M404`
+- Also understood: `test printer <name>`, `send test page to <name>`, `printer test page <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Finds the printer by its exact name and calls the `PrintTestPage` method of `Win32_Printer`, the same as Print a test page in the printer properties. One sheet of paper is used.
+- The line it runs (PowerShell): `$n = <name>; $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $r = $p | Invoke-CimMethod -MethodName PrintTestPage; if ($r.ReturnValue -eq 0) { 'A test page was sent to ' + $p[0].Name } else { 'Windows could not print the test page. Error code: ' + $r.ReturnValue } } else { 'No printer has the name ' + $n + '. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }`
+
+### printer remove
+
+Removes one printer from this PC.
+
+- How to type it: `printer remove <name>`
+- Examples: `printer remove HP LaserJet Pro M404`
+- Also understood: `printer delete <name>`, `uninstall printer <name>`, `forget printer <name>`, `printer uninstall <name>`, `remove printer <name>`, `delete printer <name>`
+- Safety: **Critical.** You must type `REMOVE` to continue. This removes the printer <name> from this PC, with its queue and its settings. To print to it again, the printer has to be added and set up from the beginning.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Finds the printer by its exact name and removes it with `Remove-Printer` in an administrator window, the same as Remove in Printers & scanners. Wildcards are not accepted. The printer driver stays installed.
+- The line it runs (PowerShell): `$n = <name>; $p = @(Get-Printer | Where-Object { $_.Name -eq $n }); if ($p.Count -eq 1) { $p | Remove-Printer; if ($?) { 'Removed printer: ' + $p[0].Name } } else { 'No printer has the name ' + $n + ', so nothing was removed. Installed printers:'; Get-Printer | Sort-Object Name | Format-Table Name -AutoSize }`
+
+### printer settings
+
+Opens the Printers & scanners page of Windows Settings.
+
+- How to type it: `printer settings`
+- Examples: `printer settings`
+- Also understood: `printers settings`, `printers and scanners`, `launch printer settings`, `add printer`, `open printer settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the Settings page with `start ms-settings:printers`.
+- The line it runs (cmd): `start ms-settings:printers`
+
+## Backup and restore
+
+Work with restore points, open File History and copy a folder into a dated backup.
+
+### restore points
+
+Lists the System Restore points saved on this PC with their date and description.
+
+- How to type it: `restore points`
+- Examples: `restore points`
+- Also understood: `system restore points`, `saved restore points`, `restore point list`, `which restore points exist`
+- Safety: **Caution.** Asks yes or no first. This only reads the list of restore points, but Windows allows that for administrators alone, so an administrator window opens. Nothing on the PC is changed.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Reads the restore points with `Get-ComputerRestorePoint` in an administrator window, the list the System Restore wizard shows.
+- The line it runs (PowerShell): `$r = @(Get-ComputerRestorePoint); if ($r.Count -eq 0) { 'No restore point exists. System Protection may be switched off for the Windows drive.' } else { $r | Format-Table SequenceNumber, @{ Name = 'Created'; Expression = { $_.ConvertToDateTime($_.CreationTime) } }, Description -AutoSize }`
+
+### create restore point
+
+Saves a System Restore point of the Windows system files and settings as they are now.
+
+- How to type it: `create restore point`
+- Examples: `create restore point`
+- Also understood: `new restore point`, `save restore point`, `add restore point`, `create system restore point`, `take restore point`
+- Safety: **Caution.** Asks yes or no first. This saves a restore point of Windows system files and settings, which uses disk space on the system drive. It can replace the oldest restore point when the reserved space is full.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `Checkpoint-Computer` in an administrator window and then lists the newest restore points. System Protection must be on for the Windows drive, and Windows creates at most one restore point this way in 24 hours; inside that time it only prints a notice.
+- The line it runs (PowerShell): `Checkpoint-Computer -Description ('Manual restore point ' + (Get-Date -Format 'yyyy-MM-dd HH:mm')) -RestorePointType MODIFY_SETTINGS; Get-ComputerRestorePoint | Select-Object -Last 3 | Format-Table SequenceNumber, @{ Name = 'Created'; Expression = { $_.ConvertToDateTime($_.CreationTime) } }, Description -AutoSize`
+
+### system restore
+
+Opens the System Restore wizard of Windows, where the PC can be taken back to an earlier restore point.
+
+- How to type it: `system restore`
+- Examples: `system restore`
+- Also understood: `launch system restore`, `restore windows to earlier point`, `roll back windows`, `open system restore`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the wizard with `start rstrui.exe`. Nothing is restored until you choose a restore point and confirm it in the wizard.
+- The line it runs (cmd): `start rstrui.exe`
+
+### system protection
+
+Opens the System Protection settings, where System Restore is switched on or off for each drive.
+
+- How to type it: `system protection`
+- Examples: `system protection`
+- Also understood: `restore point settings`, `system restore settings`, `turn on system protection`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the System Protection tab of System Properties with `start SystemPropertiesProtection.exe`.
+- The line it runs (cmd): `start SystemPropertiesProtection.exe`
+
+### file history
+
+Opens File History, which shows whether the automatic backup of your personal files is on and which drive it uses.
+
+- How to type it: `file history`
+- Examples: `file history`
+- Also understood: `launch file history`, `is file history on`, `open file history`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens the File History page of Control Panel with `control /name Microsoft.FileHistory`.
+- The line it runs (cmd): `control /name Microsoft.FileHistory`
+
+### backup folder
+
+Copies a folder with everything in it into a new folder named after it and today's date inside the destination.
+
+- How to type it: `backup folder <source> to <destination>`
+- Examples: `backup folder Photos to Backups`
+- Also understood: `backup <source> to <destination>`, `back up folder <source> to <destination>`, `back up <source> to <destination>`, `dated backup of <source> to <destination>`
+- Safety: **Caution.** Asks yes or no first. This copies <source> into a folder named with today's date inside <destination>. Files already in that dated folder are overwritten by the current versions; nothing is ever deleted.
+- In Windows: Copies the folder with `robocopy /E` into <destination>\<folder name>-<yyyy-MM-dd>. The switches /MIR and /PURGE are never used, so no file is removed from the source or the destination. A destination inside the source is refused.
+- The line it runs (PowerShell): `$s = (<source>).TrimEnd('\'); $d = Join-Path <destination> ((Split-Path $s -Leaf) + '-' + (Get-Date -Format 'yyyy-MM-dd')); if ($s -match ':$' -or -not (Test-Path -LiteralPath $s -PathType Container)) { 'The source must be a folder, not a single file or a whole drive. Nothing was copied.' } elseif (($d + '\').StartsWith($s + '\', [System.StringComparison]::OrdinalIgnoreCase)) { 'The destination is inside the source folder. Choose a destination outside it. Nothing was copied.' } else { robocopy $s $d /E /XJ /R:1 /W:1 /NP /NFL /NDL; if ($LASTEXITCODE -lt 8) { 'The backup is in ' + $d } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied.' } }`
+
+## Remote access
+
+Connect with SSH or Remote Desktop, look after SSH keys, control Remote Desktop.
+
+### remote shell
+
+Opens an SSH session on another computer, signing in with your Windows user name or the name set in your SSH configuration.
+
+- How to type it: `remote shell to <host>`
+- Examples: `remote shell to 192.168.1.20`, `connect to host build-server`
+- Also understood: `secure shell to <host>`, `connect to host <host>`, `connect to server <host>`, `remote login to <host>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `ssh <host>`. On the first connection SSH shows the fingerprint of the other computer and asks whether to trust it. Type `exit` to end the session.
+- The line it runs (cmd): `ssh <host>`
+- Needs `ssh` to be installed.
+
+### remote shell as user
+
+Opens an SSH session on another computer and signs in with the user name you give.
+
+- How to type it: `connect to <host> as <user>`
+- Examples: `connect to 192.168.1.20 as admin`, `remote shell to build-server as deploy`
+- Also understood: `connect to <host> as <user>`, `connect to host <host> as <user>`, `connect to server <host> as <user>`, `remote shell to <host> as <user>`, `secure shell to <host> as <user>`, `connect as <user> to <host>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `ssh <user>@<host>`. SSH asks for the password or uses your SSH key. Type `exit` to end the session.
+- The line it runs (cmd): `ssh <user>@<host>`
+- Needs `ssh` to be installed.
+
+### remote desktop
+
+Opens the Remote Desktop window and connects to another computer.
+
+- How to type it: `remote desktop to <host>`
+- Examples: `remote desktop to office-pc`, `rdp 10.0.0.15`
+- Also understood: `rdp to <host>`, `rdp <host>`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts Remote Desktop Connection with `mstsc /v:<host>`. The sign-in is typed in the Remote Desktop window, never in this shell.
+- The line it runs (cmd): `start mstsc /v:<host>`
+
+### my ssh keys
+
+Lists the SSH keys kept in the .ssh folder of your user folder, by their public key files.
+
+- How to type it: `my ssh keys`
+- Examples: `my ssh keys`
+- Also understood: `my keys for ssh`, `secure shell keys`, `which ssh keys do i have`, `keys in ssh folder`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks for *.pub files in %USERPROFILE%\.ssh with `Get-ChildItem`. Each public key file belongs to one key pair.
+- The line it runs (PowerShell): `$k = @(Get-ChildItem -LiteralPath (Join-Path $env:USERPROFILE '.ssh') -Filter '*.pub' -File -ErrorAction SilentlyContinue); if ($k.Count -gt 0) { $k | Select-Object Name, LastWriteTime | Format-Table -AutoSize } else { 'No SSH keys were found in the .ssh folder of your user folder.' }`
+
+### my public key
+
+Prints your public SSH key, the line you give to a server or a website such as GitHub. The private key is never shown.
+
+- How to type it: `my public key`
+- Examples: `my public key`
+- Also understood: `my ssh public key`, `public key`, `public ssh key`, `my public ssh key`
+- Safety: Safe. Runs straight away.
+- In Windows: Prints %USERPROFILE%\.ssh\id_ed25519.pub with `Get-Content`, or id_rsa.pub when the first file does not exist.
+- The line it runs (PowerShell): `$d = Join-Path $env:USERPROFILE '.ssh'; $f = @('id_ed25519.pub', 'id_rsa.pub') | ForEach-Object { Join-Path $d $_ } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1; if ($f) { Get-Content -LiteralPath $f } else { 'No public key was found (id_ed25519.pub or id_rsa.pub in the .ssh folder of your user folder).' }`
+
+### new ssh key
+
+Creates a new SSH key pair of the Ed25519 type. The key program asks where to save it and for an optional passphrase.
+
+- How to type it: `new ssh key`
+- Examples: `new ssh key`
+- Also understood: `create ssh key`, `create new ssh key`, `generate ssh key`
+- Safety: **Caution.** Asks yes or no first. This starts the SSH key program, which asks where to save a new key. If it reports that the file already exists, answer n: replacing a key locks you out of every server that trusts the old one.
+- In Windows: Runs `ssh-keygen -t ed25519`. The key program never replaces an existing key without asking first.
+- The line it runs (cmd): `ssh-keygen -t ed25519`
+- Needs `ssh-keygen` to be installed.
+
+### known hosts
+
+Lists the computers whose SSH identity this user account has saved, with the type of each saved key.
+
+- How to type it: `known hosts`
+- Examples: `known hosts`
+- Also understood: `known ssh hosts`, `trusted ssh hosts`, `saved ssh hosts`, `hosts i have connected to`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads %USERPROFILE%\.ssh\known_hosts and prints the host and key type of each line. Hosts stored in hashed form appear as a code that starts with |1|.
+- The line it runs (PowerShell): `$f = Join-Path $env:USERPROFILE '.ssh\known_hosts'; if (Test-Path -LiteralPath $f) { Get-Content -LiteralPath $f | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object { $p = $_ -split ' '; [pscustomobject]@{ Host = $p[0]; KeyType = $p[1] } } | Format-Table -AutoSize } else { 'No SSH hosts have been saved for this user account yet.' }`
+
+### forget host
+
+Removes the saved SSH identity of one computer, for example after that computer was reinstalled.
+
+- How to type it: `forget host <host>`
+- Examples: `forget host 192.168.1.20`
+- Also understood: `forget ssh host <host>`, `forget known host <host>`, `clear host key of <host>`, `clear saved key of host <host>`
+- Safety: **Caution.** Asks yes or no first. This removes the saved identity of <host> from your known hosts file. The next connection asks you to trust that computer again, so check its fingerprint; the old file is kept as known_hosts.old.
+- In Windows: Runs `ssh-keygen -R <host>`, which rewrites the known_hosts file of your user account and keeps a copy of the previous one.
+- The line it runs (cmd): `ssh-keygen -R <host>`
+- Needs `ssh-keygen` to be installed.
+
+### test port
+
+Checks whether a TCP port on another computer accepts a connection. A port that does not answer can take about twenty seconds to report.
+
+- How to type it: `test port <port> on <host>`
+- Examples: `test port 22 on 192.168.1.20`, `is port 3389 open on office-pc`
+- Also understood: `check port <port> on <host>`, `is port <port> open on <host>`, `port <port> on <host>`, `can i reach port <port> on <host>`, `does <host> answer on port <port>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `Test-NetConnection -ComputerName <host> -Port <port>`. The line TcpTestSucceeded shows True when the port answered.
+- The line it runs (PowerShell): `Test-NetConnection -ComputerName <host> -Port <port>`
+
+### remote desktop status
+
+Shows whether this PC is set to accept Remote Desktop connections.
+
+- How to type it: `remote desktop status`
+- Examples: `remote desktop status`
+- Also understood: `remote desktop state`, `is remote desktop on`, `is remote desktop enabled`, `check remote desktop`, `does this pc accept remote desktop`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the value fDenyTSConnections under HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server. Nothing is changed.
+- The line it runs (PowerShell): `if ((Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server').fDenyTSConnections -eq 0) { 'Remote Desktop is ON: this PC accepts Remote Desktop connections.' } else { 'Remote Desktop is OFF: this PC refuses Remote Desktop connections.' }`
+
+### enable remote desktop
+
+Sets this PC to accept Remote Desktop connections and opens the Remote Desktop rules in Windows Firewall.
+
+- How to type it: `enable remote desktop`
+- Examples: `enable remote desktop`
+- Also understood: `turn on remote desktop`, `allow remote desktop`, `remote desktop on`, `allow remote desktop connections to this pc`
+- Safety: **Caution.** Asks yes or no first. This lets anyone who can reach this PC on the network try to sign in to it with Remote Desktop. Every account needs a strong password first; it can be reversed with the command disable remote desktop.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Sets fDenyTSConnections to 0 under HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server and enables the Remote Desktop group of firewall rules.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; Set-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 0; Enable-NetFirewallRule -Group '@FirewallAPI.dll,-28752'; 'Remote Desktop is now enabled on this PC.'`
+
+### disable remote desktop
+
+Sets this PC to refuse Remote Desktop connections and closes the Remote Desktop rules in Windows Firewall.
+
+- How to type it: `disable remote desktop`
+- Examples: `disable remote desktop`
+- Also understood: `turn off remote desktop`, `block remote desktop`, `remote desktop off`, `refuse remote desktop connections to this pc`
+- Safety: **Caution.** Asks yes or no first. This stops this PC from accepting Remote Desktop connections. If you are working on it remotely right now, you may be cut off and will need to sit at the PC itself to switch it back on.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Sets fDenyTSConnections to 1 under HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server and disables the Remote Desktop group of firewall rules.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; Set-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 1; Disable-NetFirewallRule -Group '@FirewallAPI.dll,-28752'; 'Remote Desktop is now disabled on this PC.'`
+
+### send file
+
+Copies one file to the home folder of a user on another computer over SSH.
+
+- How to type it: `send file <file> to <host> as <user>`
+- Examples: `send file report.pdf to 192.168.1.20 as admin`
+- Also understood: `upload file <file> to <host> as <user>`, `transfer file <file> to <host> as <user>`, `secure copy <file> to <host> as <user>`, `send <file> to host <host> as <user>`
+- Safety: **Caution.** Asks yes or no first. This sends a copy of <file> to the home folder of <user> on <host>. A file with the same name there is replaced without a question, and the copy cannot be recalled once it has been sent.
+- In Windows: Runs `scp <file> <user>@<host>:`. SSH asks for the password or uses your SSH key.
+- The line it runs (cmd): `scp <file> <user>@<host>:`
+- Needs `scp` to be installed.
+
+## Network shares
+
+See, map and disconnect network drives, and look at shared folders.
+
+### mapped drives
+
+Lists the network drives and other network connections of your user account, with their status.
+
+- How to type it: `mapped drives`
+- Examples: `mapped drives`
+- Also understood: `mapped network drives`, `network drives`, `my network drives`, `drive mappings`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `net use` without anything after it, which only lists the connections.
+- The line it runs (cmd): `net use`
+
+### shared folders
+
+Lists the folders and printers that this PC shares on the network, including the hidden administrative shares whose names end with $.
+
+- How to type it: `shared folders`
+- Examples: `shared folders`
+- Also understood: `my shared folders`, `shares on this pc`, `folders shared by this pc`, `what is this pc sharing`, `what am i sharing`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Win32_Share list of Windows with `Get-CimInstance`. Nothing is changed.
+- The line it runs (PowerShell): `Get-CimInstance -ClassName Win32_Share | Select-Object Name, Path, Description | Format-Table -AutoSize`
+
+### shares on
+
+Lists the folders and printers that another computer shares on the network.
+
+- How to type it: `shares on <computer>`
+- Examples: `shares on fileserver`
+- Also understood: `shared folders on <host>`, `shares of <host>`, `what does <host> share`, `what is shared on <host>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `net view \\<computer>`. Windows may ask for a user name when the other computer requires a sign-in.
+- The line it runs (cmd): `net view \\<host>`
+
+### map drive
+
+Connects a drive letter to a shared folder on another computer and keeps the connection for later sign-ins.
+
+- How to type it: `map drive <letter> to <\\server\share>`
+- Examples: `map drive Z to \\fileserver\projects`
+- Also understood: `map network drive <drive> to <share>`, `map <share> as drive <drive>`, `map <share> to drive <drive>`, `connect drive <drive> to <share>`
+- Safety: **Caution.** Asks yes or no first. This connects drive <drive> to <share> and Windows reconnects it at every sign-in until you disconnect it. If a password is needed, type it only at the Windows prompt, never on the command line.
+- In Windows: Runs `net use <letter>: <share> /persistent:yes`. A drive letter that is already in use is refused, not replaced.
+- The line it runs (cmd): `net use <drive> <share> /persistent:yes`
+
+### disconnect drive
+
+Removes the connection between a drive letter and its shared folder. The files on the other computer are not touched.
+
+- How to type it: `disconnect drive <letter>`
+- Examples: `disconnect drive Z`
+- Also understood: `disconnect network drive <drive>`, `disconnect mapped drive <drive>`, `unmap drive <drive>`, `unmap network drive <drive>`
+- Safety: **Caution.** Asks yes or no first. This removes the mapping of drive <drive>, so apps and shortcuts that use that letter stop finding their files. Save and close files opened from it first; the shared folder itself is not deleted.
+- In Windows: Runs `net use <letter>: /delete`.
+- The line it runs (cmd): `net use <drive> /delete`
+
+### browse network path
+
+Opens a network path such as \\server\share in File Explorer.
+
+- How to type it: `browse network path <\\server\share>`
+- Examples: `browse network path \\fileserver\projects`
+- Also understood: `browse share <share>`, `browse network folder <share>`, `explore network path <share>`, `explore share <share>`, `network path <share>`
+- Safety: Safe. Runs straight away.
+- In Windows: Asks Windows to open the path with `start`, the same as typing it into the address bar of File Explorer.
+- The line it runs (cmd): `start "" <share>`
+
+### share sessions
+
+Shows which computers and users are connected to the shared folders of this PC at the moment.
+
+- How to type it: `share sessions`
+- Examples: `share sessions`
+- Also understood: `who is connected to my shares`, `who is connected to this pc`, `who is using my shared folders`, `users connected to my shares`
+- Safety: **Caution.** Asks yes or no first. This only reads the list of computers and users connected to the shared folders of this PC and changes nothing. Windows asks for administrator permission because that list is protected.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `net session` in an administrator window.
+- The line it runs (cmd): `net session`
+
 ## Windows commands that are stopped first
 
 Normal Windows commands run inside arkShell unchanged: `cmd` commands and programs through `cmd`, PowerShell commands through PowerShell. The raw commands below are stopped first, with their own warning, because they can destroy data, cut the network connection, stop Windows services or turn the PC off. This check reads the typed line only; it cannot see inside scripts or batch files.
@@ -997,9 +4124,61 @@ Normal Windows commands run inside arkShell unchanged: `cmd` commands and progra
 | net / net1 with `stop` | Caution | net stop halts the named service and every service that depends on it. Features built on them stay unavailable until the services are started again. |
 | stop-service / spsv | Caution | Stop-Service halts a Windows service, and with -Force also the services that rely on it. The features they provide are unavailable until they run again. |
 | winget with `uninstall` or `remove` or `rm` | Caution | winget uninstall removes the named app from this PC. If several apps match the name, check the exact id first, because data kept inside the app can go with it. |
+| git with `--hard` | Critical, type `DISCARD` | With --hard, git reset returns every tracked file to the chosen commit. Edits you have not committed are lost for good; Git keeps no copy of them. |
+| git with `-f` or `-fd` or `-df` | Critical, type `CLEAN` | git clean deletes files that Git does not track, such as new files and, with -x, ignored ones like .env. They skip the Recycle Bin and cannot be restored. |
+| git with `--force` or `-f` or `--force-with-lease` | Caution | A forced push replaces the history on the remote with yours. Commits other people pushed there can disappear for everyone who uses the repository. |
+| git with `drop` or `clear` | Caution | This deletes stashed changes. Work that exists only in the stash is lost and Git offers no simple way to get it back. |
+| setx | Caution | setx saves at most 1024 characters. A longer PATH is cut off without an error, and programs listed after the cut can no longer be found. |
+| pip / pip3 with `uninstall` | Caution | This removes Python packages from this Python. Scripts and tools that import them stop working until the packages are installed again. |
+| npm with `uninstall` or `rm` or `remove` | Caution | This removes a globally installed Node.js package. Its commands stop working in every folder until it is installed again. |
+| docker with `prune` | Caution | Docker prune deletes stopped containers, unused images and, with --volumes, the data volumes. Data stored only in those volumes cannot be recovered. |
+| netsh | Critical, type `DISABLE` | This netsh line turns Windows Firewall off. Other devices on the network can then reach every open port of this PC until the firewall is turned on again. |
+| netsh | Critical, type `RESET` | netsh advfirewall reset deletes all firewall rules that you or your apps created and restores the defaults. Export the rules first if you may need them again. |
+| netsh | Critical, type `REPLACE` | netsh advfirewall import replaces the complete firewall policy with the contents of the file. Every rule that exists now is removed first. |
+| set-netfirewallprofile with `false` or `$false` or `0` | Critical, type `DISABLE` | Set-NetFirewallProfile -Enabled False turns Windows Firewall off for the named profiles, which leaves the open ports of this PC reachable from the network. |
+| remove-netfirewallrule | Caution | Remove-NetFirewallRule deletes firewall rules permanently. Without a name, or with a wildcard, it deletes every rule that matches, including the Windows defaults. |
+| net / net1 with `/delete` or `/del` | Critical, type `DELETE` | net user /delete removes the account for good. It cannot sign in again and a new account with the same name does not get its access back. |
+| net / net1 | Caution | net localgroup /add puts an account into a group. In the Administrators group that account gains full control of this PC and of every user's files. |
+| net / net1 with `/delete` or `/del` | Caution | net localgroup /delete removes a member from a group or deletes the whole group. Removing the last working administrator leaves this PC unmanageable. |
+| remove-localuser | Critical, type `DELETE` | Remove-LocalUser deletes a local account without asking. The account's identity is gone for good, so access granted to it cannot be recovered. |
+| add-localgroupmember | Caution | Add-LocalGroupMember gives an account all rights of the group. Adding it to Administrators hands over full control of this PC. |
+| set-mppreference with `-disablerealtimemonitoring` or `-disableioavprotection` or `-disablebehaviormonitoring` | Caution | This switches off a live protection layer of Microsoft Defender. Files are no longer checked when they are opened or downloaded until it is switched back on. |
+| add-mppreference / set-mppreference with `-exclusionpath` or `-exclusionprocess` or `-exclusionextension` | Caution | This tells Microsoft Defender to stop checking the named folder, program or file type. Malware placed there is never scanned, so exclude only what you fully trust. |
+| wusa with `/uninstall` | Caution | wusa /uninstall removes an installed Windows update. Its security fixes are gone until the update is installed again, and a restart is usually required. |
+| manage-bde with `-off` | Critical, type `DECRYPT` | manage-bde -off decrypts the whole drive and removes BitLocker protection. Anyone who gets hold of the disk can then read every file on it. |
+| manage-bde | Critical, type `DELETE` | This deletes BitLocker key protectors. If the recovery key is removed and no other protector remains, the encrypted drive can become impossible to unlock. |
+| disable-bitlocker | Critical, type `DECRYPT` | Disable-BitLocker decrypts the volume and ends its protection. The data stays readable by anyone with physical access to the disk. |
+| clear-tpm | Critical, type `CLEAR` | Clear-Tpm resets the security chip and destroys the keys it holds. BitLocker asks for the recovery key and Windows Hello sign-in must be set up again. |
+| reg | Caution | Changing EnableLUA switches User Account Control off after a restart. Every program then runs with full administrator rights without asking. |
+| schtasks with `/delete` or `-delete` | Critical, type `DELETE` | schtasks /delete removes scheduled tasks for good, and with /tn * it removes every task on this PC. With /f it does not ask first, and deleted tasks cannot be restored. |
+| schtasks with `/change` or `/end` or `/create` | Caution | This schtasks line creates, alters or ends a scheduled task. A task changed here can start programs unattended, or stop a backup or update that was running. |
+| unregister-scheduledtask | Critical, type `DELETE` | Unregister-ScheduledTask deletes scheduled tasks permanently, and a wildcard in -TaskName deletes every task that matches. The tasks have to be rebuilt by hand. |
+| wevtutil with `cl` or `clear-log` | Critical, type `CLEAR` | wevtutil cl erases every record of the named event log. Unless /bu: saves a copy first, the history of errors and sign-ins in that log is lost for good. |
+| clear-eventlog | Critical, type `CLEAR` | Clear-EventLog empties the named classic event logs without saving them. Evidence of earlier errors, crashes and security events cannot be brought back. |
+| pnputil with `/delete-driver` | Caution | pnputil /delete-driver removes a driver package from Windows, and with /uninstall also from devices using it. That hardware stops working until a driver is installed again. |
+| pnputil with `/remove-device` or `/disable-device` | Caution | This pnputil line removes or disables a device. If it is the disk controller, display, keyboard or network adapter in use, the PC can become unusable until it restarts. |
+| remove-printer | Caution | Remove-Printer deletes the named printers with their queues and settings, and a wildcard in -Name removes all that match. Each printer must be added and set up again. |
+| remove-printjob | Caution | Remove-PrintJob cancels documents waiting in a print queue, including those of other users of this PC. Cancelled documents have to be sent to the printer again. |
+| robocopy with `/mir` or `/purge` | Critical, type `MIRROR` | With /MIR or /PURGE, robocopy deletes every file in the destination that is not in the source. A wrong or swapped folder name wipes that folder, bypassing the Recycle Bin. |
+| robocopy with `/mov` or `/move` | Caution | With /MOV or /MOVE, robocopy deletes the source files after copying them. If the destination later proves incomplete or faulty, the originals are already gone. |
+| disable-computerrestore | Caution | Disable-ComputerRestore switches System Protection off for the drive, and Windows then deletes the restore points stored on it. They cannot be recovered. |
+| convert with `/fs` | Caution | Convert changes the file system of the whole drive to NTFS. It cannot be changed back to FAT32 without formatting the drive and losing its files. |
+| tzutil with `/s` | Caution | With /s, tzutil changes the time zone of this PC for every user. Clocks, calendar reminders and scheduled tasks shift to the new zone at once. |
+| w32tm with `/unregister` or `/config` | Caution | This changes or removes the Windows Time service settings. The PC clock may stop being corrected and drift until the service is set up again. |
+| set-date | Caution | Set-Date changes the PC clock by hand. A wrong date breaks secure websites, sign-ins and file timestamps until the clock is corrected. |
+| set-timezone | Caution | Set-TimeZone changes the time zone of this PC for every user. Displayed times, reminders and scheduled tasks move to the new zone immediately. |
+| reg with `add` | Caution | reg add writes straight into the Windows Registry and, with /f, replaces an existing value without asking. The old data is not saved anywhere, so export the key first. |
+| reg with `import` | Caution | reg import merges every entry of the .reg file into the Registry and overwrites matching values. Nothing records the earlier state, so read the file before you import it. |
+| reg with `restore` or `unload` or `copy` | Caution | This reg operation replaces or detaches a whole registry branch at once. Settings stored in that branch are overwritten or become unavailable, with no built-in way back. |
+| remove-itemproperty / rp | Caution | Remove-ItemProperty deletes a value, and on a registry path that setting is gone at once with no Recycle Bin. Export the key first if a program depends on it. |
+| net / net1 with `/delete` or `/del` | Caution | net use * /delete disconnects every mapped network drive and connection at once. Files open from them can lose unsaved changes, and each drive has to be mapped again. |
+| net / net1 with `/delete` or `/del` | Caution | net share with /delete stops sharing that folder immediately. Other people lose access in the middle of their work, although the folder and its files stay on this PC. |
+| regedit | Caution | Registry Editor changes the Windows registry directly. Edits apply at once without an undo, and a wrong one can stop programs or Windows from starting. |
+| regedit with `/s` | Caution | With /s, regedit imports the .reg file into the registry without asking. Existing values are overwritten and there is no undo unless you exported them first. |
+| gpedit.msc / gpedit | Caution | Local Group Policy Editor sets policies for every user of this PC. A wrong policy can lock settings or disable features until it is reverted by hand. |
 
 ## What contacts the internet
 
-`public ip` is the only command of arkShell that asks an internet service for information by itself: it sends one request to api.ipify.org and shows the address that comes back. `internet check` sends two test messages (ping) to your router and to the public address 1.1.1.1 and looks up one website name, and reads nothing else. `ping`, `trace route` and `dns lookup` contact only the address you type. `search apps`, `app info`, `install app`, `update app` and `update all apps` let the Windows package manager (winget) contact its catalogue. No other command uses the network, and arkShell itself sends nothing about you or this PC anywhere.
+`public ip` is the only command of arkShell that asks an internet service for information by itself: it sends one request to api.ipify.org and shows the address that comes back. `internet check` sends two test messages (ping) to your router and to the public address 1.1.1.1 and looks up one website name, and reads nothing else. `ping`, `trace route`, `dns lookup`, `test port`, `remote shell`, `remote desktop`, `send file`, `shares on`, `map drive` and `browse network path` contact only the computer you name. `search apps`, `app info`, `install app`, `update app` and `update all apps` let the Windows package manager (winget) contact its catalogue. `clone repo`, `pull` and `push` let Git contact the repository's server; the Python and Node.js package commands let pip and npm contact their package indexes. `defender update` lets Microsoft Defender download its definitions, `check for updates` opens Windows Update, and `sync clock` asks the Windows time service to contact its time server. No other command uses the network, and arkShell itself sends nothing about you or this PC anywhere.
 
-92 commands in this version.
+361 commands in this version.

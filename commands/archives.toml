@@ -1,0 +1,109 @@
+# Archives and hashing. Every command here is written entirely in this list.
+
+[group]
+id = "archives"
+title = "Archives and hashing"
+summary = "Look inside archives, pack and unpack tar archives, and check SHA-256 values."
+
+[[command]]
+id = "archives.contents"
+name = "archive contents"
+summary = "Lists the files inside a .zip, .tar, .tar.gz or .tgz archive without unpacking it."
+usage = "archive contents <archive>"
+patterns = ["archive contents {archive}", "contents of archive {archive}", "contents of zip {archive}", "zip contents {archive}", "what is in archive {archive}", "what is in zip {archive}", "look inside archive {archive}"]
+examples = ["archive contents reports.zip", "what is in archive backup.tar.gz"]
+behind = "Runs `tar -tvf <archive>` with the tar program that is part of Windows. Nothing is written to the disk."
+run = "tar -tvf {archive}"
+slots = { archive = "existing" }
+needs = "tar"
+needs_message = "The tar program is not available on this PC. It is part of Windows 10 version 1803 and later, so install the pending Windows updates and try again."
+fail = "The archive could not be read. It may be damaged or of a type that tar does not understand."
+
+[[command]]
+id = "archives.untar"
+name = "unpack tar"
+summary = "Unpacks a .tar, .tar.gz or .tgz archive into the current folder. Files that already exist are kept as they are."
+usage = "unpack tar <archive>"
+patterns = ["unpack tar {archive}", "untar {archive}", "extract tar {archive}", "unpack tar archive {archive}", "extract tar archive {archive}"]
+examples = ["unpack tar backup.tar.gz"]
+changes = true
+behind = "Runs `tar -x -k -f <archive>` in the current folder. The switch -k tells tar not to replace existing files."
+run = "tar -x -k -f {archive}"
+slots = { archive = "existing" }
+needs = "tar"
+needs_message = "The tar program was not found on this PC. It is part of Windows 10 version 1803 and later, so install the pending Windows updates and try again."
+
+[[command]]
+id = "archives.untar-to"
+name = "unpack tar to"
+summary = "Unpacks a .tar, .tar.gz or .tgz archive into the folder you name, creating that folder when needed. Files that already exist are kept as they are."
+usage = "unpack tar <archive> to <folder>"
+patterns = ["unpack tar {archive} to {destination}", "unpack tar {archive} into {destination}", "untar {archive} to {destination}", "untar {archive} into {destination}", "extract tar {archive} to {destination}", "extract tar {archive} into {destination}"]
+examples = ["unpack tar backup.tar.gz to Restored"]
+changes = true
+behind = "Creates the folder when it is missing, then runs `tar -x -k -f <archive> -C <folder>`. The switch -k tells tar not to replace existing files."
+run = "(if not exist {destination} mkdir {destination}) & tar -x -k -f {archive} -C {destination}"
+slots = { archive = "existing", destination = "path" }
+needs = "tar"
+needs_message = "The tar program is missing from this PC. It is part of Windows 10 version 1803 and later, so install the pending Windows updates and try again."
+
+[[command]]
+id = "archives.make-tar"
+name = "create tar"
+summary = "Packs the contents of a folder into a gzip-compressed tar archive (.tar.gz). An existing archive is never replaced."
+usage = "create tar <archive.tar.gz> from <folder>"
+patterns = ["create tar {archive} from {folder}", "create tar archive {archive} from {folder}", "new tar {archive} from {folder}", "pack folder {folder} into tar {archive}", "compress folder {folder} to tar {archive}"]
+examples = ["create tar reports.tar.gz from Reports"]
+changes = true
+behind = "Checks that the archive does not exist yet, then runs `tar -czf <archive> -C <folder> .`. Save the archive outside the folder that is being packed."
+run = "if exist {archive} (echo That archive already exists. Nothing was packed.) else (tar -czf {archive} -C {folder} .)"
+slots = { archive = "path", folder = "existing" }
+needs = "tar"
+needs_message = "The tar program cannot be found on this PC. It is part of Windows 10 version 1803 and later, so install the pending Windows updates and try again."
+
+[[command]]
+id = "archives.verify-hash"
+name = "check hash"
+summary = "Compares the SHA-256 value of a file with the value you expect, for example the one published on a download page, and prints MATCH or DIFFERENT."
+usage = "check hash of <file> against <expected value>"
+patterns = ["check hash of {file} against {hash}", "check {file} against hash {hash}", "check sha256 of {file} against {hash}", "does {file} match hash {hash}", "confirm hash of {file} is {hash}", "validate {file} against hash {hash}"]
+examples = ["check hash of setup.exe against 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"]
+behind = "Calculates the value with `Get-FileHash -Algorithm SHA256` and compares it with yours. Upper and lower case are treated the same."
+run = "$ErrorActionPreference = 'Stop'; $h = (Get-FileHash -Algorithm SHA256 -LiteralPath {file}).Hash; if ($h -eq {hash}) { 'MATCH - the file has the expected SHA-256 value.' } else { 'DIFFERENT - the SHA-256 value of the file is ' + $h }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "archives.hash-text"
+name = "hash text"
+summary = "Prints the SHA-256 value of a piece of text. Put the text in double quotes to keep its spacing exactly as typed."
+usage = "hash text <text>"
+patterns = ["hash text {text}", "hash of text {text}", "sha256 of text {text}", "sha256 text {text}", "checksum of text {text}"]
+examples = ["hash text hello", "hash text \"hello world\""]
+behind = "Encodes the text as UTF-8 and hashes it with the SHA256 class of .NET, printing lower-case hexadecimal."
+run = "$s = [Security.Cryptography.SHA256]::Create(); -join ($s.ComputeHash([Text.Encoding]::UTF8.GetBytes({text})) | ForEach-Object { $_.ToString('x2') })"
+via = "powershell"
+
+[[command]]
+id = "archives.hash-folder"
+name = "folder hashes"
+summary = "Shows the SHA-256 value of every file directly inside a folder as a short table. Subfolders are not included."
+usage = "folder hashes <folder>"
+patterns = ["folder hashes {folder}", "hashes of folder {folder}", "hashes of files in {folder}", "hash every file in {folder}", "checksums of folder {folder}", "hash folder {folder}"]
+examples = ["folder hashes Downloads"]
+behind = "Runs `Get-FileHash -Algorithm SHA256` on each file that `Get-ChildItem -File` finds in the folder."
+run = "Get-ChildItem -LiteralPath {folder} -File | Get-FileHash -Algorithm SHA256 | Select-Object Hash, @{ Name = 'File'; Expression = { Split-Path -Leaf $_.Path } } | Format-Table -AutoSize"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "archives.same-content"
+name = "same content"
+summary = "Tells whether two files have exactly the same content, whatever their names and dates are, and prints SAME or DIFFERENT."
+usage = "same content <first file> and <second file>"
+patterns = ["same content {first} and {second}", "do {first} and {second} have the same content", "are files {first} and {second} the same", "is {first} the same as {second}", "is {first} identical to {second}"]
+examples = ["same content report.docx and report-copy.docx", "is setup.exe identical to setup-copy.exe"]
+behind = "Calculates the SHA-256 value of both files with `Get-FileHash` and compares the two values."
+run = "$ErrorActionPreference = 'Stop'; if ((Get-FileHash -Algorithm SHA256 -LiteralPath {first}).Hash -eq (Get-FileHash -Algorithm SHA256 -LiteralPath {second}).Hash) { 'SAME - both files have exactly the same content.' } else { 'DIFFERENT - the content of the two files is not the same.' }"
+via = "powershell"
+slots = { first = "existing", second = "existing" }

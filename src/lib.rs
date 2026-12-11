@@ -12,6 +12,7 @@ pub mod registry;
 pub mod risk;
 pub mod runner;
 pub mod shell;
+pub mod template;
 pub mod tools;
 pub mod ui;
 pub mod understand;

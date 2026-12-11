@@ -46,11 +46,14 @@ fn there_are_exactly_the_planned_commands() {
     assert_eq!(count("processes"), 10);
     assert_eq!(count("disk"), 8);
     assert_eq!(count("network"), 18);
-    assert_eq!(count("system"), 14);
+    assert_eq!(count("system"), 15);
     assert_eq!(count("apps"), 8);
     assert_eq!(count("power"), 8);
-    assert_eq!(reg.commands.len(), 92);
-    assert_eq!(reg.groups.len(), 8);
+    // The groups written entirely in the lists.
+    let listed = reg.commands.iter().filter(|c| c.run.is_some()).count();
+    assert_eq!(listed, 268);
+    assert_eq!(reg.commands.len(), 361);
+    assert_eq!(reg.groups.len(), 32);
 }
 
 #[test]
@@ -62,6 +65,11 @@ fn every_command_is_understood_by_its_own_name() {
             .patterns
             .iter()
             .find(|p| p.starts_with(&command.name))
+            .or_else(|| {
+                // A list command may carry its blank in the middle of the
+                // name ("first <n> lines"); its first phrasing stands in.
+                command.run.as_ref().and(command.patterns.first())
+            })
             .unwrap_or_else(|| panic!("{} has no phrasing that starts with its name", command.id));
         let mut line = String::new();
         let mut rest = pattern.as_str();
@@ -253,7 +261,7 @@ fn an_unfinished_command_offers_choices_or_shows_how_to_type_it() {
     let reg = reg();
     assert_eq!(
         names(&reg, understand::partial(&reg, "top")),
-        ["top memory", "top cpu"]
+        ["top memory", "top cpu", "first lines"]
     );
     assert_eq!(
         names(&reg, understand::partial(&reg, "kill")),
@@ -271,7 +279,17 @@ fn an_unfinished_command_offers_choices_or_shows_how_to_type_it() {
     );
     assert_eq!(
         names(&reg, understand::partial(&reg, "delete")),
-        ["delete", "delete forever", "clean temp", "wifi forget"]
+        [
+            "delete",
+            "delete forever",
+            "clean temp",
+            "wifi forget",
+            "unset variable",
+            "firewall remove rule",
+            "user delete",
+            "task delete",
+            "printer remove"
+        ]
     );
     for (line, name) in [
         ("copy", "copy"),
@@ -362,7 +380,7 @@ fn a_mistyped_dangerous_command_is_never_run_on_a_guess() {
 fn short_words_and_unrelated_text_are_not_guessed() {
     let reg = reg();
     for line in [
-        "what time is it",
+        "what is the meaning of life",
         "flibber",
         "xyz abc",
         "hello there",

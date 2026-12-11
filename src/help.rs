@@ -19,6 +19,48 @@ fn risk_note(command: &CommandSpec) -> &'static str {
 pub fn overview(reg: &Registry, theme: &Theme, colour: bool) -> String {
     let mut out = String::new();
     out.push_str(&format!(
+        "\n  {} understands plain words. Type a command, or a normal Windows command.\n  It knows {} commands in {} groups:\n\n",
+        theme.paint(Style::Accent, brand::NAME, colour),
+        reg.commands.len(),
+        reg.groups.len()
+    ));
+    let width = reg
+        .groups
+        .iter()
+        .map(|g| g.id.chars().count())
+        .max()
+        .unwrap_or(0)
+        + 5;
+    for group in &reg.groups {
+        let count = reg.commands.iter().filter(|c| c.group == group.id).count();
+        out.push_str(&format!(
+            "    {}  {}  {}\n",
+            theme.paint(
+                Style::Accent,
+                &ui::fit(&format!("help {}", group.id), width),
+                colour
+            ),
+            theme.paint(Style::Dim, &format!("{count:>3}"), colour),
+            group.summary
+        ));
+    }
+    out.push_str(&format!(
+        "\n  More: {} lists every command, {} looks for a word,\n  {} shows the details of one command, {} what it does in Windows.\n",
+        theme.paint(Style::Accent, "help all", colour),
+        theme.paint(Style::Accent, "help <word>", colour),
+        theme.paint(Style::Accent, "help <command>", colour),
+        theme.paint(Style::Accent, "explain <command>", colour)
+    ));
+    out.push_str(
+        "  Windows commands such as dir, ipconfig, git or Get-Process run here as usual.\n  To send a line straight to Windows, start it with cmd: or ps:\n\n",
+    );
+    out
+}
+
+/// Every command of every group, for `help all`.
+pub fn full_list(reg: &Registry, theme: &Theme, colour: bool) -> String {
+    let mut out = String::new();
+    out.push_str(&format!(
         "\n  {} understands plain words. Type a command, or a normal Windows command.\n",
         theme.paint(Style::Accent, brand::NAME, colour)
     ));
@@ -184,14 +226,70 @@ pub fn topic(reg: &Registry, topic: &str, theme: &Theme, colour: bool) -> String
             return group_detail(reg, &group.id, theme, colour);
         }
     }
-    match find_command(reg, &wanted) {
-        Some(command) => command_detail(command, theme, colour),
-        None => format!(
-            "  There is no help topic named \"{}\". Type {} to see every command.\n",
-            topic.trim(),
-            theme.paint(Style::Accent, "help", colour)
-        ),
+    if matches!(wanted.as_str(), "all" | "all commands" | "everything") {
+        return full_list(reg, theme, colour);
     }
+    if let Some(command) = find_command(reg, &wanted) {
+        return command_detail(command, theme, colour);
+    }
+    let found = search(reg, &wanted);
+    if found.is_empty() {
+        return format!(
+            "  There is no help topic named \"{}\". Type {} to see the groups, or {} for every command.\n",
+            topic.trim(),
+            theme.paint(Style::Accent, "help", colour),
+            theme.paint(Style::Accent, "help all", colour)
+        );
+    }
+    let width = found
+        .iter()
+        .map(|c| c.usage.chars().count().min(44))
+        .max()
+        .unwrap_or(0);
+    let mut out = format!("\n  Commands that mention \"{}\":\n\n", topic.trim());
+    for command in found.iter().take(SEARCH_LIMIT) {
+        out.push_str(&format!(
+            "    {}  {}\n",
+            theme.paint(Style::Accent, &ui::fit(&command.usage, width), colour),
+            command.summary
+        ));
+    }
+    if found.len() > SEARCH_LIMIT {
+        out.push_str(&format!(
+            "    ... and {} more. Use a more exact word.\n",
+            found.len() - SEARCH_LIMIT
+        ));
+    }
+    out.push('\n');
+    out
+}
+
+const SEARCH_LIMIT: usize = 25;
+
+/// Commands whose name, summary or phrases contain every word of the text.
+pub fn search<'a>(reg: &'a Registry, text: &str) -> Vec<&'a CommandSpec> {
+    let words: Vec<String> = text
+        .split_whitespace()
+        .map(str::to_lowercase)
+        .filter(|w| w.len() >= 2)
+        .collect();
+    if words.is_empty() {
+        return Vec::new();
+    }
+    reg.commands
+        .iter()
+        .filter(|c| {
+            let hay = format!(
+                "{} {} {} {}",
+                c.name,
+                c.summary,
+                c.usage,
+                c.patterns.join(" ")
+            )
+            .to_lowercase();
+            words.iter().all(|w| hay.contains(w.as_str()))
+        })
+        .collect()
 }
 
 /// The answer to `explain <command>`.
@@ -209,6 +307,24 @@ pub fn explain(
             command.summary
         );
         out.push_str(&format!("  In Windows: {}\n", command.behind));
+        if let Some(run) = command.run.as_deref() {
+            let through = match command.via {
+                crate::registry::Shell::Cmd => "cmd",
+                crate::registry::Shell::PowerShell => "PowerShell",
+            };
+            let mut line = String::new();
+            let mut last = 0;
+            for (start, end, name) in crate::registry::line_slots(run) {
+                line.push_str(&run[last..start]);
+                line.push_str(&format!("<{}>", name.replace('_', " ")));
+                last = end;
+            }
+            line.push_str(&run[last..]);
+            out.push_str(&format!("  The line it runs ({through}): {line}\n"));
+            if let Some(program) = command.needs.as_deref() {
+                out.push_str(&format!("  Needs: {program} must be installed.\n"));
+            }
+        }
         out.push_str(&safety_lines(command, theme, colour));
         out.push('\n');
         return out;
@@ -268,9 +384,31 @@ mod tests {
     }
 
     #[test]
-    fn overview_lists_every_command_once() {
+    fn overview_lists_every_group_with_its_count() {
         let reg = reg();
         let text = overview(&reg, &plain(), false);
+        for group in &reg.groups {
+            let count = reg.commands.iter().filter(|c| c.group == group.id).count();
+            let line = text
+                .lines()
+                .find(|l| l.trim_start().starts_with(&format!("help {} ", group.id)))
+                .unwrap_or_else(|| panic!("{} is not listed", group.id));
+            assert!(
+                line.contains(&format!("{count:>3}  {}", group.summary)),
+                "{line}"
+            );
+        }
+        assert!(text.contains(&format!("{} commands", reg.commands.len())));
+        // The overview must fit a window: one line per group and a few more.
+        assert!(text.lines().count() <= reg.groups.len() + 12);
+        assert!(text.lines().all(|l| l.chars().count() <= 118), "{text}");
+        assert!(!text.contains('\x1b'));
+    }
+
+    #[test]
+    fn help_all_lists_every_command_once() {
+        let reg = reg();
+        let text = topic(&reg, "all", &plain(), false);
         for group in &reg.groups {
             assert!(text.contains(&group.title), "{}", group.title);
         }
@@ -289,7 +427,7 @@ mod tests {
 
     #[test]
     fn risky_commands_are_marked_in_the_overview() {
-        let text = overview(&reg(), &plain(), false);
+        let text = full_list(&reg(), &plain(), false);
         assert!(text.contains("[asks first]"));
         assert!(text.contains("[asks for a typed word]"));
     }
@@ -314,6 +452,12 @@ mod tests {
         assert!(topic(&reg, "Files and folders", &plain(), false).contains("make folder <name>"));
         assert!(topic(&reg, "end task", &plain(), false).contains("kill app"));
         assert!(topic(&reg, "teleport", &plain(), false).contains("no help topic"));
+        // A word that is not a command name is looked for in the lists.
+        let text = topic(&reg, "permission", &plain(), false);
+        assert!(
+            text.contains("Commands that mention \"permission\""),
+            "{text}"
+        );
     }
 
     #[test]

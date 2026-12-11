@@ -1,0 +1,163 @@
+# Developer tools. Every command here is written entirely in this list.
+
+[group]
+id = "developer"
+title = "Developer tools"
+summary = "Helpers for programmers: PATH, hashes, Base64, JSON, new identifiers, hosts file."
+
+[[command]]
+id = "developer.path"
+name = "path entries"
+summary = "Lists the folders of PATH, one per line, in the order Windows searches them for programs."
+usage = "path entries"
+patterns = ["folders in path", "entries in path", "search path", "environment path", "program search folders", "path entries"]
+examples = ["folders in path"]
+behind = "Splits the PATH variable this shell runs with at every semicolon, the same list `echo %PATH%` prints on one long line."
+run = "$env:Path -split ';' | Where-Object { $_ }"
+via = "powershell"
+
+[[command]]
+id = "developer.add-to-path"
+name = "add to path"
+summary = "Adds a folder to the PATH of your user account, so programs in it can be started by name."
+usage = "add <folder> to path"
+patterns = ["add {folder} to path", "add {folder} to user path", "add folder {folder} to path", "append {folder} to path", "put {folder} in path"]
+examples = ["add tools to path", "add \"C:\\Program Files\\MyTool\\bin\" to path"]
+risk = "caution"
+warning = "This adds {folder} to the PATH of your user account. Programs in that folder can then be started by name from any window, and they are found only by windows opened afterwards."
+changes = true
+behind = "Reads the user PATH, appends the folder if it is not already listed and saves it with `[Environment]::SetEnvironmentVariable`. It does not use `setx`, which can cut a long PATH short. The system PATH is not touched."
+run = "$d = {folder}; if (-not (Test-Path -LiteralPath $d -PathType Container)) { 'This is a file, not a folder. PATH takes folders only. Nothing was changed.'; return }; $p = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }); if (@($p | Where-Object { $_.TrimEnd('\\') -eq $d.TrimEnd('\\') }).Count -gt 0) { 'This folder is already in your user PATH. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable('Path', (($p + $d) -join ';'), 'User'); 'Added to your user PATH. Open a new window to use it.' }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "developer.hash-file"
+name = "hash of file"
+summary = "Calculates the SHA-256 hash of a file, for comparing it with a published checksum."
+usage = "hash of <file>"
+patterns = ["hash of {file}", "hash {file}", "checksum of {file}", "sha256 of {file}", "file hash {file}", "fingerprint of {file}"]
+examples = ["hash of setup.exe"]
+behind = "Runs `Get-FileHash -Algorithm SHA256` on the file. The file is only read."
+run = "Get-FileHash -Algorithm SHA256 -LiteralPath {file} | Format-List"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "developer.hash-file-with"
+name = "hash of file with algorithm"
+summary = "Calculates the hash of a file with the algorithm you name: MD5, SHA1, SHA256, SHA384 or SHA512."
+usage = "hash of <file> with <algorithm>"
+patterns = ["hash of {file} with {algorithm}", "hash {file} with {algorithm}", "hash of {file} using {algorithm}", "checksum of {file} with {algorithm}", "checksum of {file} using {algorithm}"]
+examples = ["hash of setup.exe with md5", "checksum of backup.zip using sha1"]
+behind = "Runs `Get-FileHash` with the algorithm you name. MD5 and SHA1 are suitable for comparing with an older published checksum, not for security."
+run = "Get-FileHash -Algorithm {algorithm} -LiteralPath {file} | Format-List"
+via = "powershell"
+slots = { file = "existing", algorithm = "word" }
+fail = "The hash was not calculated. The algorithm must be one of MD5, SHA1, SHA256, SHA384 or SHA512."
+
+[[command]]
+id = "developer.base64-encode"
+name = "encode base64"
+summary = "Converts text to Base64."
+usage = "encode <text> to base64"
+patterns = ["encode {text} to base64", "base64 encode {text}", "base64 of {text}", "convert {text} to base64", "text to base64 {text}"]
+examples = ["encode hello world to base64"]
+behind = "Takes the UTF-8 bytes of the text and prints them as Base64 with `[Convert]::ToBase64String`."
+run = "[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes({text}))"
+via = "powershell"
+
+[[command]]
+id = "developer.base64-decode"
+name = "decode base64"
+summary = "Converts Base64 back to readable text."
+usage = "decode base64 <text>"
+patterns = ["decode base64 {text}", "base64 decode {text}", "decode {text} from base64", "convert base64 {text} to text", "base64 to text {text}"]
+examples = ["decode base64 aGVsbG8gd29ybGQ="]
+behind = "Decodes the Base64 with `[Convert]::FromBase64String` and prints the bytes as UTF-8 text."
+run = "[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String({text}))"
+via = "powershell"
+fail = "This is not valid Base64. Check that the text is complete, including any = signs at the end."
+
+[[command]]
+id = "developer.format-json"
+name = "pretty print json"
+summary = "Prints a JSON file with line breaks and indentation so it is easy to read. The file is not changed."
+usage = "pretty print json <file>"
+patterns = ["pretty print json {file}", "pretty json {file}", "tidy json {file}", "beautify json {file}", "json format {file}", "readable json {file}", "format json {file}"]
+examples = ["pretty print json package.json"]
+behind = "Reads the file as UTF-8, parses it with `ConvertFrom-Json` and prints it again with `ConvertTo-Json -Depth 100`. Nothing is written to the file."
+run = "ConvertTo-Json -InputObject (Get-Content -Raw -Encoding UTF8 -LiteralPath {file} | ConvertFrom-Json) -Depth 100"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read as JSON. The message above shows where the problem is."
+
+[[command]]
+id = "developer.check-json"
+name = "check json"
+summary = "Checks whether a file contains valid JSON and reports the first problem if it does not."
+usage = "check json <file>"
+patterns = ["check json {file}", "validate json {file}", "is {file} valid json", "json check {file}", "test json {file}"]
+examples = ["check json settings.json"]
+behind = "Reads the file as UTF-8 and parses it with `ConvertFrom-Json`. The file is only read."
+run = "try { $null = Get-Content -Raw -Encoding UTF8 -LiteralPath {file} -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop; 'Valid JSON.' } catch { 'Not valid JSON: ' + $_.Exception.Message }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "developer.new-id"
+name = "new id"
+summary = "Creates a new random unique identifier (GUID, also called UUID)."
+usage = "new id"
+patterns = ["new id", "new guid", "new uuid", "generate id", "generate guid", "generate uuid", "random guid"]
+examples = ["new id", "new guid"]
+behind = "Prints the result of `[guid]::NewGuid()`, a random version 4 identifier."
+run = "[guid]::NewGuid().ToString()"
+via = "powershell"
+
+[[command]]
+id = "developer.dev-check"
+name = "dev check"
+summary = "Shows which developer tools are installed and their versions: Git, Node.js, npm, Python, pip, Java, .NET, Visual Studio Code and Docker."
+usage = "dev check"
+patterns = ["dev check", "developer check", "developer tools", "dev tools", "check dev tools", "installed developer tools", "which developer tools are installed", "tool versions"]
+examples = ["dev check"]
+behind = "Looks for git, node, npm, python, pip, java, dotnet, code and docker in the folders of PATH and asks each one it finds for its version (`--version`, or `-version` for Java). A missing tool is shown as not installed."
+run = "'git','node','npm','python','pip','java','dotnet','code','docker' | ForEach-Object { $n = $_; $c = Get-Command $n -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; $v = 'not installed'; if ($c) { $a = if ($n -eq 'java') { '-version' } else { '--version' }; $global:LASTEXITCODE = 0; $o = & $c.Source $a 2>&1; if ($LASTEXITCODE -eq 0 -and $o) { $v = ([string]@($o)[0]).Trim() } elseif ($c.Source -like '*\\WindowsApps\\*') { $v = 'not installed (only the Microsoft Store shortcut is present)' } else { $v = 'found, but it did not report a version' } }; [pscustomobject]@{ Tool = $n; Version = $v } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "developer.which-program"
+name = "which program"
+summary = "Shows the full path of the program that runs when you type a command name."
+usage = "which <name>"
+patterns = ["which {name}", "which program is {name}", "which program runs {name}", "location of program {name}", "location of command {name}", "full path of command {name}"]
+examples = ["which python", "location of command git"]
+behind = "Runs `where`, which searches the current folder and the folders of PATH. When several copies exist, the first line is the one Windows starts."
+run = "where {name}"
+slots = { name = "word" }
+fail = "No program with that name was found in the current folder or in the folders of PATH."
+
+[[command]]
+id = "developer.hosts-file"
+name = "hosts file"
+summary = "Shows the Windows hosts file, which maps host names to IP addresses before DNS is asked."
+usage = "hosts file"
+patterns = ["hosts file", "hosts", "hosts entries", "read hosts file", "contents of hosts file"]
+examples = ["hosts file"]
+behind = "Prints `C:\\Windows\\System32\\drivers\\etc\\hosts` with `type`. The file is only read."
+run = "type %SystemRoot%\\System32\\drivers\\etc\\hosts"
+
+[[command]]
+id = "developer.edit-hosts-file"
+name = "edit hosts file"
+summary = "Opens the Windows hosts file in Notepad with administrator rights so it can be changed and saved."
+usage = "edit hosts file"
+patterns = ["edit hosts file", "edit hosts", "change hosts file", "modify hosts file", "hosts file in notepad"]
+examples = ["edit hosts file"]
+risk = "caution"
+warning = "This opens the hosts file in Notepad as administrator. A wrong line saved there can stop websites or local servers from being reached on this PC until the line is removed again."
+admin = true
+changes = true
+behind = "Starts Notepad as administrator with `C:\\Windows\\System32\\drivers\\etc\\hosts`. Nothing changes unless you save the file in Notepad."
+run = "start notepad %SystemRoot%\\System32\\drivers\\etc\\hosts"

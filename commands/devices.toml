@@ -1,0 +1,160 @@
+# Devices and drivers. Every command here is written entirely in this list.
+
+[group]
+id = "devices"
+title = "Devices and drivers"
+summary = "See devices and drivers, find devices with problems, switch a device on or off."
+
+[[command]]
+id = "devices.device-problems"
+name = "device problems"
+summary = "Lists the connected devices that Windows reports as not working properly, with the problem code."
+usage = "device problems"
+patterns = ["device problems", "devices with problems", "problem devices", "faulty devices", "hardware problems", "device errors", "devices not working"]
+examples = ["device problems"]
+behind = "Reads the present devices with `Get-PnpDevice -PresentOnly` and keeps those whose status is not OK, the devices Device Manager marks with a yellow sign or a down arrow."
+run = "$d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.Status -ne 'OK' }); if ($d.Count -eq 0) { 'All connected devices report that they are working.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName, Problem -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devices.devices"
+name = "devices"
+summary = "Lists all devices that are connected to this PC now, sorted by device class."
+usage = "devices"
+patterns = ["devices", "all devices", "connected devices", "hardware devices", "hardware list", "device list", "list devices"]
+examples = ["devices"]
+behind = "Reads the present devices with `Get-PnpDevice -PresentOnly`, the same devices Device Manager shows. Nothing is changed."
+run = "Get-PnpDevice -PresentOnly | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devices.device-classes"
+name = "device classes"
+summary = "Lists the device classes in use on this PC, such as Net, Display, USB or Bluetooth, with the number of devices in each."
+usage = "device classes"
+patterns = ["device classes", "device types", "classes of devices", "device class names", "hardware classes"]
+examples = ["device classes"]
+behind = "Groups the present devices from `Get-PnpDevice -PresentOnly` by their class name. These are the names the command `devices of class` accepts."
+run = "Get-PnpDevice -PresentOnly | Group-Object Class | Sort-Object Name | Format-Table Name, Count -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devices.devices-of-class"
+name = "devices of class"
+summary = "Lists the connected devices of one device class, for example Net, Display, USB, Bluetooth, Keyboard or Camera."
+usage = "devices of class <class>"
+patterns = ["devices of class {class}", "devices in class {class}", "devices of type {class}", "device class {class}", "connected devices of class {class}"]
+examples = ["devices of class Net"]
+behind = "Reads the present devices of that class with `Get-PnpDevice -PresentOnly -Class`. The class names are listed by the command `device classes`."
+run = "$d = @(Get-PnpDevice -PresentOnly -Class {class} -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No connected device belongs to that class. The command device classes lists the class names.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName, InstanceId -AutoSize }"
+via = "powershell"
+slots = { class = "word" }
+
+[[command]]
+id = "devices.usb-devices"
+name = "usb devices"
+summary = "Lists the devices that are connected through USB now, including hubs and built-in USB devices."
+usage = "usb devices"
+patterns = ["usb devices", "connected usb devices", "usb list", "what is connected to usb", "usb hardware"]
+examples = ["usb devices"]
+behind = "Reads the present devices with `Get-PnpDevice -PresentOnly` and keeps those whose instance id begins with USB."
+run = "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\\*' } | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devices.drivers"
+name = "drivers"
+summary = "Lists the driver of every device with its version, date and provider."
+usage = "drivers"
+patterns = ["drivers", "installed drivers", "device drivers", "driver list", "driver versions", "all drivers", "list drivers"]
+examples = ["drivers"]
+behind = "Reads the device drivers with `Get-CimInstance Win32_PnPSignedDriver`, the facts the Driver tab of a device in Device Manager shows. The query can take several seconds."
+run = "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName } | Sort-Object DeviceClass, DeviceName | Format-Table DeviceName, DeviceClass, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, DriverProviderName -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devices.third-party-drivers"
+name = "third party drivers"
+summary = "Lists the drivers in use that did not come with Windows, with their provider, version and package file."
+usage = "third party drivers"
+patterns = ["third party drivers", "third-party drivers", "non microsoft drivers", "oem drivers", "added drivers", "manufacturer drivers"]
+examples = ["third party drivers"]
+behind = "Reads the device drivers with `Get-CimInstance Win32_PnPSignedDriver` and keeps those installed from an added driver package (oem*.inf), the packages `pnputil /enum-drivers` lists."
+run = "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.InfName -like 'oem*.inf' } | Sort-Object DriverProviderName, DeviceName | Format-Table DeviceName, DriverProviderName, DriverVersion, InfName -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devices.graphics-card"
+name = "graphics card"
+summary = "Shows the graphics adapters of this PC with their driver version, driver date and current resolution."
+usage = "graphics card"
+patterns = ["graphics card", "graphics driver", "gpu", "gpu info", "video card", "video adapter", "graphics card driver version"]
+examples = ["graphics card"]
+behind = "Reads the display adapters with `Get-CimInstance Win32_VideoController`, the facts Device Manager shows under Display adapters."
+run = "Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion, @{ Name = 'DriverDate'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, @{ Name = 'Resolution'; Expression = { if ($_.CurrentHorizontalResolution) { [string]$_.CurrentHorizontalResolution + ' x ' + $_.CurrentVerticalResolution } } }, VideoProcessor | Format-List"
+via = "powershell"
+
+[[command]]
+id = "devices.disk-health"
+name = "disk health"
+summary = "Shows each physical disk or SSD with its type, size and the health status Windows reports."
+usage = "disk health"
+patterns = ["disk health", "drive health", "ssd health", "hard disk health", "physical disks", "health of disks", "are disks healthy"]
+examples = ["disk health"]
+behind = "Reads the physical disks with `Get-PhysicalDisk`. Healthy means the disk reports no failure; it is not a full surface test."
+run = "Get-PhysicalDisk | Sort-Object DeviceId | Format-Table DeviceId, FriendlyName, MediaType, BusType, @{ Name = 'SizeGB'; Expression = { [math]::Round($_.Size / 1GB) } }, HealthStatus, OperationalStatus -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devices.disable-device"
+name = "disable device"
+summary = "Switches one device off until it is enabled again. The device and its driver stay installed."
+usage = "disable device <name>"
+patterns = ["disable device {name}", "turn off device {name}", "switch off device {name}", "deactivate device {name}", "device disable {name}"]
+examples = ["disable device Integrated Webcam"]
+risk = "caution"
+warning = "This turns off the device {name} until it is enabled again. If it is the keyboard, mouse, display, disk or network adapter in use, you can lose control of the PC or the connection."
+admin = true
+changes = true
+behind = "Finds the connected device by its exact name (or its instance id) and disables it with `Disable-PnpDevice` in an administrator window, the same as Disable device in Device Manager. If several devices share the name, nothing is changed."
+run = "$n = {name}; $d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.FriendlyName -eq $n -or $_.InstanceId -eq $n }); if ($d.Count -eq 1) { $d | Disable-PnpDevice -Confirm:$false; Get-PnpDevice -InstanceId $d[0].InstanceId | Format-Table Status, Class, FriendlyName -AutoSize } elseif ($d.Count -eq 0) { 'No connected device has the name ' + $n } else { 'More than one device has this name, so nothing was changed. Use the instance id of the right one instead of the name:'; $d | Format-Table Status, FriendlyName, InstanceId -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devices.enable-device"
+name = "enable device"
+summary = "Switches a disabled device back on."
+usage = "enable device <name>"
+patterns = ["enable device {name}", "turn on device {name}", "switch on device {name}", "activate device {name}", "device enable {name}"]
+examples = ["enable device Integrated Webcam"]
+risk = "caution"
+warning = "This turns the device {name} back on with administrator rights. Windows loads its driver again, and a device that was disabled because it was faulty may cause the same trouble again."
+admin = true
+changes = true
+behind = "Finds the connected device by its exact name (or its instance id) and enables it with `Enable-PnpDevice` in an administrator window, the same as Enable device in Device Manager."
+run = "$n = {name}; $d = @(Get-PnpDevice -PresentOnly | Where-Object { $_.FriendlyName -eq $n -or $_.InstanceId -eq $n }); if ($d.Count -eq 1) { $d | Enable-PnpDevice -Confirm:$false; Get-PnpDevice -InstanceId $d[0].InstanceId | Format-Table Status, Class, FriendlyName -AutoSize } elseif ($d.Count -eq 0) { 'No connected device has the name ' + $n } else { 'More than one device has this name, so nothing was changed. Use the instance id of the right one instead of the name:'; $d | Format-Table Status, FriendlyName, InstanceId -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devices.scan-hardware"
+name = "scan for hardware changes"
+summary = "Asks Windows to look for hardware that was added or removed, like Scan for hardware changes in Device Manager."
+usage = "scan for hardware changes"
+patterns = ["scan for hardware changes", "scan hardware", "scan for new devices", "detect new hardware", "rescan devices", "refresh devices"]
+examples = ["scan for hardware changes"]
+risk = "caution"
+warning = "This makes Windows look for newly attached or removed hardware and install drivers for anything new it finds. Devices may reconnect briefly while the scan runs."
+admin = true
+changes = true
+behind = "Runs `pnputil /scan-devices` in an administrator window. This switch exists in Windows 10 version 2004 and later and in Windows 11."
+run = "pnputil /scan-devices"
+
+[[command]]
+id = "devices.device-manager"
+name = "device manager"
+summary = "Opens the Device Manager window of Windows."
+usage = "device manager"
+patterns = ["device manager", "launch device manager", "windows device manager", "device manager window", "open device manager"]
+examples = ["device manager"]
+behind = "Opens the Device Manager console with `start devmgmt.msc`."
+run = "start devmgmt.msc"

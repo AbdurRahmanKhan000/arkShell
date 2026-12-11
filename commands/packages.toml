@@ -1,0 +1,98 @@
+# Language packages. Every command here is written entirely in this list.
+
+[group]
+id = "packages"
+title = "Language packages"
+summary = "See and install the Python packages of pip and the global Node.js packages of npm."
+
+[[command]]
+id = "packages.python-packages"
+name = "installed python packages"
+summary = "Lists the Python packages installed for the Python that pip belongs to, with their versions."
+usage = "installed python packages"
+patterns = ["installed python packages", "packages for python", "packages of python", "modules installed in python", "installed pip packages", "python packages"]
+examples = ["installed python packages"]
+behind = "Runs `pip list`."
+run = "pip list"
+needs = "pip"
+needs_message = "pip was not found. Install Python with `install app Python.Python.3.13` (pip comes with it), open a new window and try again."
+
+[[command]]
+id = "packages.python-outdated"
+name = "outdated python packages"
+summary = "Lists the installed Python packages for which a newer version is available."
+usage = "outdated python packages"
+patterns = ["outdated python packages", "outdated pip packages", "old python packages", "updates for python packages", "which python packages are outdated"]
+examples = ["outdated python packages"]
+behind = "Runs `pip list --outdated`. It asks the package index on the internet, so it can take a little while. Nothing is installed."
+run = "pip list --outdated"
+needs = "pip"
+needs_message = "pip was not found. Install Python with `install app Python.Python.3.13` (pip comes with it), open a new window and try again."
+
+[[command]]
+id = "packages.python-package-info"
+name = "python package info"
+summary = "Shows the version, summary, home page, install location and requirements of one installed Python package."
+usage = "info about python package <name>"
+patterns = ["info about python package {name}", "details of python package {name}", "about python package {name}", "installed version of python package {name}", "describe python package {name}"]
+examples = ["info about python package requests"]
+behind = "Runs `pip show` with the package name."
+run = "pip show {name}"
+slots = { name = "word" }
+needs = "pip"
+needs_message = "pip was not found. Install Python with `install app Python.Python.3.13` (pip comes with it), open a new window and try again."
+fail = "pip did not find an installed package with that name."
+
+[[command]]
+id = "packages.install-python-package"
+name = "add python package"
+summary = "Downloads a Python package and the packages it requires from the Python Package Index and installs them."
+usage = "add python package <name>"
+patterns = ["add python package {name}", "get python package {name}", "download python package {name}", "add pip package {name}", "install python package {name}"]
+examples = ["add python package requests", "add python package requests==2.32.3"]
+risk = "caution"
+warning = "This downloads {name} and the packages it requires from the Python Package Index and installs them. Installing can run code from the package, so check the spelling of the name."
+changes = true
+behind = "Runs `pip install` with the name. The package goes into the Python that pip belongs to, or into the virtual environment that is active. It can be removed with `pip uninstall`."
+run = "pip install {name}"
+needs = "pip"
+needs_message = "pip was not found. Install Python with `install app Python.Python.3.13` (pip comes with it), open a new window and try again."
+
+[[command]]
+id = "packages.node-global-packages"
+name = "global node packages"
+summary = "Lists the Node.js packages installed globally with npm, with their versions."
+usage = "global node packages"
+patterns = ["global node packages", "installed node packages", "global npm packages", "installed npm packages", "packages for node", "node packages"]
+examples = ["global node packages"]
+behind = "Runs `npm list -g --depth=0`."
+run = "npm list -g --depth=0"
+needs = "npm"
+needs_message = "npm was not found. Install Node.js with `install app OpenJS.NodeJS.LTS` (npm comes with it), open a new window and try again."
+
+[[command]]
+id = "packages.node-outdated"
+name = "outdated node packages"
+summary = "Lists the globally installed Node.js packages for which a newer version is available."
+usage = "outdated node packages"
+patterns = ["outdated node packages", "outdated global node packages", "outdated npm packages", "old node packages", "updates for node packages", "which node packages are outdated"]
+examples = ["outdated node packages"]
+behind = "Runs `npm outdated -g`, which asks the npm registry on the internet. An empty answer means everything is current. Nothing is installed."
+run = "npm outdated -g"
+needs = "npm"
+needs_message = "npm was not found. Install Node.js with `install app OpenJS.NodeJS.LTS` (npm comes with it), open a new window and try again."
+
+[[command]]
+id = "packages.install-node-package"
+name = "add global node package"
+summary = "Downloads a Node.js package from the npm registry and installs it globally, so its commands work in every folder."
+usage = "add global node package <name>"
+patterns = ["add global node package {name}", "add node package {name}", "get node package {name}", "add npm package {name}", "download node package {name}", "install node package {name}"]
+examples = ["add global node package typescript", "add node package @angular/cli"]
+risk = "caution"
+warning = "This downloads {name} from the npm registry and installs it for all your projects. Its install scripts and commands run with your rights, so check the spelling of the name."
+changes = true
+behind = "Runs `npm install -g` with the name. The package can be removed again with `npm uninstall -g`."
+run = "npm install -g {name}"
+needs = "npm"
+needs_message = "npm was not found. Install Node.js with `install app OpenJS.NodeJS.LTS` (npm comes with it), open a new window and try again."

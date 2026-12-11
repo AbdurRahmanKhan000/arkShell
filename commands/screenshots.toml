@@ -1,0 +1,67 @@
+# Screenshots. Every command here is written entirely in this list.
+
+[group]
+id = "screenshots"
+title = "Screenshots"
+summary = "Capture the screen or an area to a picture file and see saved screenshots."
+
+[[command]]
+id = "screenshots.take"
+name = "screenshot"
+summary = "Captures the whole screen now and saves it as a PNG picture in Pictures\\Screenshots."
+usage = "screenshot"
+patterns = ["screenshot", "take screenshot", "take screenshot of screen", "capture screen", "screen capture", "screenshot of whole screen"]
+examples = ["screenshot", "take a screenshot"]
+changes = true
+behind = "Copies the picture of all connected screens with the .NET `Graphics.CopyFromScreen` method and saves it as `Screenshot <date> <time>.png` in the Screenshots folder inside your Pictures folder, which is created if it is missing. This window is part of the picture; use `screenshot in 5 seconds` to switch to another window first."
+run = "Add-Type -Namespace Native -Name Dpi -MemberDefinition ('[DllImport(' + [char]34 + 'user32.dll' + [char]34 + ')] public static extern bool SetProcessDPIAware();'); [Native.Dpi]::SetProcessDPIAware() | Out-Null; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f = Join-Path $d ('Screenshot ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.png'); $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object System.Drawing.Bitmap($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose(); $i.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose(); 'Saved ' + $f"
+via = "powershell"
+fail = "The screenshot was not saved."
+
+[[command]]
+id = "screenshots.take-delayed"
+name = "screenshot in seconds"
+summary = "Waits the number of seconds you give, then captures the whole screen and saves it as a PNG picture in Pictures\\Screenshots."
+usage = "screenshot in <seconds> seconds"
+patterns = ["screenshot in {seconds} seconds", "screenshot in {seconds}", "screenshot after {seconds} seconds", "take screenshot in {seconds} seconds", "take screenshot after {seconds} seconds", "capture screen in {seconds} seconds", "delayed screenshot {seconds}"]
+examples = ["screenshot in 5 seconds"]
+changes = true
+behind = "Waits with `Start-Sleep`, so that you can bring another window to the front, then copies the picture of all connected screens with the .NET `Graphics.CopyFromScreen` method and saves it as `Screenshot <date> <time>.png` in the Screenshots folder inside your Pictures folder."
+run = "Add-Type -Namespace Native -Name Dpi -MemberDefinition ('[DllImport(' + [char]34 + 'user32.dll' + [char]34 + ')] public static extern bool SetProcessDPIAware();'); [Native.Dpi]::SetProcessDPIAware() | Out-Null; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; 'Capturing the screen in ' + {seconds} + ' seconds.'; Start-Sleep -Seconds {seconds}; $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f = Join-Path $d ('Screenshot ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.png'); $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object System.Drawing.Bitmap($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose(); $i.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose(); 'Saved ' + $f"
+via = "powershell"
+slots = { seconds = "number" }
+fail = "The screenshot was not saved."
+
+[[command]]
+id = "screenshots.snip"
+name = "snip"
+summary = "Opens the Windows screen-snipping bar so that you can select the area, window or screen to capture."
+usage = "snip"
+patterns = ["snip", "snip screen", "screen snip", "snip area", "snipping tool", "screenshot area", "screenshot of area", "screenshot region", "capture area", "capture area of screen"]
+examples = ["snip", "screenshot area"]
+changes = true
+behind = "Opens the address `ms-screenclip:`, which starts the snipping bar of Snip & Sketch on Windows 10 and of Snipping Tool on Windows 11, the same as pressing Win+Shift+S. Windows puts the capture on the clipboard."
+run = "start ms-screenclip:"
+
+[[command]]
+id = "screenshots.open-folder"
+name = "screenshots folder"
+summary = "Opens the Screenshots folder of your Pictures folder in File Explorer."
+usage = "screenshots folder"
+patterns = ["screenshots folder", "screenshot folder", "browse screenshots", "screenshots in explorer", "screenshots location", "folder of screenshots"]
+examples = ["screenshots folder"]
+changes = true
+behind = "Finds your Pictures folder through Windows, so a Pictures folder that was moved to OneDrive is followed, and opens its Screenshots folder with `Invoke-Item`. Win+PrtScn saves its pictures in the same folder."
+run = "$d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (Test-Path -LiteralPath $d) { Invoke-Item -LiteralPath $d; 'Opened ' + $d } else { 'There is no Screenshots folder yet. It will be created at ' + $d + ' when the first screenshot is saved.' }"
+via = "powershell"
+
+[[command]]
+id = "screenshots.recent"
+name = "recent screenshots"
+summary = "Lists the fifteen newest files in the Screenshots folder, newest first."
+usage = "recent screenshots"
+patterns = ["recent screenshots", "latest screenshots", "last screenshots", "newest screenshots", "screenshots", "saved screenshots"]
+examples = ["recent screenshots"]
+behind = "Reads the Screenshots folder inside your Pictures folder with `Get-ChildItem` and sorts the files by the time they were last written."
+run = "$d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (Test-Path -LiteralPath $d) { Get-ChildItem -LiteralPath $d -File | Sort-Object LastWriteTime -Descending | Select-Object -First 15 -Property Name, LastWriteTime, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } } | Format-Table -AutoSize } else { 'There is no Screenshots folder yet: ' + $d }"
+via = "powershell"

@@ -27,11 +27,11 @@ behind = "Shows the Windows action behind a command, its risk level and whether 
 [[command]]
 id = "basics.clear"
 name = "clear"
-summary = "Clears the screen."
+summary = "Clears the screen and keeps the banner at the top."
 usage = "clear"
-patterns = ["clear", "clear screen", "cls"]
+patterns = ["clear", "clear screen", "cls", "clear window", "clear console", "clear terminal", "clean screen", "clean window", "wipe screen", "reset screen"]
 examples = ["clear"]
-behind = "Clears the console window, the same as `cls`."
+behind = "Clears the console window and its scroll-back, the same as `cls`, and then draws the banner again with the current folder. With the banner switched off the window is left empty."
 
 [[command]]
 id = "basics.history"

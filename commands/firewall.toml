@@ -1,0 +1,212 @@
+# Firewall. Every command here is written entirely in this list.
+
+[group]
+id = "firewall"
+title = "Firewall"
+summary = "Check Windows Firewall, look through its rules, and allow or block ports and programs."
+
+[[command]]
+id = "firewall.status"
+name = "firewall status"
+summary = "Shows whether Windows Firewall is on for the domain, private and public network profiles."
+usage = "firewall status"
+patterns = ["firewall status", "firewall state", "firewall", "is firewall on", "is firewall enabled", "check firewall"]
+examples = ["firewall status", "is firewall on"]
+behind = "Runs `netsh advfirewall show allprofiles state`, the same state the Firewall page of Windows Security shows."
+run = "netsh advfirewall show allprofiles state"
+
+[[command]]
+id = "firewall.rules"
+name = "firewall rules"
+summary = "Lists the first 40 enabled inbound firewall rules by name, with their profile and action."
+usage = "firewall rules"
+patterns = ["firewall rules", "firewall rules list", "firewall rule list", "inbound firewall rules", "enabled firewall rules", "active firewall rules", "list firewall rules"]
+examples = ["firewall rules"]
+behind = "Reads the enabled inbound rules with `Get-NetFirewallRule`, sorts them by name and prints the first 40. Use `firewall rule <name>` to search all rules."
+run = "Get-NetFirewallRule -Enabled True -Direction Inbound | Sort-Object DisplayName | Select-Object -First 40 DisplayName, Profile, Action | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "firewall.find-rule"
+name = "firewall rule"
+summary = "Finds firewall rules whose name contains the text you give, in both directions, enabled or not."
+usage = "firewall rule <name>"
+patterns = ["firewall rule {name}", "firewall rules {name}", "firewall rules named {name}", "firewall rules for {name}", "search firewall rules {name}", "look up firewall rule {name}"]
+examples = ["firewall rule chrome", "firewall rules for remote desktop"]
+behind = "Reads every rule with `Get-NetFirewallRule` and keeps those whose display name contains the text. Nothing is printed when no rule matches."
+run = "Get-NetFirewallRule | Where-Object { $_.DisplayName -like ('*' + {name} + '*') } | Sort-Object DisplayName | Select-Object DisplayName, Enabled, Direction, Action, Profile | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "firewall.allow-port"
+name = "allow port"
+summary = "Adds a firewall rule that allows incoming connections on one TCP port."
+usage = "allow port <port>"
+patterns = ["allow port {port}", "firewall allow port {port}", "allow port {port} through firewall", "allow port {port} in firewall", "allow incoming port {port}"]
+examples = ["allow port 8080"]
+risk = "caution"
+warning = "This adds a firewall rule that lets other devices on the network connect to TCP port {port} on this PC. Allow only a port that a program you trust listens on; remove the rule to undo it."
+admin = true
+changes = true
+behind = "Adds an inbound allow rule named Allow-TCP-<port> with `netsh advfirewall firewall add rule`. A block rule for the same port still wins over it."
+run = "netsh advfirewall firewall add rule name=Allow-TCP-{port} dir=in action=allow protocol=TCP localport={port}"
+slots = { port = "port" }
+done = "The rule Allow-TCP-{port} was added. Undo it with `firewall remove rule Allow-TCP-{port}`."
+
+[[command]]
+id = "firewall.block-port"
+name = "block port"
+summary = "Adds a firewall rule that blocks incoming connections on one TCP port."
+usage = "block port <port>"
+patterns = ["block port {port}", "firewall block port {port}", "block port {port} in firewall", "close port {port} in firewall", "deny port {port}", "block incoming port {port}"]
+examples = ["block port 8080"]
+risk = "caution"
+warning = "This adds a firewall rule that blocks incoming connections on TCP port {port}. Any server or game on this PC that listens on that port will stop being reachable from other devices."
+admin = true
+changes = true
+behind = "Adds an inbound block rule named Block-TCP-<port> with `netsh advfirewall firewall add rule`. Block rules win over allow rules for the same port."
+run = "netsh advfirewall firewall add rule name=Block-TCP-{port} dir=in action=block protocol=TCP localport={port}"
+slots = { port = "port" }
+done = "The rule Block-TCP-{port} was added. Undo it with `firewall remove rule Block-TCP-{port}`."
+
+[[command]]
+id = "firewall.allow-app"
+name = "allow app"
+summary = "Adds a firewall rule that lets one program accept incoming connections."
+usage = "allow app <program file>"
+patterns = ["allow app {program}", "allow program {program}", "allow app {program} through firewall", "allow program {program} through firewall", "allow {program} through firewall", "firewall allow app {program}"]
+examples = ["allow app server.exe"]
+risk = "caution"
+warning = "This adds a firewall rule that lets {program} accept incoming connections from other devices on every network profile. Allow only a program you trust; remove the rule to undo it."
+admin = true
+changes = true
+behind = "Adds an inbound allow rule for the program file with `New-NetFirewallRule`. The rule is named Allow followed by the file name, for example `Allow server.exe`."
+run = "New-NetFirewallRule -DisplayName ('Allow ' + (Split-Path -Leaf {program})) -Direction Inbound -Action Allow -Program {program} | Format-List DisplayName, Enabled, Direction, Action"
+via = "powershell"
+slots = { program = "existing" }
+
+[[command]]
+id = "firewall.block-app"
+name = "block app"
+summary = "Adds a firewall rule that stops one program from making outgoing connections."
+usage = "block app <program file>"
+patterns = ["block app {program}", "block program {program}", "block app {program} from internet", "block program {program} from internet", "block {program} from internet", "block internet for {program}", "firewall block app {program}"]
+examples = ["block app game.exe"]
+risk = "caution"
+warning = "This adds a firewall rule that stops {program} from making outgoing connections, so it can no longer reach the internet or the local network until the rule is removed."
+admin = true
+changes = true
+behind = "Adds an outbound block rule for the program file with `New-NetFirewallRule`. The rule is named Block followed by the file name, for example `Block game.exe`."
+run = "New-NetFirewallRule -DisplayName ('Block ' + (Split-Path -Leaf {program})) -Direction Outbound -Action Block -Program {program} | Format-List DisplayName, Enabled, Direction, Action"
+via = "powershell"
+slots = { program = "existing" }
+
+[[command]]
+id = "firewall.remove-rule"
+name = "firewall remove rule"
+summary = "Deletes the firewall rules that have exactly the name you give."
+usage = "firewall remove rule <exact name>"
+patterns = ["firewall remove rule {name}", "firewall delete rule {name}", "firewall rule remove {name}", "firewall rule delete {name}", "remove firewall rule {name}", "delete firewall rule {name}"]
+examples = ["firewall remove rule Block-TCP-8080"]
+risk = "caution"
+warning = "This deletes every firewall rule named exactly {name}. A deleted rule cannot be restored; whatever it allowed or blocked goes back to the default behaviour of Windows Firewall."
+admin = true
+changes = true
+behind = "Looks for rules whose display name equals the text (wildcards are not expanded, so `*` or `all` never removes everything) and deletes them with `Remove-NetFirewallRule`."
+run = "$r = @(Get-NetFirewallRule | Where-Object { $_.DisplayName -eq {name} }); if ($r.Count -eq 0) { Write-Output 'No firewall rule has exactly that name. Nothing was removed.' } else { $r | Remove-NetFirewallRule; Write-Output ('Removed ' + $r.Count + ' firewall rule(s).') }"
+via = "powershell"
+
+[[command]]
+id = "firewall.turn-on"
+name = "firewall on"
+summary = "Turns Windows Firewall on for all network profiles."
+usage = "firewall on"
+patterns = ["firewall on", "firewall enable", "turn on firewall", "turn firewall on", "enable firewall", "switch on firewall"]
+examples = ["firewall on"]
+risk = "caution"
+warning = "This turns Windows Firewall on for the domain, private and public profiles. Programs without an allow rule stop accepting incoming connections, which can cut off sharing or local servers."
+admin = true
+changes = true
+behind = "Runs `netsh advfirewall set allprofiles state on` in an administrator window."
+run = "netsh advfirewall set allprofiles state on"
+
+[[command]]
+id = "firewall.turn-off"
+name = "firewall off"
+summary = "Turns Windows Firewall off for all network profiles."
+usage = "firewall off"
+patterns = ["firewall off", "firewall disable", "turn off firewall", "turn firewall off", "disable firewall", "switch off firewall"]
+examples = ["firewall off"]
+risk = "critical"
+warning = "This turns Windows Firewall off for every network profile. Any device on the same network, including public Wi-Fi, can then reach every open port on this PC until you turn it on again."
+confirm_word = "DISABLE"
+admin = true
+changes = true
+behind = "Runs `netsh advfirewall set allprofiles state off` in an administrator window. Turn it back on with `firewall on`."
+run = "netsh advfirewall set allprofiles state off"
+
+[[command]]
+id = "firewall.reset"
+name = "firewall reset"
+summary = "Restores Windows Firewall to its default rules and settings."
+usage = "firewall reset"
+patterns = ["firewall reset", "reset firewall", "reset firewall rules", "reset firewall to defaults", "restore firewall defaults", "firewall defaults"]
+examples = ["firewall reset"]
+risk = "critical"
+warning = "This deletes every firewall rule that you or your apps added and restores the Windows defaults. Apps may ask for network access again, and custom rules are lost unless you exported them first."
+confirm_word = "RESET"
+admin = true
+changes = true
+behind = "Runs `netsh advfirewall reset` in an administrator window, the same as Restore defaults in the Windows Firewall control panel."
+run = "netsh advfirewall reset"
+
+[[command]]
+id = "firewall.export"
+name = "firewall export"
+summary = "Saves the complete firewall policy, with all rules, to a file."
+usage = "firewall export <file>"
+patterns = ["firewall export {file}", "export firewall rules to {file}", "save firewall rules to {file}", "back up firewall rules to {file}", "backup firewall rules to {file}", "firewall backup {file}"]
+examples = ["firewall export firewall-backup.wfw"]
+risk = "caution"
+warning = "This writes the complete firewall policy, with every rule and program path, to {file}. Keep that file private, and choose a new file name: the export may fail if the file already exists."
+admin = true
+changes = true
+behind = "Runs `netsh advfirewall export` in an administrator window. The usual file ending is .wfw; the file can be loaded again with `firewall import`."
+run = "netsh advfirewall export {file}"
+slots = { file = "path" }
+
+[[command]]
+id = "firewall.import"
+name = "firewall import"
+summary = "Replaces the firewall policy with one that was saved to a file earlier."
+usage = "firewall import <file>"
+patterns = ["firewall import {file}", "import firewall rules from {file}", "restore firewall rules from {file}", "load firewall rules from {file}", "firewall restore {file}"]
+examples = ["firewall import firewall-backup.wfw"]
+risk = "critical"
+warning = "This replaces the whole current firewall policy with the one stored in {file}. Every rule that exists now is deleted, so export the current rules first if you may want them back."
+confirm_word = "REPLACE"
+admin = true
+changes = true
+behind = "Runs `netsh advfirewall import` in an administrator window with a file made by `firewall export`."
+run = "netsh advfirewall import {file}"
+slots = { file = "existing" }
+
+[[command]]
+id = "firewall.settings"
+name = "firewall settings"
+summary = "Opens the Windows Firewall window of Control Panel."
+usage = "firewall settings"
+patterns = ["firewall settings", "firewall window", "firewall control panel", "windows firewall", "windows firewall settings", "open firewall settings"]
+examples = ["firewall settings"]
+behind = "Opens the Windows Defender Firewall page of Control Panel with `control /name Microsoft.WindowsFirewall`."
+run = "control /name Microsoft.WindowsFirewall"
+
+[[command]]
+id = "firewall.advanced"
+name = "firewall advanced settings"
+summary = "Opens the advanced firewall console, where every inbound and outbound rule can be edited."
+usage = "firewall advanced settings"
+patterns = ["firewall advanced settings", "firewall advanced", "advanced firewall", "advanced firewall settings", "firewall console"]
+examples = ["firewall advanced settings"]
+behind = "Opens Windows Defender Firewall with Advanced Security with `start wf.msc`. Windows may ask for administrator permission before it opens."
+run = "start wf.msc"

@@ -442,24 +442,12 @@ pub fn raw_windows_form(word: &str, rest: &str) -> bool {
             .any(|w| w.len() >= 2 && (w.starts_with('-') || w.starts_with('/')))
 }
 
-/// `restart service X` is not a command, and it must never be read as
-/// `restart` (which restarts the PC). It gets a plain answer instead.
-pub fn restart_service_advice(line: &str) -> Option<String> {
-    let words: Vec<String> = line.split_whitespace().map(str::to_lowercase).collect();
-    let first = words.first()?;
-    if !matches!(first.as_str(), "restart" | "reboot") || words.len() < 2 {
-        return None;
-    }
-    let name = if words[1] == "service" && words.len() >= 3 {
-        words[2..].join(" ")
-    } else if words.len() >= 3 && words[words.len() - 1] == "service" {
-        words[1..words.len() - 1].join(" ")
-    } else {
-        return None;
-    };
-    Some(format!(
-        "Restarting a service is two steps here: type `stop service {name}`, then `start service {name}`. The PC itself was not restarted."
-    ))
+/// True when the line is nothing but a Windows way to clear the window
+/// (`cls`, `clear`, `Clear-Host`). The shell clears the window itself so
+/// that its banner can be put back.
+pub fn clears_screen(line: &str) -> bool {
+    let word = line.trim().trim_start_matches('@').to_lowercase();
+    matches!(word.as_str(), "cls" | "clear" | "clear-host")
 }
 
 /// Runs a line through `cmd.exe` or PowerShell in the given folder and

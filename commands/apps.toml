@@ -3,7 +3,7 @@
 [group]
 id = "apps"
 title = "Apps"
-summary = "See what is installed, and find, install, update or remove apps with the Windows package manager."
+summary = "See installed apps, and find, install, update or remove apps with winget."
 
 [[command]]
 id = "apps.installed-apps"

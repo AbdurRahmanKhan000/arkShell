@@ -1,0 +1,471 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "count lines of notes.txt"
+id = "text.count-lines"
+line = "ps: $l = @(Get-Content -LiteralPath 'C:\\Work\\notes.txt'); $m = $l | Measure-Object -Word -Character; [pscustomobject]@{ Lines = $l.Count; Words = [int]$m.Words; Characters = [int]$m.Characters } | Format-List"
+
+[[case]]
+type = "how many words in \"annual report.txt\""
+id = "text.count-lines"
+line = "ps: $l = @(Get-Content -LiteralPath 'C:\\Work\\annual report.txt'); $m = $l | Measure-Object -Word -Character; [pscustomobject]@{ Lines = $l.Count; Words = [int]$m.Words; Characters = [int]$m.Characters } | Format-List"
+
+[[case]]
+type = "first 20 lines of server.log"
+id = "text.first-lines"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\server.log' -TotalCount 20"
+
+[[case]]
+type = "top 5 lines of \"build output.log\""
+id = "text.first-lines"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\build output.log' -TotalCount 5"
+
+[[case]]
+type = "last 50 lines of server.log"
+id = "text.last-lines"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\server.log' -Tail 50"
+
+[[case]]
+type = "tail 3 lines of \"build output.log\""
+id = "text.last-lines"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\build output.log' -Tail 3"
+
+[[case]]
+type = "lines 100 to 120 of server.log"
+id = "text.line-range"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\server.log' -TotalCount 120 | Select-Object -Skip ([math]::Max(100 - 1, 0))"
+
+[[case]]
+type = "lines from 1 to 5 of \"build output.log\""
+id = "text.line-range"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\build output.log' -TotalCount 5 | Select-Object -Skip ([math]::Max(1 - 1, 0))"
+
+[[case]]
+type = "follow file server.log"
+id = "text.follow-file"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\server.log' -Tail 10 -Wait"
+
+[[case]]
+type = "watch log \"build output.log\""
+id = "text.follow-file"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\build output.log' -Tail 10 -Wait"
+
+[[case]]
+type = "line numbers of script.py"
+id = "text.line-numbers"
+line = "ps: $i = 0; Get-Content -LiteralPath 'C:\\Work\\script.py' | ForEach-Object { $i++; ([string]$i).PadLeft(5) + '  ' + $_ }"
+
+[[case]]
+type = "read file \"meeting notes.txt\" with line numbers"
+id = "text.line-numbers"
+line = "ps: $i = 0; Get-Content -LiteralPath 'C:\\Work\\meeting notes.txt' | ForEach-Object { $i++; ([string]$i).PadLeft(5) + '  ' + $_ }"
+
+[[case]]
+type = "sorted lines of names.txt"
+id = "text.sorted-lines"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\names.txt' | Sort-Object"
+
+[[case]]
+type = "lines of \"team names.txt\" sorted"
+id = "text.sorted-lines"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\team names.txt' | Sort-Object"
+
+[[case]]
+type = "unique lines of emails.txt"
+id = "text.unique-lines"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\emails.txt' | Select-Object -Unique"
+
+[[case]]
+type = "lines of \"mailing list.txt\" without duplicates"
+id = "text.unique-lines"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\mailing list.txt' | Select-Object -Unique"
+
+[[case]]
+type = "duplicate lines of emails.txt"
+id = "text.duplicate-lines"
+line = "ps: $g = @(Get-Content -LiteralPath 'C:\\Work\\emails.txt' | Group-Object -CaseSensitive | Where-Object { $_.Count -gt 1 }); if ($g.Count -eq 0) { 'No line occurs more than once.' } else { $g | Sort-Object Count -Descending | Select-Object @{ n = 'Times'; e = { $_.Count } }, @{ n = 'Line'; e = { $_.Name } } | Format-Table -AutoSize -Wrap }"
+
+[[case]]
+type = "which lines repeat in \"mailing list.txt\""
+id = "text.duplicate-lines"
+line = "ps: $g = @(Get-Content -LiteralPath 'C:\\Work\\mailing list.txt' | Group-Object -CaseSensitive | Where-Object { $_.Count -gt 1 }); if ($g.Count -eq 0) { 'No line occurs more than once.' } else { $g | Sort-Object Count -Descending | Select-Object @{ n = 'Times'; e = { $_.Count } }, @{ n = 'Line'; e = { $_.Name } } | Format-Table -AutoSize -Wrap }"
+
+[[case]]
+type = "compare files old.txt and new.txt"
+id = "text.compare-files"
+line = "ps: $a = @(Get-Content -LiteralPath 'C:\\Work\\old.txt'); $b = @(Get-Content -LiteralPath 'C:\\Work\\new.txt'); if ($a.Count -eq 0 -or $b.Count -eq 0) { if ($a.Count -eq $b.Count) { 'Both files are empty.' } else { 'One of the files is empty, so every line of the other file is a difference.' } } else { $d = @(Compare-Object $a $b -CaseSensitive); if ($d.Count -eq 0) { 'The two files contain the same lines.' } else { $d | Select-Object @{ n = 'Found only in'; e = { if ($_.SideIndicator -eq '<=') { 'first file' } else { 'second file' } } }, @{ n = 'Line'; e = { $_.InputObject } } | Format-Table -AutoSize -Wrap } }"
+
+[[case]]
+type = "difference between \"config old.ini\" and \"config new.ini\""
+id = "text.compare-files"
+line = "ps: $a = @(Get-Content -LiteralPath 'C:\\Work\\config old.ini'); $b = @(Get-Content -LiteralPath 'C:\\Work\\config new.ini'); if ($a.Count -eq 0 -or $b.Count -eq 0) { if ($a.Count -eq $b.Count) { 'Both files are empty.' } else { 'One of the files is empty, so every line of the other file is a difference.' } } else { $d = @(Compare-Object $a $b -CaseSensitive); if ($d.Count -eq 0) { 'The two files contain the same lines.' } else { $d | Select-Object @{ n = 'Found only in'; e = { if ($_.SideIndicator -eq '<=') { 'first file' } else { 'second file' } } }, @{ n = 'Line'; e = { $_.InputObject } } | Format-Table -AutoSize -Wrap } }"
+
+[[case]]
+type = "compare old.txt with new.txt"
+id = "text.compare-files"
+line = "ps: $a = @(Get-Content -LiteralPath 'C:\\Work\\old.txt'); $b = @(Get-Content -LiteralPath 'C:\\Work\\new.txt'); if ($a.Count -eq 0 -or $b.Count -eq 0) { if ($a.Count -eq $b.Count) { 'Both files are empty.' } else { 'One of the files is empty, so every line of the other file is a difference.' } } else { $d = @(Compare-Object $a $b -CaseSensitive); if ($d.Count -eq 0) { 'The two files contain the same lines.' } else { $d | Select-Object @{ n = 'Found only in'; e = { if ($_.SideIndicator -eq '<=') { 'first file' } else { 'second file' } } }, @{ n = 'Line'; e = { $_.InputObject } } | Format-Table -AutoSize -Wrap } }"
+
+[[case]]
+type = "change text 2025 to 2026 in footer.html"
+id = "text.replace-text"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'C:\\Work\\footer.html'; $o = '2025'; $n = '2026'; $r = New-Object System.IO.StreamReader($p, (New-Object System.Text.UTF8Encoding($false, $true)), $true); try { $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } catch { $r.Close(); $r = New-Object System.IO.StreamReader($p, [System.Text.Encoding]::Default, $true); $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } finally { $r.Close() }; $c = ($t.Length - $t.Replace($o, '').Length) / $o.Length; if ($c -eq 0) { 'Nothing was changed: the text was not found in the file.' } else { [System.IO.File]::WriteAllText($p, $t.Replace($o, $n), $e); 'Replaced ' + $c + ' occurrence(s) in ' + $p }"
+
+[[case]]
+type = "substitute \"Draft version\" with \"Final version\" in \"status report.txt\""
+id = "text.replace-text"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'C:\\Work\\status report.txt'; $o = 'Draft version'; $n = 'Final version'; $r = New-Object System.IO.StreamReader($p, (New-Object System.Text.UTF8Encoding($false, $true)), $true); try { $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } catch { $r.Close(); $r = New-Object System.IO.StreamReader($p, [System.Text.Encoding]::Default, $true); $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } finally { $r.Close() }; $c = ($t.Length - $t.Replace($o, '').Length) / $o.Length; if ($c -eq 0) { 'Nothing was changed: the text was not found in the file.' } else { [System.IO.File]::WriteAllText($p, $t.Replace($o, $n), $e); 'Replaced ' + $c + ' occurrence(s) in ' + $p }"
+
+[[case]]
+type = "text replace it's with it is in notes.txt"
+id = "text.replace-text"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'C:\\Work\\notes.txt'; $o = 'it''s'; $n = 'it is'; $r = New-Object System.IO.StreamReader($p, (New-Object System.Text.UTF8Encoding($false, $true)), $true); try { $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } catch { $r.Close(); $r = New-Object System.IO.StreamReader($p, [System.Text.Encoding]::Default, $true); $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } finally { $r.Close() }; $c = ($t.Length - $t.Replace($o, '').Length) / $o.Length; if ($c -eq 0) { 'Nothing was changed: the text was not found in the file.' } else { [System.IO.File]::WriteAllText($p, $t.Replace($o, $n), $e); 'Replaced ' + $c + ' occurrence(s) in ' + $p }"
+
+[[case]]
+type = "in file notes.txt replace colour with color"
+id = "text.replace-text"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'C:\\Work\\notes.txt'; $o = 'colour'; $n = 'color'; $r = New-Object System.IO.StreamReader($p, (New-Object System.Text.UTF8Encoding($false, $true)), $true); try { $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } catch { $r.Close(); $r = New-Object System.IO.StreamReader($p, [System.Text.Encoding]::Default, $true); $t = $r.ReadToEnd(); $e = $r.CurrentEncoding } finally { $r.Close() }; $c = ($t.Length - $t.Replace($o, '').Length) / $o.Length; if ($c -eq 0) { 'Nothing was changed: the text was not found in the file.' } else { [System.IO.File]::WriteAllText($p, $t.Replace($o, $n), $e); 'Replaced ' + $c + ' occurrence(s) in ' + $p }"
+
+[[case]]
+type = "csv table customers.csv"
+id = "text.csv-table"
+line = "ps: Import-Csv -LiteralPath 'C:\\Work\\customers.csv' | Format-Table -AutoSize"
+
+[[case]]
+type = "read csv \"sales 2026.csv\""
+id = "text.csv-table"
+line = "ps: Import-Csv -LiteralPath 'C:\\Work\\sales 2026.csv' | Format-Table -AutoSize"
+
+[[case]]
+type = "csv columns of customers.csv"
+id = "text.csv-columns"
+line = "ps: $h = Get-Content -LiteralPath 'C:\\Work\\customers.csv' -TotalCount 1; ($h, $h | ConvertFrom-Csv).PSObject.Properties.Name"
+
+[[case]]
+type = "column names of \"sales 2026.csv\""
+id = "text.csv-columns"
+line = "ps: $h = Get-Content -LiteralPath 'C:\\Work\\sales 2026.csv' -TotalCount 1; ($h, $h | ConvertFrom-Csv).PSObject.Properties.Name"
+
+[[case]]
+type = "csv rows of customers.csv"
+id = "text.csv-rows"
+line = "ps: 'Rows: ' + @(Import-Csv -LiteralPath 'C:\\Work\\customers.csv').Count"
+
+[[case]]
+type = "how many rows in \"sales 2026.csv\""
+id = "text.csv-rows"
+line = "ps: 'Rows: ' + @(Import-Csv -LiteralPath 'C:\\Work\\sales 2026.csv').Count"
+
+[[case]]
+type = "csv columns name, email of customers.csv"
+id = "text.csv-select"
+line = "ps: $c = ('name, email').Split(',').Trim(); Import-Csv -LiteralPath 'C:\\Work\\customers.csv' | Select-Object -Property $c | Format-Table -AutoSize"
+
+[[case]]
+type = "csv column city from \"sales 2026.csv\""
+id = "text.csv-select"
+line = "ps: $c = ('city').Split(',').Trim(); Import-Csv -LiteralPath 'C:\\Work\\sales 2026.csv' | Select-Object -Property $c | Format-Table -AutoSize"
+
+[[case]]
+type = "csv to json customers.csv"
+id = "text.csv-to-json"
+line = "ps: ConvertTo-Json -InputObject @(Import-Csv -LiteralPath 'C:\\Work\\customers.csv')"
+
+[[case]]
+type = "csv \"sales 2026.csv\" as json"
+id = "text.csv-to-json"
+line = "ps: ConvertTo-Json -InputObject @(Import-Csv -LiteralPath 'C:\\Work\\sales 2026.csv')"
+
+[[case]]
+type = "clipboard"
+id = "clipboard.show"
+line = "ps: $c = Get-Clipboard -Raw; if ($null -eq $c -or $c -eq '') { 'The clipboard holds no text.' } else { $c }"
+
+[[case]]
+type = "what is on the clipboard"
+id = "clipboard.show"
+line = "ps: $c = Get-Clipboard -Raw; if ($null -eq $c -or $c -eq '') { 'The clipboard holds no text.' } else { $c }"
+
+[[case]]
+type = "paste"
+id = "clipboard.show"
+line = "ps: $c = Get-Clipboard -Raw; if ($null -eq $c -or $c -eq '') { 'The clipboard holds no text.' } else { $c }"
+
+[[case]]
+type = "clipboard copy Invoice 2026-118"
+id = "clipboard.copy-text"
+line = "ps: Set-Clipboard -Value 'Invoice 2026-118'"
+
+[[case]]
+type = "put \"Kind regards, A. Khan\" on clipboard"
+id = "clipboard.copy-text"
+line = "ps: Set-Clipboard -Value 'Kind regards, A. Khan'"
+
+[[case]]
+type = "clipboard copy it's ready"
+id = "clipboard.copy-text"
+line = "ps: Set-Clipboard -Value 'it''s ready'"
+
+[[case]]
+type = "clipboard from file notes.txt"
+id = "clipboard.copy-file-text"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\notes.txt' -Raw | Set-Clipboard"
+
+[[case]]
+type = "put contents of \"meeting notes.txt\" on the clipboard"
+id = "clipboard.copy-file-text"
+line = "ps: Get-Content -LiteralPath 'C:\\Work\\meeting notes.txt' -Raw | Set-Clipboard"
+
+[[case]]
+type = "clipboard copy current folder"
+id = "clipboard.copy-folder-path"
+line = "ps: $p = (Get-Location).Path; Set-Clipboard -Value $p; 'On the clipboard: ' + $p"
+
+[[case]]
+type = "put current folder on clipboard"
+id = "clipboard.copy-folder-path"
+line = "ps: $p = (Get-Location).Path; Set-Clipboard -Value $p; 'On the clipboard: ' + $p"
+
+[[case]]
+type = "clipboard copy path of report.pdf"
+id = "clipboard.copy-item-path"
+line = "ps: $p = 'C:\\Work\\report.pdf'; Set-Clipboard -Value $p; 'On the clipboard: ' + $p"
+
+[[case]]
+type = "put full path of \"annual report.pdf\" on clipboard"
+id = "clipboard.copy-item-path"
+line = "ps: $p = 'C:\\Work\\annual report.pdf'; Set-Clipboard -Value $p; 'On the clipboard: ' + $p"
+
+[[case]]
+type = "save clipboard to snippet.txt"
+id = "clipboard.save"
+line = "ps: $p = 'C:\\Work\\snippet.txt'; $c = Get-Clipboard -Raw; if (Test-Path -LiteralPath $p) { 'Not saved: ' + $p + ' already exists. Choose another name.' } elseif ($null -eq $c -or $c -eq '') { 'Not saved: the clipboard holds no text.' } else { $s = New-Object System.IO.FileStream($p, [System.IO.FileMode]::CreateNew); $w = New-Object System.IO.StreamWriter($s, (New-Object System.Text.UTF8Encoding($true))); $w.Write($c); $w.Close(); 'Saved the clipboard text to ' + $p }"
+
+[[case]]
+type = "save clipboard as \"pasted text.txt\""
+id = "clipboard.save"
+line = "ps: $p = 'C:\\Work\\pasted text.txt'; $c = Get-Clipboard -Raw; if (Test-Path -LiteralPath $p) { 'Not saved: ' + $p + ' already exists. Choose another name.' } elseif ($null -eq $c -or $c -eq '') { 'Not saved: the clipboard holds no text.' } else { $s = New-Object System.IO.FileStream($p, [System.IO.FileMode]::CreateNew); $w = New-Object System.IO.StreamWriter($s, (New-Object System.Text.UTF8Encoding($true))); $w.Write($c); $w.Close(); 'Saved the clipboard text to ' + $p }"
+
+[[case]]
+type = "clear clipboard"
+id = "clipboard.clear"
+line = "ps: Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::Clear(); 'The clipboard is empty.'"
+
+[[case]]
+type = "empty the clipboard"
+id = "clipboard.clear"
+line = "ps: Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::Clear(); 'The clipboard is empty.'"
+
+[[case]]
+type = "screenshot"
+id = "screenshots.take"
+line = "ps: Add-Type -Namespace Native -Name Dpi -MemberDefinition ('[DllImport(' + [char]34 + 'user32.dll' + [char]34 + ')] public static extern bool SetProcessDPIAware();'); [Native.Dpi]::SetProcessDPIAware() | Out-Null; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f = Join-Path $d ('Screenshot ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.png'); $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object System.Drawing.Bitmap($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose(); $i.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose(); 'Saved ' + $f"
+
+[[case]]
+type = "take a screenshot"
+id = "screenshots.take"
+line = "ps: Add-Type -Namespace Native -Name Dpi -MemberDefinition ('[DllImport(' + [char]34 + 'user32.dll' + [char]34 + ')] public static extern bool SetProcessDPIAware();'); [Native.Dpi]::SetProcessDPIAware() | Out-Null; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f = Join-Path $d ('Screenshot ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.png'); $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object System.Drawing.Bitmap($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose(); $i.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose(); 'Saved ' + $f"
+
+[[case]]
+type = "screenshot in 5 seconds"
+id = "screenshots.take-delayed"
+line = "ps: Add-Type -Namespace Native -Name Dpi -MemberDefinition ('[DllImport(' + [char]34 + 'user32.dll' + [char]34 + ')] public static extern bool SetProcessDPIAware();'); [Native.Dpi]::SetProcessDPIAware() | Out-Null; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; 'Capturing the screen in ' + 5 + ' seconds.'; Start-Sleep -Seconds 5; $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f = Join-Path $d ('Screenshot ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.png'); $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object System.Drawing.Bitmap($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose(); $i.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose(); 'Saved ' + $f"
+
+[[case]]
+type = "take screenshot after 10 seconds"
+id = "screenshots.take-delayed"
+line = "ps: Add-Type -Namespace Native -Name Dpi -MemberDefinition ('[DllImport(' + [char]34 + 'user32.dll' + [char]34 + ')] public static extern bool SetProcessDPIAware();'); [Native.Dpi]::SetProcessDPIAware() | Out-Null; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; 'Capturing the screen in ' + 10 + ' seconds.'; Start-Sleep -Seconds 10; $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; New-Item -ItemType Directory -Force -Path $d | Out-Null; $f = Join-Path $d ('Screenshot ' + (Get-Date -Format 'yyyy-MM-dd HH-mm-ss') + '.png'); $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object System.Drawing.Bitmap($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $g.Dispose(); $i.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $i.Dispose(); 'Saved ' + $f"
+
+[[case]]
+type = "snip"
+id = "screenshots.snip"
+line = "cmd: start ms-screenclip:"
+
+[[case]]
+type = "screenshot area"
+id = "screenshots.snip"
+line = "cmd: start ms-screenclip:"
+
+[[case]]
+type = "screenshots folder"
+id = "screenshots.open-folder"
+line = "ps: $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (Test-Path -LiteralPath $d) { Invoke-Item -LiteralPath $d; 'Opened ' + $d } else { 'There is no Screenshots folder yet. It will be created at ' + $d + ' when the first screenshot is saved.' }"
+
+[[case]]
+type = "folder of my screenshots"
+id = "screenshots.open-folder"
+line = "ps: $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (Test-Path -LiteralPath $d) { Invoke-Item -LiteralPath $d; 'Opened ' + $d } else { 'There is no Screenshots folder yet. It will be created at ' + $d + ' when the first screenshot is saved.' }"
+
+[[case]]
+type = "recent screenshots"
+id = "screenshots.recent"
+line = "ps: $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (Test-Path -LiteralPath $d) { Get-ChildItem -LiteralPath $d -File | Sort-Object LastWriteTime -Descending | Select-Object -First 15 -Property Name, LastWriteTime, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } } | Format-Table -AutoSize } else { 'There is no Screenshots folder yet: ' + $d }"
+
+[[case]]
+type = "show screenshots"
+id = "screenshots.recent"
+line = "ps: $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (Test-Path -LiteralPath $d) { Get-ChildItem -LiteralPath $d -File | Sort-Object LastWriteTime -Descending | Select-Object -First 15 -Property Name, LastWriteTime, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } } | Format-Table -AutoSize } else { 'There is no Screenshots folder yet: ' + $d }"
+
+[[case]]
+type = "now"
+id = "datetime.now"
+line = "ps: Get-Date -Format 'dddd, d MMMM yyyy, HH:mm:ss'"
+
+[[case]]
+type = "what time is it"
+id = "datetime.now"
+line = "ps: Get-Date -Format 'dddd, d MMMM yyyy, HH:mm:ss'"
+
+[[case]]
+type = "today"
+id = "datetime.now"
+line = "ps: Get-Date -Format 'dddd, d MMMM yyyy, HH:mm:ss'"
+
+[[case]]
+type = "utc time"
+id = "datetime.utc"
+line = "ps: (Get-Date).ToUniversalTime().ToString('dddd, d MMMM yyyy, HH:mm:ss') + ' UTC'"
+
+[[case]]
+type = "gmt"
+id = "datetime.utc"
+line = "ps: (Get-Date).ToUniversalTime().ToString('dddd, d MMMM yyyy, HH:mm:ss') + ' UTC'"
+
+[[case]]
+type = "timezone"
+id = "datetime.time-zone"
+line = "ps: $z = Get-TimeZone; $n = Get-Date; [pscustomobject]@{ 'Time zone' = $z.DisplayName; 'Windows name' = $z.Id; 'UTC offset now' = $z.GetUtcOffset($n).ToString(); 'Daylight saving time now' = $z.IsDaylightSavingTime($n) } | Format-List"
+
+[[case]]
+type = "which time zone am i in"
+id = "datetime.time-zone"
+line = "ps: $z = Get-TimeZone; $n = Get-Date; [pscustomobject]@{ 'Time zone' = $z.DisplayName; 'Windows name' = $z.Id; 'UTC offset now' = $z.GetUtcOffset($n).ToString(); 'Daylight saving time now' = $z.IsDaylightSavingTime($n) } | Format-List"
+
+[[case]]
+type = "week number"
+id = "datetime.week-number"
+line = "ps: $d = Get-Date; $t = $d.AddDays(3 - (([int]$d.DayOfWeek + 6) % 7)); [pscustomobject]@{ 'Date' = $d.ToString('dddd, d MMMM yyyy'); 'ISO week number' = [int][math]::Floor(($t.DayOfYear - 1) / 7) + 1; 'Day of year' = $d.DayOfYear; 'Days left in year' = (Get-Date -Year $d.Year -Month 12 -Day 31).DayOfYear - $d.DayOfYear } | Format-List"
+
+[[case]]
+type = "day of year"
+id = "datetime.week-number"
+line = "ps: $d = Get-Date; $t = $d.AddDays(3 - (([int]$d.DayOfWeek + 6) % 7)); [pscustomobject]@{ 'Date' = $d.ToString('dddd, d MMMM yyyy'); 'ISO week number' = [int][math]::Floor(($t.DayOfYear - 1) / 7) + 1; 'Day of year' = $d.DayOfYear; 'Days left in year' = (Get-Date -Year $d.Year -Month 12 -Day 31).DayOfYear - $d.DayOfYear } | Format-List"
+
+[[case]]
+type = "calendar"
+id = "datetime.calendar"
+line = "ps: $t = Get-Date; $f = Get-Date -Year $t.Year -Month $t.Month -Day 1; $t.ToString('MMMM yyyy'); 'Mo Tu We Th Fr Sa Su'; $l = '   ' * (([int]$f.DayOfWeek + 6) % 7); 1..([datetime]::DaysInMonth($t.Year, $t.Month)) | ForEach-Object { $l += ([string]$_).PadLeft(2) + ' '; if ($l.Length -ge 21) { $l; $l = '' } }; if ($l) { $l }"
+
+[[case]]
+type = "calendar of this month"
+id = "datetime.calendar"
+line = "ps: $t = Get-Date; $f = Get-Date -Year $t.Year -Month $t.Month -Day 1; $t.ToString('MMMM yyyy'); 'Mo Tu We Th Fr Sa Su'; $l = '   ' * (([int]$f.DayOfWeek + 6) % 7); 1..([datetime]::DaysInMonth($t.Year, $t.Month)) | ForEach-Object { $l += ([string]$_).PadLeft(2) + ' '; if ($l.Length -ge 21) { $l; $l = '' } }; if ($l) { $l }"
+
+[[case]]
+type = "days until 2027-01-01"
+id = "datetime.days-until"
+line = "ps: $d = [datetime]::Parse('2027-01-01').Date; $n = ($d - (Get-Date).Date).Days; $s = $d.ToString('dddd, d MMMM yyyy'); if ($n -gt 0) { [string]$n + ' days until ' + $s } elseif ($n -lt 0) { [string](-$n) + ' days since ' + $s } else { 'That date is today: ' + $s }"
+
+[[case]]
+type = "how many days until 25 December 2026"
+id = "datetime.days-until"
+line = "ps: $d = [datetime]::Parse('25 December 2026').Date; $n = ($d - (Get-Date).Date).Days; $s = $d.ToString('dddd, d MMMM yyyy'); if ($n -gt 0) { [string]$n + ' days until ' + $s } elseif ($n -lt 0) { [string](-$n) + ' days since ' + $s } else { 'That date is today: ' + $s }"
+
+[[case]]
+type = "days between today and 2027-03-01"
+id = "datetime.days-until"
+line = "ps: $d = [datetime]::Parse('2027-03-01').Date; $n = ($d - (Get-Date).Date).Days; $s = $d.ToString('dddd, d MMMM yyyy'); if ($n -gt 0) { [string]$n + ' days until ' + $s } elseif ($n -lt 0) { [string](-$n) + ' days since ' + $s } else { 'That date is today: ' + $s }"
+
+[[case]]
+type = "days between 2026-12-11 and 2027-03-01"
+id = "datetime.days-between"
+line = "ps: $a = [datetime]::Parse('2026-12-11').Date; $b = [datetime]::Parse('2027-03-01').Date; [string][math]::Abs(($b - $a).Days) + ' days between ' + $a.ToString('dddd, d MMMM yyyy') + ' and ' + $b.ToString('dddd, d MMMM yyyy')"
+
+[[case]]
+type = "days from 1 January 2027 to 23 March 2027"
+id = "datetime.days-between"
+line = "ps: $a = [datetime]::Parse('1 January 2027').Date; $b = [datetime]::Parse('23 March 2027').Date; [string][math]::Abs(($b - $a).Days) + ' days between ' + $a.ToString('dddd, d MMMM yyyy') + ' and ' + $b.ToString('dddd, d MMMM yyyy')"
+
+[[case]]
+type = "calculate (1250 + 380) * 1.17"
+id = "datetime.calculate"
+line = "ps: (1250 + 380) * 1.17"
+
+[[case]]
+type = "how much is 4096 / 3"
+id = "datetime.calculate"
+line = "ps: 4096 / 3"
+
+[[case]]
+type = "what is 15 percent of 2400"
+id = "datetime.percent-of"
+line = "ps: (15) * (2400) / 100"
+
+[[case]]
+type = "percent 7.5 of 1200"
+id = "datetime.percent-of"
+line = "ps: (7.5) * (1200) / 100"
+
+[[case]]
+type = "calculate 20 percent of 350"
+id = "datetime.percent-of"
+line = "ps: (20) * (350) / 100"
+
+[[case]]
+type = "what percent is 45 of 60"
+id = "datetime.percent-ratio"
+line = "ps: [string][math]::Round((45) / (60) * 100, 2) + ' percent'"
+
+[[case]]
+type = "celsius to fahrenheit 37.5"
+id = "datetime.celsius-to-fahrenheit"
+line = "ps: [string][math]::Round((37.5) * 9 / 5 + 32, 1) + ' F'"
+
+[[case]]
+type = "celsius -5 to fahrenheit"
+id = "datetime.celsius-to-fahrenheit"
+line = "ps: [string][math]::Round((-5) * 9 / 5 + 32, 1) + ' F'"
+
+[[case]]
+type = "fahrenheit to celsius 98.6"
+id = "datetime.fahrenheit-to-celsius"
+line = "ps: [string][math]::Round(((98.6) - 32) * 5 / 9, 1) + ' C'"
+
+[[case]]
+type = "f to c 212"
+id = "datetime.fahrenheit-to-celsius"
+line = "ps: [string][math]::Round(((212) - 32) * 5 / 9, 1) + ' C'"
+
+[[case]]
+type = "random number between 1 and 100"
+id = "datetime.random-number"
+line = "ps: Get-Random -Minimum 1 -Maximum (100 + 1)"
+
+[[case]]
+type = "pick a number from 10 to 20"
+id = "datetime.random-number"
+line = "ps: Get-Random -Minimum 10 -Maximum (20 + 1)"
+
+[[case]]
+type = "sync clock"
+id = "datetime.sync-clock"
+line = "admin: w32tm /resync"
+
+[[case]]
+type = "synchronise the clock"
+id = "datetime.sync-clock"
+line = "admin: w32tm /resync"
+
+[[case]]
+type = "count lines notes.txt"
+id = "text.count-lines"
+line = "ps: $l = @(Get-Content -LiteralPath 'C:\\Work\\notes.txt'); $m = $l | Measure-Object -Word -Character; [pscustomobject]@{ Lines = $l.Count; Words = [int]$m.Words; Characters = [int]$m.Characters } | Format-List"
+
+[[case]]
+type = "count words notes.txt"
+id = "text.count-lines"
+line = "ps: $l = @(Get-Content -LiteralPath 'C:\\Work\\notes.txt'); $m = $l | Measure-Object -Word -Character; [pscustomobject]@{ Lines = $l.Count; Words = [int]$m.Words; Characters = [int]$m.Characters } | Format-List"
+
+[[case]]
+type = "line count notes.txt"
+id = "text.count-lines"
+line = "ps: $l = @(Get-Content -LiteralPath 'C:\\Work\\notes.txt'); $m = $l | Measure-Object -Word -Character; [pscustomobject]@{ Lines = $l.Count; Words = [int]$m.Words; Characters = [int]$m.Characters } | Format-List"

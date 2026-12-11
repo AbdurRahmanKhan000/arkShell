@@ -1,0 +1,175 @@
+# Date, time and numbers. Every command here is written entirely in this list.
+
+[group]
+id = "datetime"
+title = "Date, time and numbers"
+summary = "Clock, calendar, days between dates, sums, percentages and temperatures."
+
+[[command]]
+id = "datetime.now"
+name = "now"
+summary = "Shows the current date and time of this PC."
+usage = "now"
+patterns = ["now", "current time", "current date", "current date and time", "today", "todays date", "what time is it", "what day is it", "clock"]
+examples = ["now", "what time is it"]
+behind = "Reads the PC clock with `Get-Date` and prints the weekday, the date and the time in 24-hour form."
+run = "Get-Date -Format 'dddd, d MMMM yyyy, HH:mm:ss'"
+via = "powershell"
+
+[[command]]
+id = "datetime.utc"
+name = "utc time"
+summary = "Shows the current date and time in Coordinated Universal Time (UTC)."
+usage = "utc time"
+patterns = ["utc time", "utc", "utc now", "current utc time", "universal time", "gmt time", "gmt"]
+examples = ["utc time"]
+behind = "Reads the PC clock with `Get-Date` and converts it with `ToUniversalTime`."
+run = "(Get-Date).ToUniversalTime().ToString('dddd, d MMMM yyyy, HH:mm:ss') + ' UTC'"
+via = "powershell"
+
+[[command]]
+id = "datetime.time-zone"
+name = "timezone"
+summary = "Shows the time zone this PC is set to and its present difference from UTC."
+usage = "timezone"
+patterns = ["timezone", "current timezone", "current time zone", "which time zone", "which time zone am i in", "utc offset"]
+examples = ["timezone"]
+behind = "Reads the time zone setting with `Get-TimeZone`. Nothing is changed."
+run = "$z = Get-TimeZone; $n = Get-Date; [pscustomobject]@{ 'Time zone' = $z.DisplayName; 'Windows name' = $z.Id; 'UTC offset now' = $z.GetUtcOffset($n).ToString(); 'Daylight saving time now' = $z.IsDaylightSavingTime($n) } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "datetime.week-number"
+name = "week number"
+summary = "Shows the ISO week number of today, the day of the year and the days left in the year."
+usage = "week number"
+patterns = ["week number", "week of year", "current week", "which week is it", "iso week", "day of year", "days left in year"]
+examples = ["week number"]
+behind = "Works the numbers out from the PC clock. The week number follows ISO 8601: weeks start on Monday and week 1 is the week with the first Thursday of the year."
+run = "$d = Get-Date; $t = $d.AddDays(3 - (([int]$d.DayOfWeek + 6) % 7)); [pscustomobject]@{ 'Date' = $d.ToString('dddd, d MMMM yyyy'); 'ISO week number' = [int][math]::Floor(($t.DayOfYear - 1) / 7) + 1; 'Day of year' = $d.DayOfYear; 'Days left in year' = (Get-Date -Year $d.Year -Month 12 -Day 31).DayOfYear - $d.DayOfYear } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "datetime.calendar"
+name = "calendar"
+summary = "Shows a calendar of the current month, with weeks starting on Monday."
+usage = "calendar"
+patterns = ["calendar", "calendar of this month", "calendar this month", "month calendar", "this month"]
+examples = ["calendar"]
+behind = "Builds the month from the PC clock and prints one line per week. Nothing is read from a calendar account."
+run = "$t = Get-Date; $f = Get-Date -Year $t.Year -Month $t.Month -Day 1; $t.ToString('MMMM yyyy'); 'Mo Tu We Th Fr Sa Su'; $l = '   ' * (([int]$f.DayOfWeek + 6) % 7); 1..([datetime]::DaysInMonth($t.Year, $t.Month)) | ForEach-Object { $l += ([string]$_).PadLeft(2) + ' '; if ($l.Length -ge 21) { $l; $l = '' } }; if ($l) { $l }"
+via = "powershell"
+
+[[command]]
+id = "datetime.days-until"
+name = "days until"
+summary = "Counts the days from today to a date, or since a date that has passed."
+usage = "days until <date>"
+patterns = ["days until {date}", "days till {date}", "days to {date}", "days since {date}", "days between today and {date}", "how many days until {date}", "how many days since {date}", "how many days to {date}"]
+examples = ["days until 2027-01-01", "days until 25 December 2026"]
+behind = "Reads the date with the .NET `DateTime.Parse` method, which follows the date format of your Windows region, and subtracts today. The date is printed back in full so that you can see how it was read."
+run = "$d = [datetime]::Parse({date}).Date; $n = ($d - (Get-Date).Date).Days; $s = $d.ToString('dddd, d MMMM yyyy'); if ($n -gt 0) { [string]$n + ' days until ' + $s } elseif ($n -lt 0) { [string](-$n) + ' days since ' + $s } else { 'That date is today: ' + $s }"
+via = "powershell"
+fail = "The date was not understood. Write it as year-month-day, for example 2027-01-31."
+
+[[command]]
+id = "datetime.days-between"
+name = "days between"
+summary = "Counts the days between two dates."
+usage = "days between <date> and <date>"
+patterns = ["days between {from} and {to}", "days from {from} to {to}", "how many days between {from} and {to}", "how many days from {from} to {to}", "number of days between {from} and {to}"]
+examples = ["days between 2026-12-11 and 2027-03-01"]
+behind = "Reads both dates with the .NET `DateTime.Parse` method, which follows the date format of your Windows region, and subtracts one from the other. Both dates are printed back in full so that you can see how they were read."
+run = "$a = [datetime]::Parse({from}).Date; $b = [datetime]::Parse({to}).Date; [string][math]::Abs(($b - $a).Days) + ' days between ' + $a.ToString('dddd, d MMMM yyyy') + ' and ' + $b.ToString('dddd, d MMMM yyyy')"
+via = "powershell"
+fail = "A date was not understood. Write dates as year-month-day, for example 2027-01-31."
+
+[[command]]
+id = "datetime.calculate"
+name = "calculate"
+summary = "Works out an arithmetic expression with numbers, brackets and the signs + - * / and % (remainder)."
+usage = "calculate <expression>"
+patterns = ["calculate {expression}", "compute {expression}", "evaluate {expression}", "work out {expression}", "how much is {expression}", "result of {expression}"]
+examples = ["calculate (1250 + 380) * 1.17", "how much is 4096 / 3"]
+behind = "Passes the expression to PowerShell, which follows the usual order of operations. Only digits, spaces, the decimal point, brackets and + - * / % are accepted; anything else is refused before PowerShell sees it."
+run = "{expression}"
+via = "powershell"
+slots = { expression = "math" }
+fail = "The expression could not be worked out. Check the brackets and that nothing is divided by zero."
+
+[[command]]
+id = "datetime.percent-of"
+name = "percent of"
+summary = "Works out a percentage of a number, for example 15 percent of 2400."
+usage = "percent <percentage> of <number>"
+patterns = ["percent {percent} of {total}", "percentage {percent} of {total}", "what is {percent} percent of {total}", "how much is {percent} percent of {total}", "calculate {percent} percent of {total}"]
+examples = ["what is 15 percent of 2400", "percent 7.5 of 1200"]
+behind = "Multiplies the two numbers and divides by 100 in PowerShell. Decimal points are accepted."
+run = "({percent}) * ({total}) / 100"
+via = "powershell"
+slots = { percent = "math", total = "math" }
+
+[[command]]
+id = "datetime.percent-ratio"
+name = "what percent"
+summary = "Works out what percentage one number is of another, for example 45 of 60 is 75 percent."
+usage = "what percent is <part> of <total>"
+patterns = ["what percent is {part} of {total}", "what percentage is {part} of {total}", "percent that {part} is of {total}", "share of {part} in {total}", "ratio of {part} to {total} in percent"]
+examples = ["what percent is 45 of 60"]
+behind = "Divides the first number by the second and multiplies by 100 in PowerShell, rounded to two decimal places."
+run = "[string][math]::Round(({part}) / ({total}) * 100, 2) + ' percent'"
+via = "powershell"
+slots = { part = "math", total = "math" }
+fail = "The percentage could not be worked out. The second number must not be zero."
+
+[[command]]
+id = "datetime.celsius-to-fahrenheit"
+name = "celsius to fahrenheit"
+summary = "Converts a temperature from degrees Celsius to degrees Fahrenheit."
+usage = "celsius to fahrenheit <degrees>"
+patterns = ["celsius to fahrenheit {value}", "celsius {value} to fahrenheit", "celsius {value} in fahrenheit", "c to f {value}", "fahrenheit of {value} celsius"]
+examples = ["celsius to fahrenheit 37.5", "celsius -5 to fahrenheit"]
+behind = "Multiplies by 9, divides by 5 and adds 32 in PowerShell, rounded to one decimal place."
+run = "[string][math]::Round(({value}) * 9 / 5 + 32, 1) + ' F'"
+via = "powershell"
+slots = { value = "math" }
+
+[[command]]
+id = "datetime.fahrenheit-to-celsius"
+name = "fahrenheit to celsius"
+summary = "Converts a temperature from degrees Fahrenheit to degrees Celsius."
+usage = "fahrenheit to celsius <degrees>"
+patterns = ["fahrenheit to celsius {value}", "fahrenheit {value} to celsius", "fahrenheit {value} in celsius", "f to c {value}", "celsius of {value} fahrenheit"]
+examples = ["fahrenheit to celsius 98.6"]
+behind = "Subtracts 32, multiplies by 5 and divides by 9 in PowerShell, rounded to one decimal place."
+run = "[string][math]::Round((({value}) - 32) * 5 / 9, 1) + ' C'"
+via = "powershell"
+slots = { value = "math" }
+
+[[command]]
+id = "datetime.random-number"
+name = "random number"
+summary = "Picks a random whole number between two numbers, both included."
+usage = "random number between <lowest> and <highest>"
+patterns = ["random number between {low} and {high}", "random number from {low} to {high}", "random between {low} and {high}", "random from {low} to {high}", "pick number between {low} and {high}", "pick number from {low} to {high}"]
+examples = ["random number between 1 and 100"]
+behind = "Runs `Get-Random` with the lowest number as the minimum and the highest number plus one as the maximum, so that both ends can be picked."
+run = "Get-Random -Minimum {low} -Maximum ({high} + 1)"
+via = "powershell"
+slots = { low = "number", high = "number" }
+fail = "No number was picked. The first number must be lower than or equal to the second."
+
+[[command]]
+id = "datetime.sync-clock"
+name = "sync clock"
+summary = "Sets the PC clock from the internet time server that Windows is configured to use."
+usage = "sync clock"
+patterns = ["sync clock", "sync time", "synchronise clock", "synchronize clock", "resync clock", "correct clock", "fix clock", "clock sync"]
+examples = ["sync clock"]
+risk = "caution"
+warning = "This sets the PC clock from the internet time server now. The clock can jump forwards or backwards, which may disturb programs that are timing, recording or logging; the old time is not kept."
+admin = true
+changes = true
+behind = "Runs `w32tm /resync` in an administrator window, which asks the Windows Time service to synchronise straight away. The time server and the time zone are not changed."
+run = "w32tm /resync"
+fail = "The clock was not synchronised. The Windows Time service may be stopped; start it with `start service w32time`, then try again, and check the internet connection."

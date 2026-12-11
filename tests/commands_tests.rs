@@ -71,12 +71,14 @@ fn help_lists_commands_and_explains_one() {
         &dir,
         &[
             "help",
+            "help all",
             "help copy",
             "help disk",
             "explain delete",
             "help nonsense",
         ],
     );
+    assert!(output.contains("help files"));
     assert!(output.contains("Files and folders"));
     assert!(output.contains("How to type it:  copy <source> to <destination>"));
     assert!(output.contains("format drive <drive letter>"));
@@ -91,7 +93,12 @@ fn about_shows_name_version_and_author() {
     let output = run(&dir, &["about"]);
     assert!(output.contains(&format!("{} {}", brand::NAME, arkshell::VERSION)));
     assert!(output.contains(&format!("Author: {}", brand::AUTHOR)));
-    assert!(output.contains("Commands in this version: 92, in 8 groups."));
+    let reg = Registry::embedded().unwrap();
+    assert!(output.contains(&format!(
+        "Commands in this version: {}, in {} groups.",
+        reg.commands.len(),
+        reg.groups.len()
+    )));
     assert!(output.contains("There is no tracking of any kind."));
     fs::remove_dir_all(&dir).unwrap();
 }

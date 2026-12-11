@@ -1,0 +1,516 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "windows settings"
+id = "settings.windows-settings"
+line = "cmd: start ms-settings:"
+
+[[case]]
+type = "launch windows settings"
+id = "settings.windows-settings"
+line = "cmd: start ms-settings:"
+
+[[case]]
+type = "screen settings"
+id = "settings.display-settings"
+line = "cmd: start ms-settings:display"
+
+[[case]]
+type = "launch display settings"
+id = "settings.display-settings"
+line = "cmd: start ms-settings:display"
+
+[[case]]
+type = "night light settings"
+id = "settings.night-light-settings"
+line = "cmd: start ms-settings:nightlight"
+
+[[case]]
+type = "launch night light settings"
+id = "settings.night-light-settings"
+line = "cmd: start ms-settings:nightlight"
+
+[[case]]
+type = "sound settings"
+id = "settings.sound-settings"
+line = "cmd: start ms-settings:sound"
+
+[[case]]
+type = "launch sound settings"
+id = "settings.sound-settings"
+line = "cmd: start ms-settings:sound"
+
+[[case]]
+type = "notification settings"
+id = "settings.notification-settings"
+line = "cmd: start ms-settings:notifications"
+
+[[case]]
+type = "launch notification settings"
+id = "settings.notification-settings"
+line = "cmd: start ms-settings:notifications"
+
+[[case]]
+type = "focus assist settings"
+id = "settings.focus-settings"
+line = "cmd: start ms-settings:quiethours"
+
+[[case]]
+type = "launch focus settings"
+id = "settings.focus-settings"
+line = "cmd: start ms-settings:quiethours"
+
+[[case]]
+type = "power settings"
+id = "settings.power-settings"
+line = "cmd: start ms-settings:powersleep"
+
+[[case]]
+type = "launch power settings"
+id = "settings.power-settings"
+line = "cmd: start ms-settings:powersleep"
+
+[[case]]
+type = "storage settings"
+id = "settings.storage-settings"
+line = "cmd: start ms-settings:storagesense"
+
+[[case]]
+type = "launch storage settings"
+id = "settings.storage-settings"
+line = "cmd: start ms-settings:storagesense"
+
+[[case]]
+type = "bluetooth settings"
+id = "settings.bluetooth-settings"
+line = "cmd: start ms-settings:bluetooth"
+
+[[case]]
+type = "launch bluetooth settings"
+id = "settings.bluetooth-settings"
+line = "cmd: start ms-settings:bluetooth"
+
+[[case]]
+type = "mouse settings"
+id = "settings.mouse-settings"
+line = "cmd: start ms-settings:mousetouchpad"
+
+[[case]]
+type = "launch mouse settings"
+id = "settings.mouse-settings"
+line = "cmd: start ms-settings:mousetouchpad"
+
+[[case]]
+type = "keyboard settings"
+id = "settings.keyboard-settings"
+line = "cmd: start ms-settings:typing"
+
+[[case]]
+type = "launch keyboard settings"
+id = "settings.keyboard-settings"
+line = "cmd: start ms-settings:typing"
+
+[[case]]
+type = "wifi settings"
+id = "settings.wifi-settings"
+line = "cmd: start ms-settings:network-wifi"
+
+[[case]]
+type = "launch wifi settings"
+id = "settings.wifi-settings"
+line = "cmd: start ms-settings:network-wifi"
+
+[[case]]
+type = "network settings"
+id = "settings.network-settings"
+line = "cmd: start ms-settings:network-status"
+
+[[case]]
+type = "launch network settings"
+id = "settings.network-settings"
+line = "cmd: start ms-settings:network-status"
+
+[[case]]
+type = "proxy settings"
+id = "settings.proxy-settings"
+line = "cmd: start ms-settings:network-proxy"
+
+[[case]]
+type = "launch proxy settings"
+id = "settings.proxy-settings"
+line = "cmd: start ms-settings:network-proxy"
+
+[[case]]
+type = "background settings"
+id = "settings.background-settings"
+line = "cmd: start ms-settings:personalization-background"
+
+[[case]]
+type = "launch background settings"
+id = "settings.background-settings"
+line = "cmd: start ms-settings:personalization-background"
+
+[[case]]
+type = "colour settings"
+id = "settings.colour-settings"
+line = "cmd: start ms-settings:personalization-colors"
+
+[[case]]
+type = "launch colour settings"
+id = "settings.colour-settings"
+line = "cmd: start ms-settings:personalization-colors"
+
+[[case]]
+type = "apps and features"
+id = "settings.apps-settings"
+line = "cmd: start ms-settings:appsfeatures"
+
+[[case]]
+type = "launch apps settings"
+id = "settings.apps-settings"
+line = "cmd: start ms-settings:appsfeatures"
+
+[[case]]
+type = "account settings"
+id = "settings.account-settings"
+line = "cmd: start ms-settings:yourinfo"
+
+[[case]]
+type = "launch account settings"
+id = "settings.account-settings"
+line = "cmd: start ms-settings:yourinfo"
+
+[[case]]
+type = "sign-in options"
+id = "settings.sign-in-options"
+line = "cmd: start ms-settings:signinoptions"
+
+[[case]]
+type = "launch sign-in options"
+id = "settings.sign-in-options"
+line = "cmd: start ms-settings:signinoptions"
+
+[[case]]
+type = "clock settings"
+id = "settings.clock-settings"
+line = "cmd: start ms-settings:dateandtime"
+
+[[case]]
+type = "launch date and time settings"
+id = "settings.clock-settings"
+line = "cmd: start ms-settings:dateandtime"
+
+[[case]]
+type = "language settings"
+id = "settings.language-settings"
+line = "cmd: start ms-settings:regionlanguage"
+
+[[case]]
+type = "launch language settings"
+id = "settings.language-settings"
+line = "cmd: start ms-settings:regionlanguage"
+
+[[case]]
+type = "camera privacy"
+id = "settings.camera-privacy"
+line = "cmd: start ms-settings:privacy-webcam"
+
+[[case]]
+type = "launch camera privacy settings"
+id = "settings.camera-privacy"
+line = "cmd: start ms-settings:privacy-webcam"
+
+[[case]]
+type = "microphone privacy"
+id = "settings.microphone-privacy"
+line = "cmd: start ms-settings:privacy-microphone"
+
+[[case]]
+type = "launch microphone privacy settings"
+id = "settings.microphone-privacy"
+line = "cmd: start ms-settings:privacy-microphone"
+
+[[case]]
+type = "about settings"
+id = "settings.about-settings"
+line = "cmd: start ms-settings:about"
+
+[[case]]
+type = "launch about settings"
+id = "settings.about-settings"
+line = "cmd: start ms-settings:about"
+
+[[case]]
+type = "windows control panel"
+id = "tools.control-panel"
+line = "cmd: start control"
+
+[[case]]
+type = "launch control panel"
+id = "tools.control-panel"
+line = "cmd: start control"
+
+[[case]]
+type = "task manager"
+id = "tools.task-manager"
+line = "cmd: start taskmgr"
+
+[[case]]
+type = "launch task manager"
+id = "tools.task-manager"
+line = "cmd: start taskmgr"
+
+[[case]]
+type = "resource monitor"
+id = "tools.resource-monitor"
+line = "cmd: start resmon"
+
+[[case]]
+type = "launch resource monitor"
+id = "tools.resource-monitor"
+line = "cmd: start resmon"
+
+[[case]]
+type = "disk management"
+id = "tools.disk-management"
+line = "cmd: start diskmgmt.msc"
+
+[[case]]
+type = "launch disk management"
+id = "tools.disk-management"
+line = "cmd: start diskmgmt.msc"
+
+[[case]]
+type = "service manager"
+id = "tools.services-console"
+line = "cmd: start services.msc"
+
+[[case]]
+type = "launch services console"
+id = "tools.services-console"
+line = "cmd: start services.msc"
+
+[[case]]
+type = "computer management"
+id = "tools.computer-management"
+line = "cmd: start compmgmt.msc"
+
+[[case]]
+type = "launch computer management"
+id = "tools.computer-management"
+line = "cmd: start compmgmt.msc"
+
+[[case]]
+type = "system information tool"
+id = "tools.system-information-tool"
+line = "cmd: start msinfo32"
+
+[[case]]
+type = "full system report"
+id = "tools.system-information-tool"
+line = "cmd: start msinfo32"
+
+[[case]]
+type = "system configuration"
+id = "tools.system-configuration"
+line = "cmd: start msconfig"
+
+[[case]]
+type = "launch system configuration"
+id = "tools.system-configuration"
+line = "cmd: start msconfig"
+
+[[case]]
+type = "system properties"
+id = "tools.system-properties"
+line = "cmd: start sysdm.cpl"
+
+[[case]]
+type = "launch system properties"
+id = "tools.system-properties"
+line = "cmd: start sysdm.cpl"
+
+[[case]]
+type = "programs and features"
+id = "tools.programs-and-features"
+line = "cmd: start appwiz.cpl"
+
+[[case]]
+type = "launch programs and features"
+id = "tools.programs-and-features"
+line = "cmd: start appwiz.cpl"
+
+[[case]]
+type = "network connections window"
+id = "tools.network-connections-window"
+line = "cmd: start ncpa.cpl"
+
+[[case]]
+type = "launch network connections"
+id = "tools.network-connections-window"
+line = "cmd: start ncpa.cpl"
+
+[[case]]
+type = "registry editor"
+id = "tools.registry-editor"
+line = "cmd: start regedit"
+
+[[case]]
+type = "edit registry"
+id = "tools.registry-editor"
+line = "cmd: start regedit"
+
+[[case]]
+type = "group policy editor"
+id = "tools.group-policy-editor"
+line = "cmd: start gpedit.msc"
+
+[[case]]
+type = "launch group policy editor"
+id = "tools.group-policy-editor"
+line = "cmd: start gpedit.msc"
+
+[[case]]
+type = "on-screen keyboard"
+id = "tools.on-screen-keyboard"
+line = "cmd: start osk"
+
+[[case]]
+type = "launch on-screen keyboard"
+id = "tools.on-screen-keyboard"
+line = "cmd: start osk"
+
+[[case]]
+type = "screen resolution"
+id = "hardware.screen-resolution"
+line = "ps: Get-CimInstance Win32_VideoController | Select-Object Name, @{ n = 'Width'; e = { $_.CurrentHorizontalResolution } }, @{ n = 'Height'; e = { $_.CurrentVerticalResolution } }, @{ n = 'RefreshHz'; e = { $_.CurrentRefreshRate } } | Format-Table -AutoSize"
+
+[[case]]
+type = "screen refresh rate"
+id = "hardware.screen-resolution"
+line = "ps: Get-CimInstance Win32_VideoController | Select-Object Name, @{ n = 'Width'; e = { $_.CurrentHorizontalResolution } }, @{ n = 'Height'; e = { $_.CurrentVerticalResolution } }, @{ n = 'RefreshHz'; e = { $_.CurrentRefreshRate } } | Format-Table -AutoSize"
+
+[[case]]
+type = "monitors"
+id = "hardware.monitors"
+line = "ps: Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID | ForEach-Object { [pscustomobject]@{ Maker = -join [char[]]($_.ManufacturerName | Where-Object { $_ }); Model = -join [char[]]($_.UserFriendlyName | Where-Object { $_ }); Year = $_.YearOfManufacture; Active = $_.Active } } | Format-Table -AutoSize"
+
+[[case]]
+type = "which monitor do i have"
+id = "hardware.monitors"
+line = "ps: Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorID | ForEach-Object { [pscustomobject]@{ Maker = -join [char[]]($_.ManufacturerName | Where-Object { $_ }); Model = -join [char[]]($_.UserFriendlyName | Where-Object { $_ }); Year = $_.YearOfManufacture; Active = $_.Active } } | Format-Table -AutoSize"
+
+[[case]]
+type = "brightness"
+id = "hardware.brightness"
+line = "ps: $b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue; if ($b) { $b | ForEach-Object { 'Screen brightness: ' + $_.CurrentBrightness + ' percent' } } else { 'This screen does not report its brightness to Windows. That is usual for desktop monitors; use the buttons on the monitor.' }"
+
+[[case]]
+type = "how bright is screen"
+id = "hardware.brightness"
+line = "ps: $b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue; if ($b) { $b | ForEach-Object { 'Screen brightness: ' + $_.CurrentBrightness + ' percent' } } else { 'This screen does not report its brightness to Windows. That is usual for desktop monitors; use the buttons on the monitor.' }"
+
+[[case]]
+type = "audio devices"
+id = "hardware.audio-devices"
+line = "ps: Get-PnpDevice -Class AudioEndpoint -PresentOnly -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize"
+
+[[case]]
+type = "microphones"
+id = "hardware.audio-devices"
+line = "ps: Get-PnpDevice -Class AudioEndpoint -PresentOnly -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize"
+
+[[case]]
+type = "bluetooth devices"
+id = "hardware.bluetooth-devices"
+line = "ps: Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize"
+
+[[case]]
+type = "known bluetooth devices"
+id = "hardware.bluetooth-devices"
+line = "ps: Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize"
+
+[[case]]
+type = "bluetooth adapter"
+id = "hardware.bluetooth-adapter"
+line = "ps: $a = Get-PnpDevice -Class Bluetooth -PresentOnly -ErrorAction SilentlyContinue; if ($a) { 'A Bluetooth adapter is present.'; Get-Service -Name bthserv | Select-Object DisplayName, Status, StartType | Format-Table -AutoSize } else { 'No working Bluetooth adapter was found on this PC.' }"
+
+[[case]]
+type = "has bluetooth"
+id = "hardware.bluetooth-adapter"
+line = "ps: $a = Get-PnpDevice -Class Bluetooth -PresentOnly -ErrorAction SilentlyContinue; if ($a) { 'A Bluetooth adapter is present.'; Get-Service -Name bthserv | Select-Object DisplayName, Status, StartType | Format-Table -AutoSize } else { 'No working Bluetooth adapter was found on this PC.' }"
+
+[[case]]
+type = "cameras"
+id = "hardware.cameras"
+line = "ps: Get-PnpDevice -Class Camera, Image -PresentOnly -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Class, Status | Format-Table -AutoSize"
+
+[[case]]
+type = "connected cameras"
+id = "hardware.cameras"
+line = "ps: Get-PnpDevice -Class Camera, Image -PresentOnly -ErrorAction SilentlyContinue | Sort-Object FriendlyName | Select-Object FriendlyName, Class, Status | Format-Table -AutoSize"
+
+[[case]]
+type = "brightness 60"
+id = "hardware.set-brightness"
+line = "ps: $m = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction SilentlyContinue; if ($m) { $v = [Math]::Min(100, 60 ); $m | Invoke-CimMethod -MethodName WmiSetBrightness -Arguments @{ Timeout = [uint32]1; Brightness = [byte]$v } | Out-Null; 'Screen brightness set to ' + $v + ' percent.' } else { 'This screen does not let Windows set its brightness. That is usual for desktop monitors; use the buttons on the monitor.' }"
+
+[[case]]
+type = "change brightness to 35 percent"
+id = "hardware.set-brightness"
+line = "ps: $m = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction SilentlyContinue; if ($m) { $v = [Math]::Min(100, 35 ); $m | Invoke-CimMethod -MethodName WmiSetBrightness -Arguments @{ Timeout = [uint32]1; Brightness = [byte]$v } | Out-Null; 'Screen brightness set to ' + $v + ' percent.' } else { 'This screen does not let Windows set its brightness. That is usual for desktop monitors; use the buttons on the monitor.' }"
+
+[[case]]
+type = "please screen brightness 100 now"
+id = "hardware.set-brightness"
+line = "ps: $m = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction SilentlyContinue; if ($m) { $v = [Math]::Min(100, 100 ); $m | Invoke-CimMethod -MethodName WmiSetBrightness -Arguments @{ Timeout = [uint32]1; Brightness = [byte]$v } | Out-Null; 'Screen brightness set to ' + $v + ' percent.' } else { 'This screen does not let Windows set its brightness. That is usual for desktop monitors; use the buttons on the monitor.' }"
+
+[[case]]
+type = "show me the task manager"
+id = "tools.task-manager"
+line = "cmd: start taskmgr"
+
+[[case]]
+type = "display resolution"
+id = "hardware.screen-resolution"
+line = "ps: Get-CimInstance Win32_VideoController | Select-Object Name, @{ n = 'Width'; e = { $_.CurrentHorizontalResolution } }, @{ n = 'Height'; e = { $_.CurrentVerticalResolution } }, @{ n = 'RefreshHz'; e = { $_.CurrentRefreshRate } } | Format-Table -AutoSize"
+
+[[case]]
+type = "could you launch the display settings"
+id = "settings.display-settings"
+line = "cmd: start ms-settings:display"
+
+[[case]]
+type = "what is the brightness?"
+id = "hardware.brightness"
+line = "ps: $b = Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue; if ($b) { $b | ForEach-Object { 'Screen brightness: ' + $_.CurrentBrightness + ' percent' } } else { 'This screen does not report its brightness to Windows. That is usual for desktop monitors; use the buttons on the monitor.' }"
+
+[[case]]
+type = "open display settings"
+id = "settings.display-settings"
+line = "cmd: start ms-settings:display"
+
+[[case]]
+type = "display settings"
+id = "settings.display-settings"
+line = "cmd: start ms-settings:display"
+
+[[case]]
+type = "open sound settings"
+id = "settings.sound-settings"
+line = "cmd: start ms-settings:sound"
+
+[[case]]
+type = "open task manager"
+id = "tools.task-manager"
+line = "cmd: start taskmgr"
+
+[[case]]
+type = "open control panel"
+id = "tools.control-panel"
+line = "cmd: start control"
+
+[[case]]
+type = "control panel"
+id = "tools.control-panel"
+line = "cmd: start control"

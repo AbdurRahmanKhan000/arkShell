@@ -4,7 +4,6 @@ use super::{parse_count, Handler};
 use crate::brand;
 use crate::config::{self, Config};
 use crate::help;
-use crate::platform;
 use crate::runner::SystemLookup;
 use crate::shell::{CmdResult, Session};
 use crate::ui::{self, Style};
@@ -75,7 +74,7 @@ fn explain(s: &mut Session, args: &Args) -> CmdResult {
 }
 
 fn clear(s: &mut Session, _args: &Args) -> CmdResult {
-    s.io.write(platform::clear_screen());
+    s.clear_screen();
     Ok(())
 }
 

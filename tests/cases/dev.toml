@@ -1,0 +1,436 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "folders in path"
+id = "developer.path"
+line = "ps: $env:Path -split ';' | Where-Object { $_ }"
+
+[[case]]
+type = "show search path"
+id = "developer.path"
+line = "ps: $env:Path -split ';' | Where-Object { $_ }"
+
+[[case]]
+type = "add tools to path"
+id = "developer.add-to-path"
+line = "ps: $d = 'C:\\Work\\tools'; if (-not (Test-Path -LiteralPath $d -PathType Container)) { 'This is a file, not a folder. PATH takes folders only. Nothing was changed.'; return }; $p = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }); if (@($p | Where-Object { $_.TrimEnd('\\') -eq $d.TrimEnd('\\') }).Count -gt 0) { 'This folder is already in your user PATH. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable('Path', (($p + $d) -join ';'), 'User'); 'Added to your user PATH. Open a new window to use it.' }"
+
+[[case]]
+type = "add folder \"my tools\" to path"
+id = "developer.add-to-path"
+line = "ps: $d = 'C:\\Work\\my tools'; if (-not (Test-Path -LiteralPath $d -PathType Container)) { 'This is a file, not a folder. PATH takes folders only. Nothing was changed.'; return }; $p = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }); if (@($p | Where-Object { $_.TrimEnd('\\') -eq $d.TrimEnd('\\') }).Count -gt 0) { 'This folder is already in your user PATH. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable('Path', (($p + $d) -join ';'), 'User'); 'Added to your user PATH. Open a new window to use it.' }"
+
+[[case]]
+type = "hash of report final.pdf"
+id = "developer.hash-file"
+line = "ps: Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\\Work\\report final.pdf' | Format-List"
+
+[[case]]
+type = "checksum of setup.exe"
+id = "developer.hash-file"
+line = "ps: Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\\Work\\setup.exe' | Format-List"
+
+[[case]]
+type = "hash of setup.exe with md5"
+id = "developer.hash-file-with"
+line = "ps: Get-FileHash -Algorithm md5 -LiteralPath 'C:\\Work\\setup.exe' | Format-List"
+
+[[case]]
+type = "checksum of backup 2026.zip using SHA1"
+id = "developer.hash-file-with"
+line = "ps: Get-FileHash -Algorithm SHA1 -LiteralPath 'C:\\Work\\backup 2026.zip' | Format-List"
+
+[[case]]
+type = "encode hello world to base64"
+id = "developer.base64-encode"
+line = "ps: [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('hello world'))"
+
+[[case]]
+type = "base64 encode it's done"
+id = "developer.base64-encode"
+line = "ps: [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('it''s done'))"
+
+[[case]]
+type = "decode base64 aGVsbG8gd29ybGQ="
+id = "developer.base64-decode"
+line = "ps: [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('aGVsbG8gd29ybGQ='))"
+
+[[case]]
+type = "decode aGVsbG8= from base64"
+id = "developer.base64-decode"
+line = "ps: [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('aGVsbG8='))"
+
+[[case]]
+type = "pretty print json package.json"
+id = "developer.format-json"
+line = "ps: ConvertTo-Json -InputObject (Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\package.json' | ConvertFrom-Json) -Depth 100"
+
+[[case]]
+type = "tidy json app settings.json"
+id = "developer.format-json"
+line = "ps: ConvertTo-Json -InputObject (Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\app settings.json' | ConvertFrom-Json) -Depth 100"
+
+[[case]]
+type = "check json settings.json"
+id = "developer.check-json"
+line = "ps: try { $null = Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\settings.json' -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop; 'Valid JSON.' } catch { 'Not valid JSON: ' + $_.Exception.Message }"
+
+[[case]]
+type = "is app settings.json valid json"
+id = "developer.check-json"
+line = "ps: try { $null = Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\app settings.json' -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop; 'Valid JSON.' } catch { 'Not valid JSON: ' + $_.Exception.Message }"
+
+[[case]]
+type = "new id"
+id = "developer.new-id"
+line = "ps: [guid]::NewGuid().ToString()"
+
+[[case]]
+type = "generate a guid"
+id = "developer.new-id"
+line = "ps: [guid]::NewGuid().ToString()"
+
+[[case]]
+type = "dev check"
+id = "developer.dev-check"
+line = "ps: 'git','node','npm','python','pip','java','dotnet','code','docker' | ForEach-Object { $n = $_; $c = Get-Command $n -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; $v = 'not installed'; if ($c) { $a = if ($n -eq 'java') { '-version' } else { '--version' }; $global:LASTEXITCODE = 0; $o = & $c.Source $a 2>&1; if ($LASTEXITCODE -eq 0 -and $o) { $v = ([string]@($o)[0]).Trim() } elseif ($c.Source -like '*\\WindowsApps\\*') { $v = 'not installed (only the Microsoft Store shortcut is present)' } else { $v = 'found, but it did not report a version' } }; [pscustomobject]@{ Tool = $n; Version = $v } } | Format-Table -AutoSize"
+
+[[case]]
+type = "which developer tools are installed?"
+id = "developer.dev-check"
+line = "ps: 'git','node','npm','python','pip','java','dotnet','code','docker' | ForEach-Object { $n = $_; $c = Get-Command $n -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; $v = 'not installed'; if ($c) { $a = if ($n -eq 'java') { '-version' } else { '--version' }; $global:LASTEXITCODE = 0; $o = & $c.Source $a 2>&1; if ($LASTEXITCODE -eq 0 -and $o) { $v = ([string]@($o)[0]).Trim() } elseif ($c.Source -like '*\\WindowsApps\\*') { $v = 'not installed (only the Microsoft Store shortcut is present)' } else { $v = 'found, but it did not report a version' } }; [pscustomobject]@{ Tool = $n; Version = $v } } | Format-Table -AutoSize"
+
+[[case]]
+type = "which python"
+id = "developer.which-program"
+line = "cmd: where python"
+
+[[case]]
+type = "full path of command git"
+id = "developer.which-program"
+line = "cmd: where git"
+
+[[case]]
+type = "hosts file"
+id = "developer.hosts-file"
+line = "cmd: type %SystemRoot%\\System32\\drivers\\etc\\hosts"
+
+[[case]]
+type = "show the hosts file"
+id = "developer.hosts-file"
+line = "cmd: type %SystemRoot%\\System32\\drivers\\etc\\hosts"
+
+[[case]]
+type = "edit hosts file"
+id = "developer.edit-hosts-file"
+line = "admin: start notepad %SystemRoot%\\System32\\drivers\\etc\\hosts"
+
+[[case]]
+type = "repo status"
+id = "git.status"
+line = "cmd: git status"
+
+[[case]]
+type = "show repository status"
+id = "git.status"
+line = "cmd: git status"
+
+[[case]]
+type = "repo history"
+id = "git.history"
+line = "cmd: git --no-pager log --oneline --decorate -n 15"
+
+[[case]]
+type = "recent commits"
+id = "git.history"
+line = "cmd: git --no-pager log --oneline --decorate -n 15"
+
+[[case]]
+type = "repo history 30"
+id = "git.history-count"
+line = "cmd: git --no-pager log --oneline --decorate -n 30"
+
+[[case]]
+type = "last 5 commits"
+id = "git.history-count"
+line = "cmd: git --no-pager log --oneline --decorate -n 5"
+
+[[case]]
+type = "branches"
+id = "git.branches"
+line = "cmd: git --no-pager branch --all -vv"
+
+[[case]]
+type = "which branch am i on"
+id = "git.branches"
+line = "cmd: git --no-pager branch --all -vv"
+
+[[case]]
+type = "new branch feature/login"
+id = "git.new-branch"
+line = "cmd: git switch -c \"feature/login\""
+
+[[case]]
+type = "create branch fix-42"
+id = "git.new-branch"
+line = "cmd: git switch -c \"fix-42\""
+
+[[case]]
+type = "switch branch main"
+id = "git.switch-branch"
+line = "cmd: git switch \"main\""
+
+[[case]]
+type = "switch to branch feature/login"
+id = "git.switch-branch"
+line = "cmd: git switch \"feature/login\""
+
+[[case]]
+type = "stage all"
+id = "git.stage-all"
+line = "cmd: git add --all"
+
+[[case]]
+type = "commit all Fix the login redirect"
+id = "git.commit-all"
+line = "cmd: git add --all && git commit -m \"Fix the login redirect\""
+
+[[case]]
+type = "commit all with message Add unit tests"
+id = "git.commit-all"
+line = "cmd: git add --all && git commit -m \"Add unit tests\""
+
+[[case]]
+type = "commit Update readme"
+id = "git.commit-all"
+line = "cmd: git add --all && git commit -m \"Update readme\""
+
+[[case]]
+type = "pull"
+id = "git.pull"
+line = "cmd: git pull"
+
+[[case]]
+type = "get latest changes"
+id = "git.pull"
+line = "cmd: git pull"
+
+[[case]]
+type = "push"
+id = "git.push"
+line = "cmd: git push"
+
+[[case]]
+type = "push commits now"
+id = "git.push"
+line = "cmd: git push"
+
+[[case]]
+type = "discard changes"
+id = "git.discard-changes"
+line = "cmd: git reset --hard HEAD"
+
+[[case]]
+type = "discard all changes"
+id = "git.discard-changes"
+line = "cmd: git reset --hard HEAD"
+
+[[case]]
+type = "discard changes in index.html"
+id = "git.discard-file"
+line = "cmd: git restore --staged --worktree -- \"C:\\Work\\index.html\""
+
+[[case]]
+type = "undo changes in release notes.md"
+id = "git.discard-file"
+line = "cmd: git restore --staged --worktree -- \"C:\\Work\\release notes.md\""
+
+[[case]]
+type = "undo last commit"
+id = "git.undo-commit"
+line = "cmd: git reset --soft HEAD~1"
+
+[[case]]
+type = "stash changes"
+id = "git.stash"
+line = "cmd: git stash push --include-untracked"
+
+[[case]]
+type = "stash"
+id = "git.stash"
+line = "cmd: git stash push --include-untracked"
+
+[[case]]
+type = "restore stash"
+id = "git.restore-stash"
+line = "cmd: git stash pop"
+
+[[case]]
+type = "pop stash"
+id = "git.restore-stash"
+line = "cmd: git stash pop"
+
+[[case]]
+type = "remotes"
+id = "git.remotes"
+line = "cmd: git remote -v"
+
+[[case]]
+type = "what changed"
+id = "git.changes"
+line = "cmd: git --no-pager diff --stat HEAD"
+
+[[case]]
+type = "change summary"
+id = "git.changes"
+line = "cmd: git --no-pager diff --stat HEAD"
+
+[[case]]
+type = "clone repo https://github.com/microsoft/terminal.git"
+id = "git.clone"
+line = "cmd: git clone \"https://github.com/microsoft/terminal.git\""
+
+[[case]]
+type = "clone git@github.com:microsoft/terminal.git"
+id = "git.clone"
+line = "cmd: git clone \"git@github.com:microsoft/terminal.git\""
+
+[[case]]
+type = "installed python packages"
+id = "packages.python-packages"
+line = "cmd: pip list"
+
+[[case]]
+type = "outdated python packages"
+id = "packages.python-outdated"
+line = "cmd: pip list --outdated"
+
+[[case]]
+type = "info about python package requests"
+id = "packages.python-package-info"
+line = "cmd: pip show requests"
+
+[[case]]
+type = "add python package requests"
+id = "packages.install-python-package"
+line = "cmd: pip install \"requests\""
+
+[[case]]
+type = "add python package requests==2.32.3"
+id = "packages.install-python-package"
+line = "cmd: pip install \"requests==2.32.3\""
+
+[[case]]
+type = "global node packages"
+id = "packages.node-global-packages"
+line = "cmd: npm list -g --depth=0"
+
+[[case]]
+type = "outdated node packages"
+id = "packages.node-outdated"
+line = "cmd: npm outdated -g"
+
+[[case]]
+type = "add global node package typescript"
+id = "packages.install-node-package"
+line = "cmd: npm install -g \"typescript\""
+
+[[case]]
+type = "add node package @angular/cli"
+id = "packages.install-node-package"
+line = "cmd: npm install -g \"@angular/cli\""
+
+[[case]]
+type = "saved path"
+id = "environment.saved-path"
+line = "ps: $(foreach ($s in @('Machine','System'),@('User','User')) { [Environment]::GetEnvironmentVariable('Path', $s[0]) -split ';' | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Scope = $s[1]; Folder = $_ } } }) | Format-Table -AutoSize"
+
+[[case]]
+type = "show user path"
+id = "environment.saved-path"
+line = "ps: $(foreach ($s in @('Machine','System'),@('User','User')) { [Environment]::GetEnvironmentVariable('Path', $s[0]) -split ';' | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Scope = $s[1]; Folder = $_ } } }) | Format-Table -AutoSize"
+
+[[case]]
+type = "check path"
+id = "environment.path-problems"
+line = "ps: $seen = @{ }; $bad = @($(foreach ($s in @('Machine','System'),@('User','User')) { [Environment]::GetEnvironmentVariable('Path', $s[0]) -split ';' | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Scope = $s[1]; Folder = $_ } } }) | ForEach-Object { $k = $_.Scope + '|' + $_.Folder.TrimEnd('\\').ToLower(); $p = if (-not (Test-Path -LiteralPath $_.Folder)) { 'folder does not exist' } elseif ($seen[$k]) { 'listed more than once' } else { $null }; $seen[$k] = $true; if ($p) { [pscustomobject]@{ Scope = $_.Scope; Folder = $_.Folder; Problem = $p } } }); if ($bad.Count -gt 0) { $bad | Format-Table -AutoSize } else { 'No problems found: every folder in PATH exists and none is listed twice.' }"
+
+[[case]]
+type = "broken path entries"
+id = "environment.path-problems"
+line = "ps: $seen = @{ }; $bad = @($(foreach ($s in @('Machine','System'),@('User','User')) { [Environment]::GetEnvironmentVariable('Path', $s[0]) -split ';' | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Scope = $s[1]; Folder = $_ } } }) | ForEach-Object { $k = $_.Scope + '|' + $_.Folder.TrimEnd('\\').ToLower(); $p = if (-not (Test-Path -LiteralPath $_.Folder)) { 'folder does not exist' } elseif ($seen[$k]) { 'listed more than once' } else { $null }; $seen[$k] = $true; if ($p) { [pscustomobject]@{ Scope = $_.Scope; Folder = $_.Folder; Problem = $p } } }); if ($bad.Count -gt 0) { $bad | Format-Table -AutoSize } else { 'No problems found: every folder in PATH exists and none is listed twice.' }"
+
+[[case]]
+type = "take tools out of path"
+id = "environment.remove-from-path"
+line = "ps: $d = 'C:\\Work\\tools'; $p = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }); $n = @($p | Where-Object { $_.TrimEnd('\\') -ne $d.TrimEnd('\\') }); if ($n.Count -eq $p.Count) { 'This folder is not in your user PATH. Nothing was changed.' } elseif ($n.Count -eq 0) { 'Refused: this is the only folder in your user PATH. Use the Environment Variables window to empty it.' } else { [Environment]::SetEnvironmentVariable('Path', ($n -join ';'), 'User'); 'Removed from your user PATH. Open a new window to see the change.' }"
+
+[[case]]
+type = "drop \"old tools\" from path"
+id = "environment.remove-from-path"
+line = "ps: $d = 'C:\\Work\\old tools'; $p = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }); $n = @($p | Where-Object { $_.TrimEnd('\\') -ne $d.TrimEnd('\\') }); if ($n.Count -eq $p.Count) { 'This folder is not in your user PATH. Nothing was changed.' } elseif ($n.Count -eq 0) { 'Refused: this is the only folder in your user PATH. Use the Environment Variables window to empty it.' } else { [Environment]::SetEnvironmentVariable('Path', ($n -join ';'), 'User'); 'Removed from your user PATH. Open a new window to see the change.' }"
+
+[[case]]
+type = "unset variable JAVA_HOME"
+id = "environment.remove-variable"
+line = "ps: $n = 'JAVA_HOME'; if ($n -eq 'Path') { 'Refused: removing Path would delete your whole user PATH. To take one folder out, type: take <folder> out of path' } elseif ($null -eq [Environment]::GetEnvironmentVariable($n, 'User')) { 'Your user account has no variable named ' + $n + '. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable($n, $null, 'User'); 'The user variable ' + $n + ' was removed. Open a new window to see the change.' }"
+
+[[case]]
+type = "clear variable MY TOKEN"
+id = "environment.remove-variable"
+line = "ps: $n = 'MY TOKEN'; if ($n -eq 'Path') { 'Refused: removing Path would delete your whole user PATH. To take one folder out, type: take <folder> out of path' } elseif ($null -eq [Environment]::GetEnvironmentVariable($n, 'User')) { 'Your user account has no variable named ' + $n + '. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable($n, $null, 'User'); 'The user variable ' + $n + ' was removed. Open a new window to see the change.' }"
+
+[[case]]
+type = "edit variables"
+id = "environment.variables-window"
+line = "cmd: rundll32.exe sysdm.cpl,EditEnvironmentVariables"
+
+[[case]]
+type = "environment variables window"
+id = "environment.variables-window"
+line = "cmd: rundll32.exe sysdm.cpl,EditEnvironmentVariables"
+
+[[case]]
+type = "remove variable JAVA_HOME"
+id = "environment.remove-variable"
+line = "ps: $n = 'JAVA_HOME'; if ($n -eq 'Path') { 'Refused: removing Path would delete your whole user PATH. To take one folder out, type: take <folder> out of path' } elseif ($null -eq [Environment]::GetEnvironmentVariable($n, 'User')) { 'Your user account has no variable named ' + $n + '. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable($n, $null, 'User'); 'The user variable ' + $n + ' was removed. Open a new window to see the change.' }"
+
+[[case]]
+type = "delete variable JAVA_HOME"
+id = "environment.remove-variable"
+line = "ps: $n = 'JAVA_HOME'; if ($n -eq 'Path') { 'Refused: removing Path would delete your whole user PATH. To take one folder out, type: take <folder> out of path' } elseif ($null -eq [Environment]::GetEnvironmentVariable($n, 'User')) { 'Your user account has no variable named ' + $n + '. Nothing was changed.' } else { [Environment]::SetEnvironmentVariable($n, $null, 'User'); 'The user variable ' + $n + ' was removed. Open a new window to see the change.' }"
+
+[[case]]
+type = "install python package requests"
+id = "packages.install-python-package"
+line = "cmd: pip install \"requests\""
+
+[[case]]
+type = "install node package @angular/cli"
+id = "packages.install-node-package"
+line = "cmd: npm install -g \"@angular/cli\""
+
+[[case]]
+type = "python packages"
+id = "packages.python-packages"
+line = "cmd: pip list"
+
+[[case]]
+type = "node packages"
+id = "packages.node-global-packages"
+line = "cmd: npm list -g --depth=0"
+
+[[case]]
+type = "format json package.json"
+id = "developer.format-json"
+line = "ps: ConvertTo-Json -InputObject (Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\package.json' | ConvertFrom-Json) -Depth 100"
+
+[[case]]
+type = "list branches"
+id = "git.branches"
+line = "cmd: git --no-pager branch --all -vv"
+
+[[case]]
+type = "path entries"
+id = "developer.path"
+line = "ps: $env:Path -split ';' | Where-Object { $_ }"

@@ -1,0 +1,601 @@
+# What is typed, the command it must reach, and the exact Windows line it sends.
+
+[[case]]
+type = "firewall status"
+id = "firewall.status"
+line = "cmd: netsh advfirewall show allprofiles state"
+
+[[case]]
+type = "show firewall status"
+id = "firewall.status"
+line = "cmd: netsh advfirewall show allprofiles state"
+
+[[case]]
+type = "is the firewall on?"
+id = "firewall.status"
+line = "cmd: netsh advfirewall show allprofiles state"
+
+[[case]]
+type = "firewall rules"
+id = "firewall.rules"
+line = "ps: Get-NetFirewallRule -Enabled True -Direction Inbound | Sort-Object DisplayName | Select-Object -First 40 DisplayName, Profile, Action | Format-Table -AutoSize"
+
+[[case]]
+type = "firewall rules list"
+id = "firewall.rules"
+line = "ps: Get-NetFirewallRule -Enabled True -Direction Inbound | Sort-Object DisplayName | Select-Object -First 40 DisplayName, Profile, Action | Format-Table -AutoSize"
+
+[[case]]
+type = "firewall rule chrome"
+id = "firewall.find-rule"
+line = "ps: Get-NetFirewallRule | Where-Object { $_.DisplayName -like ('*' + 'chrome' + '*') } | Sort-Object DisplayName | Select-Object DisplayName, Enabled, Direction, Action, Profile | Format-Table -AutoSize"
+
+[[case]]
+type = "firewall rules for remote desktop"
+id = "firewall.find-rule"
+line = "ps: Get-NetFirewallRule | Where-Object { $_.DisplayName -like ('*' + 'remote desktop' + '*') } | Sort-Object DisplayName | Select-Object DisplayName, Enabled, Direction, Action, Profile | Format-Table -AutoSize"
+
+[[case]]
+type = "allow port 8080"
+id = "firewall.allow-port"
+line = "admin: netsh advfirewall firewall add rule name=Allow-TCP-8080 dir=in action=allow protocol=TCP localport=8080"
+
+[[case]]
+type = "allow port 443 through the firewall"
+id = "firewall.allow-port"
+line = "admin: netsh advfirewall firewall add rule name=Allow-TCP-443 dir=in action=allow protocol=TCP localport=443"
+
+[[case]]
+type = "block port 8080"
+id = "firewall.block-port"
+line = "admin: netsh advfirewall firewall add rule name=Block-TCP-8080 dir=in action=block protocol=TCP localport=8080"
+
+[[case]]
+type = "close port 3389 in firewall"
+id = "firewall.block-port"
+line = "admin: netsh advfirewall firewall add rule name=Block-TCP-3389 dir=in action=block protocol=TCP localport=3389"
+
+[[case]]
+type = "allow app server.exe"
+id = "firewall.allow-app"
+line = "admin: powershell -NoLogo -NoProfile -Command \"New-NetFirewallRule -DisplayName ('Allow ' + (Split-Path -Leaf 'C:\\Work\\server.exe')) -Direction Inbound -Action Allow -Program 'C:\\Work\\server.exe' | Format-List DisplayName, Enabled, Direction, Action\""
+
+[[case]]
+type = "allow my server.exe through the firewall"
+id = "firewall.allow-app"
+line = "admin: powershell -NoLogo -NoProfile -Command \"New-NetFirewallRule -DisplayName ('Allow ' + (Split-Path -Leaf 'C:\\Work\\my server.exe')) -Direction Inbound -Action Allow -Program 'C:\\Work\\my server.exe' | Format-List DisplayName, Enabled, Direction, Action\""
+
+[[case]]
+type = "block app game.exe"
+id = "firewall.block-app"
+line = "admin: powershell -NoLogo -NoProfile -Command \"New-NetFirewallRule -DisplayName ('Block ' + (Split-Path -Leaf 'C:\\Work\\game.exe')) -Direction Outbound -Action Block -Program 'C:\\Work\\game.exe' | Format-List DisplayName, Enabled, Direction, Action\""
+
+[[case]]
+type = "block old game.exe from internet"
+id = "firewall.block-app"
+line = "admin: powershell -NoLogo -NoProfile -Command \"New-NetFirewallRule -DisplayName ('Block ' + (Split-Path -Leaf 'C:\\Work\\old game.exe')) -Direction Outbound -Action Block -Program 'C:\\Work\\old game.exe' | Format-List DisplayName, Enabled, Direction, Action\""
+
+[[case]]
+type = "firewall remove rule Block-TCP-8080"
+id = "firewall.remove-rule"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$r = @(Get-NetFirewallRule | Where-Object { $_.DisplayName -eq 'Block-TCP-8080' }); if ($r.Count -eq 0) { Write-Output 'No firewall rule has exactly that name. Nothing was removed.' } else { $r | Remove-NetFirewallRule; Write-Output ('Removed ' + $r.Count + ' firewall rule(s).') }\""
+
+[[case]]
+type = "firewall delete rule Allow my server.exe"
+id = "firewall.remove-rule"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$r = @(Get-NetFirewallRule | Where-Object { $_.DisplayName -eq 'Allow my server.exe' }); if ($r.Count -eq 0) { Write-Output 'No firewall rule has exactly that name. Nothing was removed.' } else { $r | Remove-NetFirewallRule; Write-Output ('Removed ' + $r.Count + ' firewall rule(s).') }\""
+
+[[case]]
+type = "firewall remove rule *"
+id = "firewall.remove-rule"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$r = @(Get-NetFirewallRule | Where-Object { $_.DisplayName -eq '*' }); if ($r.Count -eq 0) { Write-Output 'No firewall rule has exactly that name. Nothing was removed.' } else { $r | Remove-NetFirewallRule; Write-Output ('Removed ' + $r.Count + ' firewall rule(s).') }\""
+
+[[case]]
+type = "firewall on"
+id = "firewall.turn-on"
+line = "admin: netsh advfirewall set allprofiles state on"
+
+[[case]]
+type = "turn on the firewall"
+id = "firewall.turn-on"
+line = "admin: netsh advfirewall set allprofiles state on"
+
+[[case]]
+type = "firewall off"
+id = "firewall.turn-off"
+line = "admin: netsh advfirewall set allprofiles state off"
+
+[[case]]
+type = "disable firewall"
+id = "firewall.turn-off"
+line = "admin: netsh advfirewall set allprofiles state off"
+
+[[case]]
+type = "firewall reset"
+id = "firewall.reset"
+line = "admin: netsh advfirewall reset"
+
+[[case]]
+type = "reset firewall to defaults"
+id = "firewall.reset"
+line = "admin: netsh advfirewall reset"
+
+[[case]]
+type = "firewall export firewall-backup.wfw"
+id = "firewall.export"
+line = "admin: netsh advfirewall export \"C:\\Work\\firewall-backup.wfw\""
+
+[[case]]
+type = "export firewall rules to my rules.wfw"
+id = "firewall.export"
+line = "admin: netsh advfirewall export \"C:\\Work\\my rules.wfw\""
+
+[[case]]
+type = "firewall import firewall-backup.wfw"
+id = "firewall.import"
+line = "admin: netsh advfirewall import \"C:\\Work\\firewall-backup.wfw\""
+
+[[case]]
+type = "restore firewall rules from my rules.wfw"
+id = "firewall.import"
+line = "admin: netsh advfirewall import \"C:\\Work\\my rules.wfw\""
+
+[[case]]
+type = "firewall settings"
+id = "firewall.settings"
+line = "cmd: control /name Microsoft.WindowsFirewall"
+
+[[case]]
+type = "windows firewall"
+id = "firewall.settings"
+line = "cmd: control /name Microsoft.WindowsFirewall"
+
+[[case]]
+type = "firewall advanced settings"
+id = "firewall.advanced"
+line = "cmd: start wf.msc"
+
+[[case]]
+type = "users"
+id = "users.list"
+line = "ps: Get-LocalUser | Select-Object Name, Enabled, LastLogon, Description | Format-Table -AutoSize -Wrap"
+
+[[case]]
+type = "show local users"
+id = "users.list"
+line = "ps: Get-LocalUser | Select-Object Name, Enabled, LastLogon, Description | Format-Table -AutoSize -Wrap"
+
+[[case]]
+type = "user info sara"
+id = "users.info"
+line = "cmd: net user \"sara\""
+
+[[case]]
+type = "account details Sara Khan"
+id = "users.info"
+line = "cmd: net user \"Sara Khan\""
+
+[[case]]
+type = "my groups"
+id = "users.my-groups"
+line = "ps: whoami /groups /fo csv /nh | ConvertFrom-Csv -Header Group, Type, SID, Attributes | Select-Object Group, Type | Format-Table -AutoSize"
+
+[[case]]
+type = "which groups am i in?"
+id = "users.my-groups"
+line = "ps: whoami /groups /fo csv /nh | ConvertFrom-Csv -Header Group, Type, SID, Attributes | Select-Object Group, Type | Format-Table -AutoSize"
+
+[[case]]
+type = "local groups"
+id = "users.groups"
+line = "ps: Get-LocalGroup | Select-Object Name, Description | Format-Table -AutoSize -Wrap"
+
+[[case]]
+type = "groups"
+id = "users.groups"
+line = "ps: Get-LocalGroup | Select-Object Name, Description | Format-Table -AutoSize -Wrap"
+
+[[case]]
+type = "group members Users"
+id = "users.group-members"
+line = "cmd: net localgroup \"Users\""
+
+[[case]]
+type = "members of Remote Desktop Users"
+id = "users.group-members"
+line = "cmd: net localgroup \"Remote Desktop Users\""
+
+[[case]]
+type = "who is in the group Guests"
+id = "users.group-members"
+line = "cmd: net localgroup \"Guests\""
+
+[[case]]
+type = "administrators"
+id = "users.administrators"
+line = "ps: $g = (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value.Split('\\')[1]; net localgroup $g"
+
+[[case]]
+type = "who has admin rights?"
+id = "users.administrators"
+line = "ps: $g = (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value.Split('\\')[1]; net localgroup $g"
+
+[[case]]
+type = "signed in users"
+id = "users.sessions"
+line = "cmd: query user"
+
+[[case]]
+type = "who is logged in"
+id = "users.sessions"
+line = "cmd: query user"
+
+[[case]]
+type = "user add sara"
+id = "users.add"
+line = "admin: net user \"sara\" * /add"
+
+[[case]]
+type = "create user Sara Khan"
+id = "users.add"
+line = "admin: net user \"Sara Khan\" * /add"
+
+[[case]]
+type = "user password sara"
+id = "users.set-password"
+line = "admin: net user \"sara\" *"
+
+[[case]]
+type = "change password of user Sara Khan"
+id = "users.set-password"
+line = "admin: net user \"Sara Khan\" *"
+
+[[case]]
+type = "user disable guest2"
+id = "users.disable"
+line = "admin: net user \"guest2\" /active:no"
+
+[[case]]
+type = "disable account Sara Khan"
+id = "users.disable"
+line = "admin: net user \"Sara Khan\" /active:no"
+
+[[case]]
+type = "user enable guest2"
+id = "users.enable"
+line = "admin: net user \"guest2\" /active:yes"
+
+[[case]]
+type = "activate user Sara Khan"
+id = "users.enable"
+line = "admin: net user \"Sara Khan\" /active:yes"
+
+[[case]]
+type = "user grant admin sara"
+id = "users.grant-admin"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Add-LocalGroupMember -SID 'S-1-5-32-544' -Member 'sara'; if ($?) { Write-Output 'The account is now a member of the Administrators group.' }\""
+
+[[case]]
+type = "add user Sara Khan to administrators"
+id = "users.grant-admin"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Add-LocalGroupMember -SID 'S-1-5-32-544' -Member 'Sara Khan'; if ($?) { Write-Output 'The account is now a member of the Administrators group.' }\""
+
+[[case]]
+type = "add sara to administrators"
+id = "users.grant-admin"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Add-LocalGroupMember -SID 'S-1-5-32-544' -Member 'sara'; if ($?) { Write-Output 'The account is now a member of the Administrators group.' }\""
+
+[[case]]
+type = "user revoke admin sara"
+id = "users.revoke-admin"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Remove-LocalGroupMember -SID 'S-1-5-32-544' -Member 'sara'; if ($?) { Write-Output 'The account is no longer a member of the Administrators group.' }\""
+
+[[case]]
+type = "take administrator rights from Sara Khan"
+id = "users.revoke-admin"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Remove-LocalGroupMember -SID 'S-1-5-32-544' -Member 'Sara Khan'; if ($?) { Write-Output 'The account is no longer a member of the Administrators group.' }\""
+
+[[case]]
+type = "user delete guest2"
+id = "users.delete"
+line = "admin: net user \"guest2\" /delete"
+
+[[case]]
+type = "user remove Sara Khan"
+id = "users.delete"
+line = "admin: net user \"Sara Khan\" /delete"
+
+[[case]]
+type = "defender status"
+id = "security.defender-status"
+line = "ps: Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, IsTamperProtected, AntivirusSignatureVersion, AntivirusSignatureLastUpdated, QuickScanEndTime, FullScanEndTime | Format-List"
+
+[[case]]
+type = "is defender on"
+id = "security.defender-status"
+line = "ps: Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, IsTamperProtected, AntivirusSignatureVersion, AntivirusSignatureLastUpdated, QuickScanEndTime, FullScanEndTime | Format-List"
+
+[[case]]
+type = "antivirus"
+id = "security.antivirus"
+line = "ps: Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct | Select-Object @{ n = 'Product'; e = { $_.displayName } }, @{ n = 'LastReported'; e = { $_.timestamp } } | Format-Table -AutoSize"
+
+[[case]]
+type = "which antivirus do i have"
+id = "security.antivirus"
+line = "ps: Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct | Select-Object @{ n = 'Product'; e = { $_.displayName } }, @{ n = 'LastReported'; e = { $_.timestamp } } | Format-Table -AutoSize"
+
+[[case]]
+type = "quick scan"
+id = "security.quick-scan"
+line = "ps: Start-MpScan -ScanType QuickScan"
+
+[[case]]
+type = "scan pc for viruses"
+id = "security.quick-scan"
+line = "ps: Start-MpScan -ScanType QuickScan"
+
+[[case]]
+type = "virus scan"
+id = "security.quick-scan"
+line = "ps: Start-MpScan -ScanType QuickScan"
+
+[[case]]
+type = "full scan"
+id = "security.full-scan"
+line = "ps: Start-MpScan -ScanType FullScan"
+
+[[case]]
+type = "scan everything"
+id = "security.full-scan"
+line = "ps: Start-MpScan -ScanType FullScan"
+
+[[case]]
+type = "scan file setup.exe"
+id = "security.scan-path"
+line = "ps: Start-MpScan -ScanType CustomScan -ScanPath 'C:\\Work\\setup.exe'"
+
+[[case]]
+type = "scan folder My Downloads"
+id = "security.scan-path"
+line = "ps: Start-MpScan -ScanType CustomScan -ScanPath 'C:\\Work\\My Downloads'"
+
+[[case]]
+type = "check new setup.exe for viruses"
+id = "security.scan-path"
+line = "ps: Start-MpScan -ScanType CustomScan -ScanPath 'C:\\Work\\new setup.exe'"
+
+[[case]]
+type = "defender update"
+id = "security.update-definitions"
+line = "ps: Update-MpSignature"
+
+[[case]]
+type = "refresh virus definitions"
+id = "security.update-definitions"
+line = "ps: Update-MpSignature"
+
+[[case]]
+type = "threat history"
+id = "security.threat-history"
+line = "ps: $n = @{ }; Get-MpThreat | ForEach-Object { $n[[string]$_.ThreatID] = $_.ThreatName }; $d = @(Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 20); if ($d.Count -eq 0) { Write-Output 'No threat detections are recorded on this PC.' } else { $d | Select-Object @{ n = 'Detected'; e = { $_.InitialDetectionTime } }, @{ n = 'Threat'; e = { $n[[string]$_.ThreatID] } }, @{ n = 'Item'; e = { $_.Resources -join '; ' } } | Format-List }"
+
+[[case]]
+type = "show detected threats"
+id = "security.threat-history"
+line = "ps: $n = @{ }; Get-MpThreat | ForEach-Object { $n[[string]$_.ThreatID] = $_.ThreatName }; $d = @(Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 20); if ($d.Count -eq 0) { Write-Output 'No threat detections are recorded on this PC.' } else { $d | Select-Object @{ n = 'Detected'; e = { $_.InitialDetectionTime } }, @{ n = 'Threat'; e = { $n[[string]$_.ThreatID] } }, @{ n = 'Item'; e = { $_.Resources -join '; ' } } | Format-List }"
+
+[[case]]
+type = "bitlocker status"
+id = "security.bitlocker-status"
+line = "admin: manage-bde -status"
+
+[[case]]
+type = "are drives encrypted?"
+id = "security.bitlocker-status"
+line = "admin: manage-bde -status"
+
+[[case]]
+type = "secure boot"
+id = "security.secure-boot"
+line = "ps: $v = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecureBoot\\State' -ErrorAction SilentlyContinue).UEFISecureBootEnabled; if ($v -eq 1) { Write-Output 'Secure Boot is on.' } elseif ($v -eq 0) { Write-Output 'Secure Boot is off.' } else { Write-Output 'The Secure Boot state is not available. This PC probably starts in legacy BIOS mode.' }"
+
+[[case]]
+type = "is secure boot enabled"
+id = "security.secure-boot"
+line = "ps: $v = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecureBoot\\State' -ErrorAction SilentlyContinue).UEFISecureBootEnabled; if ($v -eq 1) { Write-Output 'Secure Boot is on.' } elseif ($v -eq 0) { Write-Output 'Secure Boot is off.' } else { Write-Output 'The Secure Boot state is not available. This PC probably starts in legacy BIOS mode.' }"
+
+[[case]]
+type = "tpm status"
+id = "security.tpm-status"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Get-Tpm | Format-List TpmPresent, TpmReady, TpmEnabled, TpmActivated, ManufacturerIdTxt, ManufacturerVersion; Write-Output ('Specification version: ' + (Get-CimInstance -Namespace 'root/cimv2/security/microsofttpm' -ClassName Win32_Tpm).SpecVersion)\""
+
+[[case]]
+type = "does pc have tpm?"
+id = "security.tpm-status"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Get-Tpm | Format-List TpmPresent, TpmReady, TpmEnabled, TpmActivated, ManufacturerIdTxt, ManufacturerVersion; Write-Output ('Specification version: ' + (Get-CimInstance -Namespace 'root/cimv2/security/microsofttpm' -ClassName Win32_Tpm).SpecVersion)\""
+
+[[case]]
+type = "uac level"
+id = "security.uac-level"
+line = "ps: $p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'; $l = if ($p.EnableLUA -eq 0) { 'Off (User Account Control is disabled)' } elseif ($p.ConsentPromptBehaviorAdmin -eq 2) { 'Always notify' } elseif ($p.ConsentPromptBehaviorAdmin -eq 5 -and $p.PromptOnSecureDesktop -eq 1) { 'Notify only when apps try to make changes (default)' } elseif ($p.ConsentPromptBehaviorAdmin -eq 5) { 'Notify only when apps try to make changes, without dimming the desktop' } elseif ($p.ConsentPromptBehaviorAdmin -eq 0) { 'Never notify' } else { 'Custom' }; [pscustomobject]@{ Level = $l; EnableLUA = $p.EnableLUA; ConsentPromptBehaviorAdmin = $p.ConsentPromptBehaviorAdmin; PromptOnSecureDesktop = $p.PromptOnSecureDesktop } | Format-List"
+
+[[case]]
+type = "is uac on"
+id = "security.uac-level"
+line = "ps: $p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'; $l = if ($p.EnableLUA -eq 0) { 'Off (User Account Control is disabled)' } elseif ($p.ConsentPromptBehaviorAdmin -eq 2) { 'Always notify' } elseif ($p.ConsentPromptBehaviorAdmin -eq 5 -and $p.PromptOnSecureDesktop -eq 1) { 'Notify only when apps try to make changes (default)' } elseif ($p.ConsentPromptBehaviorAdmin -eq 5) { 'Notify only when apps try to make changes, without dimming the desktop' } elseif ($p.ConsentPromptBehaviorAdmin -eq 0) { 'Never notify' } else { 'Custom' }; [pscustomobject]@{ Level = $l; EnableLUA = $p.EnableLUA; ConsentPromptBehaviorAdmin = $p.ConsentPromptBehaviorAdmin; PromptOnSecureDesktop = $p.PromptOnSecureDesktop } | Format-List"
+
+[[case]]
+type = "windows security"
+id = "security.open"
+line = "cmd: start windowsdefender:"
+
+[[case]]
+type = "security center"
+id = "security.open"
+line = "cmd: start windowsdefender:"
+
+[[case]]
+type = "windows update"
+id = "updates.open"
+line = "cmd: start ms-settings:windowsupdate"
+
+[[case]]
+type = "updates"
+id = "updates.open"
+line = "cmd: start ms-settings:windowsupdate"
+
+[[case]]
+type = "check for updates"
+id = "updates.check"
+line = "cmd: start ms-settings:windowsupdate-action"
+
+[[case]]
+type = "any updates?"
+id = "updates.check"
+line = "cmd: start ms-settings:windowsupdate-action"
+
+[[case]]
+type = "installed updates"
+id = "updates.installed"
+line = "ps: Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 30 HotFixID, Description, InstalledOn | Format-Table -AutoSize"
+
+[[case]]
+type = "show installed hotfixes"
+id = "updates.installed"
+line = "ps: Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 30 HotFixID, Description, InstalledOn | Format-Table -AutoSize"
+
+[[case]]
+type = "last update"
+id = "updates.last"
+line = "ps: $h = Get-HotFix | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1; if ($h) { Write-Output ('Last update installed: ' + $h.HotFixID + ' (' + $h.Description + ') on ' + $h.InstalledOn.ToString('d MMMM yyyy') + ', ' + ((Get-Date) - $h.InstalledOn).Days + ' days ago.') } else { Write-Output 'Windows reports no installed updates with a date.' }"
+
+[[case]]
+type = "when was windows last updated"
+id = "updates.last"
+line = "ps: $h = Get-HotFix | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1; if ($h) { Write-Output ('Last update installed: ' + $h.HotFixID + ' (' + $h.Description + ') on ' + $h.InstalledOn.ToString('d MMMM yyyy') + ', ' + ((Get-Date) - $h.InstalledOn).Days + ' days ago.') } else { Write-Output 'Windows reports no installed updates with a date.' }"
+
+[[case]]
+type = "windows update history"
+id = "updates.history"
+line = "cmd: start ms-settings:windowsupdate-history"
+
+[[case]]
+type = "show past updates"
+id = "updates.history"
+line = "cmd: start ms-settings:windowsupdate-history"
+
+[[case]]
+type = "updates pause"
+id = "updates.pause"
+line = "ps: if ([Environment]::OSVersion.Version.Build -ge 22000) { Start-Process 'ms-settings:windowsupdate' } else { Start-Process 'ms-settings:windowsupdate-options' }"
+
+[[case]]
+type = "postpone updates"
+id = "updates.pause"
+line = "ps: if ([Environment]::OSVersion.Version.Build -ge 22000) { Start-Process 'ms-settings:windowsupdate' } else { Start-Process 'ms-settings:windowsupdate-options' }"
+
+[[case]]
+type = "active hours"
+id = "updates.active-hours"
+line = "cmd: start ms-settings:windowsupdate-activehours"
+
+[[case]]
+type = "optional updates"
+id = "updates.optional"
+line = "cmd: start ms-settings:windowsupdate-optionalupdates"
+
+[[case]]
+type = "driver updates"
+id = "updates.optional"
+line = "cmd: start ms-settings:windowsupdate-optionalupdates"
+
+[[case]]
+type = "pending restart"
+id = "updates.pending-restart"
+line = "ps: $k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired', 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending'; $f = @($k | Where-Object { Test-Path -LiteralPath $_ }); if ($f.Count -gt 0) { Write-Output 'A restart is pending to finish installing updates.' } else { Write-Output 'No restart is pending for Windows updates.' }"
+
+[[case]]
+type = "is a restart needed?"
+id = "updates.pending-restart"
+line = "ps: $k = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired', 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending'; $f = @($k | Where-Object { Test-Path -LiteralPath $_ }); if ($f.Count -gt 0) { Write-Output 'A restart is pending to finish installing updates.' } else { Write-Output 'No restart is pending for Windows updates.' }"
+
+[[case]]
+type = "uninstall update KB5031356"
+id = "updates.uninstall"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = 'KB5031356' -replace '\\D', ''; if ($n) { Start-Process wusa.exe -ArgumentList '/uninstall', ('/kb:' + $n) -Wait } else { Write-Output 'Type the KB number of the update, for example 5031356.' }\""
+
+[[case]]
+type = "uninstall update 5031356"
+id = "updates.uninstall"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = '5031356' -replace '\\D', ''; if ($n) { Start-Process wusa.exe -ArgumentList '/uninstall', ('/kb:' + $n) -Wait } else { Write-Output 'Type the KB number of the update, for example 5031356.' }\""
+
+[[case]]
+type = "uninstall kb 5031356"
+id = "updates.uninstall"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = '5031356' -replace '\\D', ''; if ($n) { Start-Process wusa.exe -ArgumentList '/uninstall', ('/kb:' + $n) -Wait } else { Write-Output 'Type the KB number of the update, for example 5031356.' }\""
+
+[[case]]
+type = "open windows security"
+id = "security.open"
+line = "cmd: start windowsdefender:"
+
+[[case]]
+type = "open firewall settings"
+id = "firewall.settings"
+line = "cmd: control /name Microsoft.WindowsFirewall"
+
+[[case]]
+type = "open windows update"
+id = "updates.open"
+line = "cmd: start ms-settings:windowsupdate"
+
+[[case]]
+type = "delete user guest2"
+id = "users.delete"
+line = "admin: net user \"guest2\" /delete"
+
+[[case]]
+type = "remove user guest2"
+id = "users.delete"
+line = "admin: net user \"guest2\" /delete"
+
+[[case]]
+type = "remove firewall rule Block-TCP-8080"
+id = "firewall.remove-rule"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$r = @(Get-NetFirewallRule | Where-Object { $_.DisplayName -eq 'Block-TCP-8080' }); if ($r.Count -eq 0) { Write-Output 'No firewall rule has exactly that name. Nothing was removed.' } else { $r | Remove-NetFirewallRule; Write-Output ('Removed ' + $r.Count + ' firewall rule(s).') }\""
+
+[[case]]
+type = "delete firewall rule Block-TCP-8080"
+id = "firewall.remove-rule"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$r = @(Get-NetFirewallRule | Where-Object { $_.DisplayName -eq 'Block-TCP-8080' }); if ($r.Count -eq 0) { Write-Output 'No firewall rule has exactly that name. Nothing was removed.' } else { $r | Remove-NetFirewallRule; Write-Output ('Removed ' + $r.Count + ' firewall rule(s).') }\""
+
+[[case]]
+type = "update defender"
+id = "security.update-definitions"
+line = "ps: Update-MpSignature"
+
+[[case]]
+type = "pause updates"
+id = "updates.pause"
+line = "ps: if ([Environment]::OSVersion.Version.Build -ge 22000) { Start-Process 'ms-settings:windowsupdate' } else { Start-Process 'ms-settings:windowsupdate-options' }"
+
+[[case]]
+type = "update history"
+id = "updates.history"
+line = "cmd: start ms-settings:windowsupdate-history"
+
+[[case]]
+type = "list users"
+id = "users.list"
+line = "ps: Get-LocalUser | Select-Object Name, Enabled, LastLogon, Description | Format-Table -AutoSize -Wrap"
+
+[[case]]
+type = "list groups"
+id = "users.groups"
+line = "ps: Get-LocalGroup | Select-Object Name, Description | Format-Table -AutoSize -Wrap"
+
+[[case]]
+type = "list firewall rules"
+id = "firewall.rules"
+line = "ps: Get-NetFirewallRule -Enabled True -Direction Inbound | Sort-Object DisplayName | Select-Object -First 40 DisplayName, Profile, Action | Format-Table -AutoSize"

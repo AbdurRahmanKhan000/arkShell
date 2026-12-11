@@ -276,7 +276,6 @@ fn lines_that_only_look_like_power_commands_do_nothing() {
     let reg = reg();
     // None of these may be read as restart, shutdown, sleep or lock.
     for line in [
-        "restart service spooler",
         "restart spooler",
         "sleep 5",
         "shutdown /s /t 0",
@@ -331,7 +330,8 @@ fn the_new_risk_levels_are_exactly_as_planned() {
             "set variable",
             "disable startup app",
             "start service",
-            "stop service"
+            "stop service",
+            "restart service"
         ]
     );
     assert_eq!(
@@ -549,24 +549,117 @@ fn timers_and_their_cancelling_explain_what_windows_answered() {
 }
 
 #[test]
-fn restart_service_and_unix_sleep_never_touch_the_power_of_the_pc() {
-    let (output, log) = play(
-        FakeTools::new(),
-        &[
-            "restart service spooler",
-            "restart spooler service",
-            "Restart Service Print Spooler",
-        ],
-    );
-    assert!(log.is_empty(), "{log:?}");
+fn restart_service_restarts_the_service_and_never_the_pc() {
+    let reg = reg();
+    for line in [
+        "restart service spooler",
+        "restart spooler service",
+        "Restart Service Print Spooler",
+        "reboot service spooler",
+        "please restart the spooler service",
+    ] {
+        assert_eq!(id_of(&reg, line), "system.restart-service", "{line}");
+    }
     assert_eq!(
-        output.matches("The PC itself was not restarted.").count(),
-        3
+        value(&reg, "Restart Service Print Spooler", "name"),
+        "Print Spooler"
     );
-    assert!(output.contains("type `stop service spooler`, then `start service spooler`"));
-    assert!(output.contains("`stop service print spooler`"));
-    assert!(!output.contains("(yes/no)"));
+    assert_eq!(id_of(&reg, "restart"), "power.restart");
+    let command = reg.find_by_id("system.restart-service").unwrap();
+    assert_eq!(command.risk, Risk::Caution);
+    assert!(command.admin);
+
+    let tools = || {
+        FakeTools::new()
+            .answer("sc query type= service state= all", 0, SC_ALL)
+            .answer("sc enumdepend", 0, "")
+    };
+    // Checked before anything is asked.
+    for (line, message) in [
+        (
+            "restart service RpcSs",
+            "is not restarted here: Windows needs this service",
+        ),
+        (
+            "restart service fax",
+            "Fax is stopped, so there is nothing to restart.",
+        ),
+        (
+            "restart service nothing",
+            "No service named \"nothing\" was found.",
+        ),
+    ] {
+        let (output, log) = play(tools(), &[line]);
+        assert!(output.contains(message), "{line}: {output}");
+        assert!(!output.contains("(yes/no)"), "{line}: {output}");
+        assert!(changes(&log).is_empty(), "{line}: {log:?}");
+    }
+    // Answered no: nothing is sent to Windows.
+    let (output, log) = play(tools(), &["restart spooler service", "no"]);
+    assert!(
+        output.contains("Service: Print Spooler (Spooler), now running."),
+        "{output}"
+    );
+    assert!(output.contains("This stops the spooler service and starts it again."));
+    assert!(output.contains("administrator"), "{output}");
+    assert!(changes(&log).is_empty(), "{log:?}");
+    // Answered yes: one administrator window, and the new process number
+    // proves the restart.
+    let (output, log) = play(
+        tools()
+            .once(
+                "sc queryex \"Spooler\"",
+                0,
+                "        PID                : 4120\r\n",
+            )
+            .answer(
+                "sc queryex \"Spooler\"",
+                0,
+                "        PID                : 9004\r\n",
+            )
+            .answer(
+                "sc query \"Spooler\"",
+                0,
+                "SERVICE_NAME: Spooler\r\n        STATE              : 4  RUNNING \r\n",
+            ),
+        &["restart service spooler", "yes"],
+    );
+    assert_eq!(
+        changes(&log),
+        ["admin: net stop \"Spooler\" /y && net start \"Spooler\""]
+    );
+    assert!(
+        output.contains("Spooler was restarted and is running."),
+        "{output}"
+    );
     assert!(!output.contains("Restarting..."));
+    // Declined in the Windows window: the process number stays the same.
+    let (output, _) = play(
+        tools()
+            .answer(
+                "sc queryex \"Spooler\"",
+                0,
+                "        PID                : 4120\r\n",
+            )
+            .answer(
+                "sc query \"Spooler\"",
+                0,
+                "SERVICE_NAME: Spooler\r\n        STATE              : 4  RUNNING \r\n",
+            ),
+        &["restart service spooler", "yes"],
+    );
+    assert!(
+        output.contains("a restart could not be confirmed"),
+        "{output}"
+    );
+}
+
+#[test]
+fn unix_sleep_never_touches_the_power_of_the_pc() {
+    let (output, log) = play(FakeTools::new(), &["sleep 5"]);
+    // It goes to Windows as typed (a raw line), never to a power command.
+    assert_eq!(log, ["raw: sleep 5"]);
+    assert!(!output.contains("(yes/no)"), "{output}");
 }
 
 #[test]

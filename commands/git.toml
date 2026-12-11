@@ -1,0 +1,249 @@
+# Git repositories. Every command here is written entirely in this list.
+
+[group]
+id = "git"
+title = "Git repositories"
+summary = "Git in the current folder: status, history, branches, commits, pull, push, stash."
+
+[[command]]
+id = "git.status"
+name = "repo status"
+summary = "Shows the current branch and which files are changed, staged or new in this Git repository."
+usage = "repo status"
+patterns = ["repo status", "repository status", "status of repo", "status of repository", "uncommitted changes", "working tree status"]
+examples = ["repo status"]
+behind = "Runs `git status` in the current folder."
+run = "git status"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git reported an error. These commands work only inside the folder of a Git repository."
+
+[[command]]
+id = "git.history"
+name = "repo history"
+summary = "Shows the last 15 commits of the current branch, one line each."
+usage = "repo history"
+patterns = ["repo history", "repository history", "commit history", "commit log", "recent commits", "last commits"]
+examples = ["repo history"]
+behind = "Runs `git log --oneline --decorate -n 15` without the pager."
+run = "git --no-pager log --oneline --decorate -n 15"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.history-count"
+name = "repo history count"
+summary = "Shows the number of most recent commits you ask for, one line each."
+usage = "repo history <count>"
+patterns = ["repo history {count}", "repository history {count}", "commit history {count}", "recent commits {count}", "last {count} commits"]
+examples = ["repo history 30", "last 5 commits"]
+behind = "Runs `git log --oneline --decorate -n` with your number, without the pager."
+run = "git --no-pager log --oneline --decorate -n {count}"
+slots = { count = "number" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.branches"
+name = "branches"
+summary = "Lists the local and remote branches of this repository and marks the one you are on."
+usage = "branches"
+patterns = ["branches", "repo branches", "all branches", "current branch", "which branch am i on", "branch overview", "list branches"]
+examples = ["branches"]
+behind = "Runs `git branch --all -vv` without the pager. The current branch is marked with a star."
+run = "git --no-pager branch --all -vv"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.new-branch"
+name = "new branch"
+summary = "Creates a new branch from the current commit and switches to it."
+usage = "new branch <name>"
+patterns = ["new branch {name}", "create branch {name}", "branch named {name}", "branch off as {name}", "create and switch to branch {name}"]
+examples = ["new branch feature/login"]
+changes = true
+behind = "Runs `git switch -c` (Git 2.23 or newer). Your uncommitted changes come along to the new branch."
+run = "git switch -c {name}"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+done = "You are now on the new branch {name}."
+
+[[command]]
+id = "git.switch-branch"
+name = "switch branch"
+summary = "Switches the working folder to another existing branch."
+usage = "switch branch <name>"
+patterns = ["switch branch {name}", "switch to branch {name}", "change branch to {name}", "checkout branch {name}", "use branch {name}"]
+examples = ["switch branch main", "switch to branch feature/login"]
+changes = true
+behind = "Runs `git switch` (Git 2.23 or newer). Git refuses the switch when it would overwrite uncommitted changes, so no work is lost."
+run = "git switch {name}"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.stage-all"
+name = "stage all"
+summary = "Stages every change in the repository, including new and deleted files, for the next commit."
+usage = "stage all"
+patterns = ["stage all", "stage everything", "stage all changes", "stage changes", "add all changes", "add all files to commit"]
+examples = ["stage all"]
+changes = true
+behind = "Runs `git add --all`. Files matched by .gitignore are left out. Staging can be reversed with `git restore --staged .`."
+run = "git add --all"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+done = "All changes are staged."
+
+[[command]]
+id = "git.commit-all"
+name = "commit all"
+summary = "Stages every change and saves it as one commit with your message."
+usage = "commit all <message>"
+patterns = ["commit all {message}", "commit all with message {message}", "commit everything {message}", "commit changes {message}", "commit {message}", "save commit {message}"]
+examples = ["commit all Fix the login redirect", "commit all with message Add unit tests"]
+changes = true
+behind = "Runs `git add --all` and then `git commit -m` with your message. The commit stays on this PC until you push, and it can be taken back with `undo last commit`."
+run = "git add --all && git commit -m {message}"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.pull"
+name = "pull"
+summary = "Downloads the new commits of the current branch from the remote and merges them into your branch."
+usage = "pull"
+patterns = ["pull", "pull changes", "pull latest", "pull latest changes", "get latest changes", "sync from remote", "download latest commits"]
+examples = ["pull"]
+changes = true
+behind = "Runs `git pull`. Git stops without changing your files when the incoming commits would overwrite uncommitted changes."
+run = "git pull"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.push"
+name = "push"
+summary = "Uploads the commits of the current branch to the remote repository."
+usage = "push"
+patterns = ["push", "push changes", "push commits", "push to remote", "upload commits", "publish commits", "send commits to remote"]
+examples = ["push"]
+risk = "caution"
+warning = "This uploads your local commits to the remote repository, where other people can see and download them. Once others have pulled them, they cannot be cleanly taken back."
+changes = true
+behind = "Runs `git push` for the current branch. Nothing is forced: Git refuses when the remote has commits you do not have yet."
+run = "git push"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.discard-changes"
+name = "discard changes"
+summary = "Throws away every uncommitted change to tracked files and returns them to the last commit."
+usage = "discard changes"
+patterns = ["discard changes", "discard all changes", "discard local changes", "discard uncommitted changes", "throw away changes", "undo all changes", "reset repo to last commit"]
+examples = ["discard changes"]
+risk = "critical"
+warning = "This returns every tracked file to the last commit. All edits you have not committed, staged or not, are lost for good; Git keeps no copy and the Recycle Bin is not used."
+confirm_word = "DISCARD"
+changes = true
+behind = "Runs `git reset --hard HEAD`. New files that Git does not track yet are left in place."
+run = "git reset --hard HEAD"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.discard-file"
+name = "discard changes in file"
+summary = "Throws away the uncommitted changes of one file and returns it to the last commit."
+usage = "discard changes in <file>"
+patterns = ["discard changes in {file}", "discard changes to {file}", "discard changes of {file}", "undo changes in {file}", "throw away changes in {file}", "reset file {file} to last commit"]
+examples = ["discard changes in index.html"]
+risk = "critical"
+warning = "This returns {file} to its state in the last commit. Every edit to it that you have not committed is lost for good; Git keeps no copy of uncommitted work."
+confirm_word = "DISCARD"
+changes = true
+behind = "Runs `git restore --staged --worktree` on the file (Git 2.23 or newer). Other files are not touched."
+run = "git restore --staged --worktree -- {file}"
+slots = { file = "path" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.undo-commit"
+name = "undo last commit"
+summary = "Takes back the last commit but keeps all of its changes staged in your files."
+usage = "undo last commit"
+patterns = ["undo last commit", "undo commit", "uncommit", "take back last commit", "cancel last commit", "undo last commit and keep changes"]
+examples = ["undo last commit"]
+risk = "caution"
+warning = "This removes the last commit from the current branch and keeps its changes staged. If that commit was already pushed, your branch and the remote will no longer agree."
+changes = true
+behind = "Runs `git reset --soft HEAD~1`. No file content changes. It cannot be used on the very first commit of a repository."
+run = "git reset --soft HEAD~1"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.stash"
+name = "stash changes"
+summary = "Puts your uncommitted changes, including new files, aside so the working folder is clean."
+usage = "stash changes"
+patterns = ["stash", "stash changes", "stash my work", "shelve changes", "put changes aside", "save changes for later"]
+examples = ["stash changes"]
+changes = true
+behind = "Runs `git stash push --include-untracked`. The changes are kept in the stash until you bring them back with `restore stash`."
+run = "git stash push --include-untracked"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.restore-stash"
+name = "restore stash"
+summary = "Brings the most recently stashed changes back into the working folder."
+usage = "restore stash"
+patterns = ["restore stash", "restore stashed changes", "unstash", "pop stash", "apply stash", "bring back stashed changes"]
+examples = ["restore stash"]
+changes = true
+behind = "Runs `git stash pop`. If the changes conflict with the current files, Git reports the conflict and keeps the stash."
+run = "git stash pop"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.remotes"
+name = "remotes"
+summary = "Lists the remote repositories this repository is connected to, with their addresses."
+usage = "remotes"
+patterns = ["remotes", "repo remotes", "remote repositories", "remote urls", "remote addresses", "remote list"]
+examples = ["remotes"]
+behind = "Runs `git remote -v`."
+run = "git remote -v"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.changes"
+name = "what changed"
+summary = "Shows which files differ from the last commit and how many lines were added and removed in each."
+usage = "what changed"
+patterns = ["what changed", "repo changes", "changed files", "change summary", "summary of changes", "changes since last commit"]
+examples = ["what changed"]
+behind = "Runs `git diff --stat HEAD` without the pager. Staged and unstaged changes are counted; new untracked files are not."
+run = "git --no-pager diff --stat HEAD"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "git.clone"
+name = "clone repo"
+summary = "Downloads a copy of a Git repository into a new folder inside the current folder."
+usage = "clone repo <address>"
+patterns = ["clone repo {url}", "clone repository {url}", "clone {url}", "download repo {url}", "download repository {url}", "fetch repository {url}"]
+examples = ["clone repo https://github.com/microsoft/terminal.git"]
+changes = true
+behind = "Runs `git clone` with the address. The new folder is named after the repository."
+run = "git clone {url}"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."

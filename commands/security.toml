@@ -1,0 +1,157 @@
+# Security. Every command here is written entirely in this list.
+
+[group]
+id = "security"
+title = "Security"
+summary = "Check Microsoft Defender, scan for viruses, see encryption, Secure Boot, TPM and UAC."
+
+[[command]]
+id = "security.defender-status"
+name = "defender status"
+summary = "Shows whether Microsoft Defender is running, whether real-time protection is on, and the age of its definitions and last scans."
+usage = "defender status"
+patterns = ["defender status", "defender", "antivirus status", "virus protection status", "protection status", "is defender on", "is antivirus on"]
+examples = ["defender status"]
+behind = "Reads the key fields of `Get-MpComputerStatus`. When another antivirus product has replaced Microsoft Defender, Windows may report an error or show the fields as off."
+run = "Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, IsTamperProtected, AntivirusSignatureVersion, AntivirusSignatureLastUpdated, QuickScanEndTime, FullScanEndTime | Format-List"
+via = "powershell"
+
+[[command]]
+id = "security.antivirus"
+name = "antivirus"
+summary = "Lists the antivirus products that are registered with Windows Security on this PC."
+usage = "antivirus"
+patterns = ["antivirus", "antivirus products", "antivirus list", "installed antivirus", "which antivirus", "which antivirus do i have"]
+examples = ["antivirus"]
+behind = "Reads the AntiVirusProduct entries of the Windows Security Center with `Get-CimInstance`, the list behind Windows Security > Virus & threat protection > Manage providers."
+run = "Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct | Select-Object @{ n = 'Product'; e = { $_.displayName } }, @{ n = 'LastReported'; e = { $_.timestamp } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "security.quick-scan"
+name = "quick scan"
+summary = "Runs a Microsoft Defender quick scan of the places where threats usually hide."
+usage = "quick scan"
+patterns = ["quick scan", "quick virus scan", "virus scan", "scan for viruses", "scan pc", "scan this pc", "scan pc for viruses"]
+examples = ["quick scan", "scan for viruses"]
+changes = true
+behind = "Runs `Start-MpScan -ScanType QuickScan` and waits until the scan ends, which usually takes a few minutes."
+run = "Start-MpScan -ScanType QuickScan"
+via = "powershell"
+done = "The quick scan has finished. Type `threat history` to see what Microsoft Defender has found."
+fail = "The scan could not run. Microsoft Defender may be turned off or replaced by another antivirus product."
+
+[[command]]
+id = "security.full-scan"
+name = "full scan"
+summary = "Runs a Microsoft Defender full scan of every file on every drive."
+usage = "full scan"
+patterns = ["full scan", "full virus scan", "complete virus scan", "deep scan", "scan whole pc", "scan entire pc", "scan everything"]
+examples = ["full scan"]
+risk = "caution"
+warning = "A full scan checks every file on every drive. It can take an hour or more, slows the PC while it runs, and this window waits until the scan has ended."
+changes = true
+behind = "Runs `Start-MpScan -ScanType FullScan` and waits until the scan ends."
+run = "Start-MpScan -ScanType FullScan"
+via = "powershell"
+done = "The full scan has finished. Type `threat history` to see what Microsoft Defender has found."
+fail = "The scan could not run. Microsoft Defender may be turned off or replaced by another antivirus product."
+
+[[command]]
+id = "security.scan-path"
+name = "scan file"
+summary = "Scans one file or folder with Microsoft Defender."
+usage = "scan file <file or folder>"
+patterns = ["scan file {target}", "scan folder {target}", "virus scan {target}", "scan {target} for viruses", "check {target} for viruses"]
+examples = ["scan file setup.exe", "scan folder Downloads"]
+changes = true
+behind = "Runs `Start-MpScan -ScanType CustomScan` on the file or folder and waits until the scan ends."
+run = "Start-MpScan -ScanType CustomScan -ScanPath {target}"
+via = "powershell"
+slots = { target = "existing" }
+done = "The scan has finished. Type `threat history` to see what Microsoft Defender has found."
+fail = "The scan could not run. Microsoft Defender may be turned off or replaced by another antivirus product."
+
+[[command]]
+id = "security.update-definitions"
+name = "defender update"
+summary = "Downloads the latest virus definitions for Microsoft Defender."
+usage = "defender update"
+patterns = ["defender update", "defender definitions update", "antivirus update", "virus definitions update", "refresh virus definitions", "get latest virus definitions", "update defender"]
+examples = ["defender update"]
+changes = true
+behind = "Runs `Update-MpSignature`, the same as Check for updates under Virus & threat protection updates in Windows Security."
+run = "Update-MpSignature"
+via = "powershell"
+done = "The virus definitions are up to date. Type `defender status` to see their version and date."
+fail = "The definitions could not be updated. Check the internet connection and that Microsoft Defender is turned on."
+
+[[command]]
+id = "security.threat-history"
+name = "threat history"
+summary = "Lists the last 20 threats Microsoft Defender detected, with the time and the affected item."
+usage = "threat history"
+patterns = ["threat history", "threats", "threats found", "detected threats", "virus history", "protection history"]
+examples = ["threat history"]
+behind = "Reads the detections with `Get-MpThreatDetection` and adds the threat names from `Get-MpThreat`. Nothing on the PC is changed."
+run = "$n = @{ }; Get-MpThreat | ForEach-Object { $n[[string]$_.ThreatID] = $_.ThreatName }; $d = @(Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 20); if ($d.Count -eq 0) { Write-Output 'No threat detections are recorded on this PC.' } else { $d | Select-Object @{ n = 'Detected'; e = { $_.InitialDetectionTime } }, @{ n = 'Threat'; e = { $n[[string]$_.ThreatID] } }, @{ n = 'Item'; e = { $_.Resources -join '; ' } } | Format-List }"
+via = "powershell"
+
+[[command]]
+id = "security.bitlocker-status"
+name = "bitlocker status"
+summary = "Shows for each drive whether BitLocker encryption is on, how far it is and whether protection is active."
+usage = "bitlocker status"
+patterns = ["bitlocker status", "bitlocker", "encryption status", "drive encryption status", "is drive encrypted", "are drives encrypted"]
+examples = ["bitlocker status"]
+risk = "caution"
+warning = "This only reads the BitLocker state of each drive and changes nothing. Windows protects these details, so it asks for administrator permission and shows the result in a separate window."
+admin = true
+behind = "Runs `manage-bde -status` in an administrator window. Windows does not give these details to a session without administrator rights."
+run = "manage-bde -status"
+
+[[command]]
+id = "security.secure-boot"
+name = "secure boot"
+summary = "Shows whether Secure Boot is on for this PC."
+usage = "secure boot"
+patterns = ["secure boot", "secure boot status", "secureboot", "is secure boot on", "is secure boot enabled"]
+examples = ["secure boot"]
+behind = "Reads the value UEFISecureBootEnabled under HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecureBoot\\State, which needs no administrator rights, unlike `Confirm-SecureBootUEFI`."
+run = "$v = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecureBoot\\State' -ErrorAction SilentlyContinue).UEFISecureBootEnabled; if ($v -eq 1) { Write-Output 'Secure Boot is on.' } elseif ($v -eq 0) { Write-Output 'Secure Boot is off.' } else { Write-Output 'The Secure Boot state is not available. This PC probably starts in legacy BIOS mode.' }"
+via = "powershell"
+
+[[command]]
+id = "security.tpm-status"
+name = "tpm status"
+summary = "Shows whether this PC has a security chip (TPM), whether it is ready, and its specification version."
+usage = "tpm status"
+patterns = ["tpm status", "tpm", "tpm version", "security chip", "is tpm enabled", "does pc have tpm"]
+examples = ["tpm status"]
+risk = "caution"
+warning = "This only reads the state of the security chip (TPM) and changes nothing. Windows keeps these details for administrators, so a permission prompt and a separate window appear."
+admin = true
+behind = "Runs `Get-Tpm` in an administrator window and adds the specification version from the Win32_Tpm class. Windows 11 expects version 2.0."
+run = "Get-Tpm | Format-List TpmPresent, TpmReady, TpmEnabled, TpmActivated, ManufacturerIdTxt, ManufacturerVersion; Write-Output ('Specification version: ' + (Get-CimInstance -Namespace 'root/cimv2/security/microsofttpm' -ClassName Win32_Tpm).SpecVersion)"
+via = "powershell"
+
+[[command]]
+id = "security.uac-level"
+name = "uac level"
+summary = "Shows the User Account Control level: whether Windows asks before apps make changes to the PC."
+usage = "uac level"
+patterns = ["uac level", "uac", "uac status", "user account control", "user account control level", "is uac on"]
+examples = ["uac level"]
+behind = "Reads EnableLUA, ConsentPromptBehaviorAdmin and PromptOnSecureDesktop under HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System and names the matching level of the User Account Control slider."
+run = "$p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'; $l = if ($p.EnableLUA -eq 0) { 'Off (User Account Control is disabled)' } elseif ($p.ConsentPromptBehaviorAdmin -eq 2) { 'Always notify' } elseif ($p.ConsentPromptBehaviorAdmin -eq 5 -and $p.PromptOnSecureDesktop -eq 1) { 'Notify only when apps try to make changes (default)' } elseif ($p.ConsentPromptBehaviorAdmin -eq 5) { 'Notify only when apps try to make changes, without dimming the desktop' } elseif ($p.ConsentPromptBehaviorAdmin -eq 0) { 'Never notify' } else { 'Custom' }; [pscustomobject]@{ Level = $l; EnableLUA = $p.EnableLUA; ConsentPromptBehaviorAdmin = $p.ConsentPromptBehaviorAdmin; PromptOnSecureDesktop = $p.PromptOnSecureDesktop } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "security.open"
+name = "windows security"
+summary = "Opens the Windows Security app."
+usage = "windows security"
+patterns = ["windows security", "windows defender", "security center", "security app", "defender app", "virus protection", "open windows security"]
+examples = ["windows security"]
+behind = "Opens the Windows Security app with `start windowsdefender:`."
+run = "start windowsdefender:"
