@@ -1,0 +1,80 @@
+# Shell basics. One entry per command.
+# Words in braces are blanks the user fills in. {app} is replaced by the product name.
+
+[group]
+id = "basics"
+title = "Shell basics"
+summary = "Help, history, settings and other commands of the shell itself."
+
+[[command]]
+id = "basics.help"
+name = "help"
+summary = "Shows the list of commands, a group of commands, or details of one command."
+usage = "help [group or command]"
+patterns = ["help", "help {topic}", "help with {topic}", "commands", "what can you do", "how do i use {topic}"]
+examples = ["help", "help files", "help copy"]
+behind = "Reads the command list that is built into {app}. Nothing is run in Windows."
+
+[[command]]
+id = "basics.explain"
+name = "explain"
+summary = "Explains what a command does in Windows before you use it."
+usage = "explain <command>"
+patterns = ["explain {command}", "how does {command} work", "what does {command} do"]
+examples = ["explain delete", "explain kill port"]
+behind = "Shows the Windows action behind a command, its risk level and whether it needs administrator permission. Nothing is run."
+
+[[command]]
+id = "basics.clear"
+name = "clear"
+summary = "Clears the screen."
+usage = "clear"
+patterns = ["clear", "clear screen", "cls"]
+examples = ["clear"]
+behind = "Clears the console window, the same as `cls`."
+
+[[command]]
+id = "basics.history"
+name = "history"
+summary = "Shows the commands you typed recently."
+usage = "history [number]"
+patterns = ["history", "history {count}", "recent commands", "last {count} commands"]
+examples = ["history", "history 10"]
+behind = "Reads the history file kept in the {app} settings folder on this PC."
+
+[[command]]
+id = "basics.settings"
+name = "settings"
+summary = "Shows the settings, changes one of them, or resets them all."
+usage = "settings | set <setting> to <value> | reset settings"
+patterns = ["settings", "preferences", "set {key} to {value}", "change setting {key} to {value}", "reset settings"]
+examples = ["settings", "set banner to off", "set history_limit to 500", "reset settings"]
+changes = true
+behind = "Reads or writes the settings file kept in the {app} settings folder on this PC."
+
+[[command]]
+id = "basics.theme"
+name = "theme"
+summary = "Shows the colour themes or switches to one of them."
+usage = "theme [name]"
+patterns = ["theme", "themes", "theme {name}", "use theme {name}", "change theme to {name}", "set theme to {name}"]
+examples = ["theme", "theme forest"]
+behind = "Changes the colours {app} prints with and saves the choice in the settings file."
+
+[[command]]
+id = "basics.about"
+name = "about"
+summary = "Shows the version of the program and where it keeps its files."
+usage = "about"
+patterns = ["about", "version", "about this program"]
+examples = ["about"]
+behind = "Prints the version, the author and the settings folder. Nothing is run in Windows."
+
+[[command]]
+id = "basics.exit"
+name = "exit"
+summary = "Closes the shell."
+usage = "exit"
+patterns = ["exit", "quit"]
+examples = ["exit"]
+behind = "Ends the {app} program. Programs you started from it keep running."

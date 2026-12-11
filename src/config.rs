@@ -1,0 +1,211 @@
+//! User settings, kept in a small text file.
+
+use crate::brand;
+use crate::ui;
+use std::path::{Path, PathBuf};
+
+pub const SETTINGS_FILE: &str = "settings.toml";
+pub const MIN_HISTORY: usize = 10;
+pub const MAX_HISTORY: usize = 10_000;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Config {
+    /// Name of the colour theme.
+    pub theme: String,
+    /// Show the banner when the shell starts.
+    pub banner: bool,
+    /// How many typed commands are remembered.
+    pub history_limit: usize,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            theme: ui::DEFAULT_THEME.to_string(),
+            banner: true,
+            history_limit: 1000,
+        }
+    }
+}
+
+/// The settings a user can change, with a short explanation of each.
+pub const KEYS: &[(&str, &str)] = &[
+    ("theme", "Colour theme. Type `theme` to see the choices."),
+    ("banner", "Show the welcome lines at start: on or off."),
+    (
+        "history_limit",
+        "How many typed commands are remembered: 10 to 10000.",
+    ),
+];
+
+fn parse_switch(value: &str) -> Option<bool> {
+    match value.trim().to_lowercase().as_str() {
+        "on" | "yes" | "true" => Some(true),
+        "off" | "no" | "false" => Some(false),
+        _ => None,
+    }
+}
+
+impl Config {
+    /// Changes one setting. The error text is ready to show to the user.
+    pub fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
+        let key = key.trim().to_lowercase().replace([' ', '-'], "_");
+        let value = value.trim();
+        match key.as_str() {
+            "theme" => match ui::theme_by_name(value) {
+                Some(t) => {
+                    self.theme = t.name.to_string();
+                    Ok(())
+                }
+                None => Err(format!(
+                    "There is no theme named \"{value}\". Type `theme` to see the choices."
+                )),
+            },
+            "banner" => match parse_switch(value) {
+                Some(on) => {
+                    self.banner = on;
+                    Ok(())
+                }
+                None => Err("The banner setting accepts on or off.".to_string()),
+            },
+            "history_limit" | "history" => match value.parse::<usize>() {
+                Ok(n) if (MIN_HISTORY..=MAX_HISTORY).contains(&n) => {
+                    self.history_limit = n;
+                    Ok(())
+                }
+                _ => Err(format!(
+                    "The history limit must be a number from {MIN_HISTORY} to {MAX_HISTORY}."
+                )),
+            },
+            _ => Err(format!(
+                "There is no setting named \"{key}\". Type `settings` to see them."
+            )),
+        }
+    }
+
+    pub fn get(&self, key: &str) -> Option<String> {
+        match key {
+            "theme" => Some(self.theme.clone()),
+            "banner" => Some(if self.banner { "on" } else { "off" }.to_string()),
+            "history_limit" => Some(self.history_limit.to_string()),
+            _ => None,
+        }
+    }
+
+    pub fn to_text(&self) -> String {
+        format!(
+            "# Settings of {}. Change them here or with the `settings` command.\ntheme = \"{}\"\nbanner = {}\nhistory_limit = {}\n",
+            brand::NAME,
+            self.theme,
+            self.banner,
+            self.history_limit
+        )
+    }
+
+    /// Reads settings from text. Unknown or broken lines are ignored so a
+    /// damaged file never stops the shell from starting.
+    pub fn from_text(text: &str) -> Config {
+        let mut config = Config::default();
+        let Ok(table) = text.parse::<toml::Table>() else {
+            return config;
+        };
+        for (key, value) in table {
+            let value = match value {
+                toml::Value::String(s) => s,
+                toml::Value::Boolean(b) => if b { "on" } else { "off" }.to_string(),
+                toml::Value::Integer(i) => i.to_string(),
+                _ => continue,
+            };
+            let _ = config.set(&key, &value);
+        }
+        config
+    }
+
+    pub fn load(dir: &Path) -> Config {
+        match std::fs::read_to_string(dir.join(SETTINGS_FILE)) {
+            Ok(text) => Config::from_text(&text),
+            Err(_) => Config::default(),
+        }
+    }
+
+    pub fn save(&self, dir: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(dir)?;
+        std::fs::write(dir.join(SETTINGS_FILE), self.to_text())
+    }
+}
+
+/// The folder where settings and history are kept on this PC.
+pub fn default_data_dir() -> Option<PathBuf> {
+    if let Some(dir) = std::env::var_os(brand::DATA_DIR_ENV).filter(|v| !v.is_empty()) {
+        return Some(PathBuf::from(dir));
+    }
+    let base = if cfg!(windows) {
+        std::env::var_os("APPDATA").map(PathBuf::from)
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+    };
+    base.map(|b| b.join(brand::DATA_DIR))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_are_sensible() {
+        let c = Config::default();
+        assert_eq!(c.theme, ui::DEFAULT_THEME);
+        assert!(c.banner);
+        assert_eq!(c.history_limit, 1000);
+    }
+
+    #[test]
+    fn text_round_trip_keeps_every_setting() {
+        let mut c = Config::default();
+        c.set("theme", "Forest").unwrap();
+        c.set("banner", "off").unwrap();
+        c.set("history limit", "250").unwrap();
+        assert_eq!(Config::from_text(&c.to_text()), c);
+    }
+
+    #[test]
+    fn wrong_values_are_refused_with_a_clear_message() {
+        let mut c = Config::default();
+        assert!(c.set("theme", "neon").unwrap_err().contains("no theme"));
+        assert!(c.set("banner", "maybe").unwrap_err().contains("on or off"));
+        assert!(c.set("history_limit", "5").is_err());
+        assert!(c.set("history_limit", "abc").is_err());
+        assert!(c.set("volume", "3").unwrap_err().contains("no setting"));
+        assert_eq!(c, Config::default());
+    }
+
+    #[test]
+    fn damaged_file_falls_back_to_defaults() {
+        assert_eq!(Config::from_text("this is not = = toml"), Config::default());
+        let c = Config::from_text("theme = \"ember\"\nbanner = \"sometimes\"\nextra = 1\n");
+        assert_eq!(c.theme, "ember");
+        assert!(c.banner);
+    }
+
+    #[test]
+    fn every_listed_key_can_be_read() {
+        let c = Config::default();
+        for (key, _) in KEYS {
+            assert!(c.get(key).is_some(), "{key}");
+        }
+    }
+
+    #[test]
+    fn save_and_load_use_the_given_folder() {
+        let dir = std::env::temp_dir().join(format!("cfg-test-{}", std::process::id()));
+        let mut c = Config::default();
+        c.set("theme", "paper").unwrap();
+        c.save(&dir).unwrap();
+        assert_eq!(Config::load(&dir), c);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(Config::load(&dir), Config::default());
+    }
+}

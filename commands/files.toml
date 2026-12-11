@@ -1,0 +1,187 @@
+# Files and folders.
+
+[group]
+id = "files"
+title = "Files and folders"
+summary = "Look at, create, copy, move, find and remove files and folders."
+
+[[command]]
+id = "files.list"
+name = "list"
+summary = "Lists the files and folders in the current folder or in the folder you name."
+usage = "list [folder]"
+patterns = ["list", "list {path}", "list files", "list files in {path}", "files", "files in {path}", "what is in {path}"]
+examples = ["list", "list Documents", "list files in C:\\Projects"]
+behind = "Reads the folder contents through Windows, the same information `dir` shows."
+
+[[command]]
+id = "files.go-to"
+name = "go to"
+summary = "Changes the current folder."
+usage = "go to <folder>   (also: go back, go up, go home)"
+patterns = ["go to {path}", "go {path}", "change folder to {path}", "switch to {path}", "enter {path}"]
+examples = ["go to Documents", "go to D:\\Work", "go up", "go back", "go home"]
+behind = "Changes the working folder of the shell, the same as `cd /d`."
+
+[[command]]
+id = "files.where-am-i"
+name = "where am i"
+summary = "Shows the full path of the current folder."
+usage = "where am i"
+patterns = ["where am i", "current folder", "current path", "which folder am i in"]
+examples = ["where am i"]
+behind = "Prints the working folder of the shell, the same as `cd` without anything after it."
+
+[[command]]
+id = "files.open"
+name = "open"
+summary = "Opens a file, folder or web address with its usual program."
+usage = "open <file, folder or web address>"
+patterns = ["open {target}", "open file {target}", "open folder {target}", "launch file {target}"]
+examples = ["open report.pdf", "open .", "open https://www.microsoft.com"]
+changes = true
+behind = "Asks Windows to open the item with its default program, the same as double-clicking it or using `start`."
+
+[[command]]
+id = "files.make-folder"
+name = "make folder"
+summary = "Creates a new folder."
+usage = "make folder <name>"
+patterns = ["make folder {name}", "create folder {name}", "new folder {name}", "make directory {name}", "create directory {name}"]
+examples = ["make folder Reports", "make folder Projects\\2026\\Drafts"]
+changes = true
+behind = "Creates the folder and any missing parent folders, the same as `mkdir`."
+
+[[command]]
+id = "files.make-file"
+name = "make file"
+summary = "Creates a new empty file."
+usage = "make file <name>"
+patterns = ["make file {name}", "create file {name}", "new file {name}"]
+examples = ["make file notes.txt"]
+changes = true
+behind = "Creates an empty file. An existing file with the same name is never replaced."
+
+[[command]]
+id = "files.copy"
+name = "copy"
+summary = "Copies a file or a whole folder to another place."
+usage = "copy <source> to <destination>"
+patterns = ["copy {source} to {destination}", "copy {source} into {destination}", "duplicate {source} to {destination}", "copy file {source} to {destination}", "copy folder {source} to {destination}"]
+examples = ["copy report.docx to D:\\Backup", "copy Photos to E:\\Photos-2026"]
+changes = true
+behind = "Copies the file, or the folder with everything inside it, like `copy` and `xcopy /e`. Existing items are never replaced."
+
+[[command]]
+id = "files.move"
+name = "move"
+summary = "Moves a file or folder to another place."
+usage = "move <source> to <destination>"
+patterns = ["move {source} to {destination}", "move {source} into {destination}", "move file {source} to {destination}", "move folder {source} to {destination}"]
+examples = ["move draft.txt to Archive"]
+changes = true
+behind = "Moves the item, the same as `move`. Existing items are never replaced."
+
+[[command]]
+id = "files.rename"
+name = "rename"
+summary = "Gives a file or folder a new name."
+usage = "rename <current name> to <new name>"
+patterns = ["rename {source} to {name}", "rename file {source} to {name}", "rename folder {source} to {name}", "change name of {source} to {name}"]
+examples = ["rename draft.txt to final.txt"]
+changes = true
+behind = "Renames the item inside its folder, the same as `ren`. Existing items are never replaced."
+
+[[command]]
+id = "files.delete"
+name = "delete"
+summary = "Moves a file or folder to the Recycle Bin."
+usage = "delete <file or folder>"
+patterns = ["delete {target}", "delete file {target}", "delete folder {target}", "remove {target}", "remove file {target}", "remove folder {target}", "send {target} to recycle bin", "recycle {target}"]
+examples = ["delete old-notes.txt", "delete \"Draft folder\""]
+risk = "caution"
+warning = "This moves {target} to the Recycle Bin. It stays on the disk and can be restored until the Recycle Bin is emptied."
+changes = true
+behind = "Sends the item to the Windows Recycle Bin, the same as pressing Delete in File Explorer."
+
+[[command]]
+id = "files.delete-forever"
+name = "delete forever"
+summary = "Removes a file or folder permanently, without using the Recycle Bin."
+usage = "delete forever <file or folder>"
+patterns = ["delete forever {target}", "delete {target} forever", "delete permanently {target}", "delete {target} permanently", "permanently delete {target}", "erase {target}"]
+examples = ["delete forever temp-export.csv"]
+risk = "critical"
+confirm_word = "DELETE"
+warning = "This removes {target} permanently. It will not go to the Recycle Bin and cannot be brought back."
+changes = true
+behind = "Removes the item from the disk directly, like `del` for a file or `rmdir /s` for a folder."
+
+[[command]]
+id = "files.find-file"
+name = "find file"
+summary = "Searches the current folder and its subfolders for files by name."
+usage = "find file <name> [in <folder>]"
+patterns = ["find file {name}", "find file {name} in {path}", "find files {name}", "find files named {name}", "find files named {name} in {path}", "search for file {name}", "locate {name}", "where is {name}"]
+examples = ["find file invoice", "find file *.pdf in Documents"]
+behind = "Walks through the folders and compares names, like `dir /s /b`. The wildcards * and ? are accepted."
+
+[[command]]
+id = "files.find-text"
+name = "find text"
+summary = "Searches inside text files for a word or sentence."
+usage = "find text <words> [in <file or folder>]"
+patterns = ["find text {text}", "find text {text} in {path}", "search for text {text}", "search for text {text} in {path}", "search text {text}", "search text {text} in {path}", "find word {text}", "find word {text} in {path}"]
+examples = ["find text \"total due\"", "find text error in logs"]
+behind = "Reads text files line by line and shows matching lines, like `findstr /s /i /n`. Upper and lower case are treated the same."
+
+[[command]]
+id = "files.size-of"
+name = "size of"
+summary = "Shows how much space a file or folder uses."
+usage = "size of <file or folder>"
+patterns = ["size of {target}", "size {target}", "how big is {target}", "how large is {target}"]
+examples = ["size of Downloads", "how big is video.mp4"]
+behind = "Adds up the sizes of the files, as the Properties window in File Explorer does."
+
+[[command]]
+id = "files.read-file"
+name = "read file"
+summary = "Shows the text inside a file."
+usage = "read file <name>"
+patterns = ["read file {path}", "read {path}", "show file {path}", "view file {path}", "print file {path}", "contents of {path}"]
+examples = ["read file notes.txt"]
+behind = "Prints the text of the file, the same as `type`. Files that are not text are not printed."
+
+[[command]]
+id = "files.zip"
+name = "zip"
+summary = "Packs a file or folder into a .zip archive."
+usage = "zip <file or folder> [to <archive name>]"
+patterns = ["zip {source}", "zip {source} to {archive}", "zip {source} as {archive}", "compress {source}", "compress {source} to {archive}"]
+examples = ["zip Reports", "zip Reports to D:\\Backup\\reports-december.zip"]
+changes = true
+behind = "Creates a standard .zip archive, like `Compress-Archive` or Send to > Compressed folder. An existing archive is never replaced."
+
+[[command]]
+id = "files.unzip"
+name = "unzip"
+summary = "Unpacks a .zip archive into a folder."
+usage = "unzip <archive> [to <folder>]"
+patterns = ["unzip {archive}", "unzip {archive} to {destination}", "unzip {archive} into {destination}", "extract {archive}", "extract {archive} to {destination}", "extract {archive} into {destination}"]
+examples = ["unzip reports.zip", "unzip reports.zip to D:\\Restored"]
+changes = true
+behind = "Unpacks the archive, like `Expand-Archive` or Extract All. Files that already exist are never replaced."
+
+[[command]]
+id = "files.empty-recycle-bin"
+name = "empty recycle bin"
+summary = "Removes everything that is in the Recycle Bin."
+usage = "empty recycle bin"
+patterns = ["empty recycle bin", "empty bin", "clear recycle bin", "empty trash"]
+examples = ["empty recycle bin"]
+risk = "critical"
+confirm_word = "EMPTY"
+warning = "This removes every item in the Recycle Bin on all drives. Files you deleted earlier can no longer be restored."
+changes = true
+behind = "Empties the Windows Recycle Bin, the same as `Clear-RecycleBin` or Empty Recycle Bin on the desktop."

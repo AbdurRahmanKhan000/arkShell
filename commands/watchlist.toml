@@ -1,0 +1,99 @@
+# Watch-list: dangerous raw Windows commands typed directly into the shell.
+# Each entry has its own warning. `flags_any` lists switches (or words) of
+# which at least one must be present; leave it out to match every use.
+
+[[watch]]
+id = "raw.format"
+title = "format (Windows command)"
+programs = ["format", "format.com"]
+risk = "critical"
+confirm_word = "FORMAT"
+warning = "The Windows format command erases the whole drive you name. Every file on that drive is lost and cannot be recovered by Windows."
+
+[[watch]]
+id = "raw.diskpart"
+title = "diskpart (Windows command)"
+programs = ["diskpart", "diskpart.exe"]
+risk = "critical"
+confirm_word = "DISKPART"
+warning = "DiskPart changes disks and partitions directly and does not ask before it acts. One wrong line can erase a whole disk, including Windows."
+
+[[watch]]
+id = "raw.del-subfolders"
+title = "del /s (Windows command)"
+programs = ["del", "erase"]
+flags_any = ["/s"]
+risk = "caution"
+warning = "With /s, del removes matching files in this folder and in every folder below it. The files skip the Recycle Bin and cannot be restored."
+
+[[watch]]
+id = "raw.rd-tree"
+title = "rd /s (Windows command)"
+programs = ["rd", "rmdir"]
+flags_any = ["/s"]
+risk = "caution"
+warning = "With /s, rd removes the folder together with all files and folders inside it. Nothing goes to the Recycle Bin."
+
+[[watch]]
+id = "raw.reg-delete"
+title = "reg delete (Windows command)"
+programs = ["reg", "reg.exe"]
+flags_any = ["delete"]
+risk = "caution"
+warning = "This removes keys or values from the Windows Registry. Windows or installed programs can stop working if a needed entry is removed, and there is no undo."
+
+[[watch]]
+id = "raw.bcdedit"
+title = "bcdedit (Windows command)"
+programs = ["bcdedit", "bcdedit.exe"]
+flags_any = ["/set", "/delete", "/deletevalue", "/create", "/import", "/default", "/bootsequence", "/displayorder", "/timeout", "/copy"]
+risk = "caution"
+warning = "This changes the boot configuration of Windows. A wrong value can stop the PC from starting until it is repaired from recovery media."
+
+[[watch]]
+id = "raw.cipher-wipe"
+title = "cipher /w (Windows command)"
+programs = ["cipher", "cipher.exe"]
+flags_any = ["/w"]
+risk = "caution"
+warning = "This overwrites all free space on the drive so that deleted files can never be recovered. It can run for hours and cannot be reversed."
+
+[[watch]]
+id = "raw.vssadmin-delete"
+title = "vssadmin delete (Windows command)"
+programs = ["vssadmin", "vssadmin.exe"]
+flags_any = ["delete"]
+risk = "caution"
+warning = "This deletes shadow copies, which System Restore and Previous Versions depend on. Earlier restore points are lost for good."
+
+[[watch]]
+id = "raw.remove-item-recurse"
+title = "Remove-Item -Recurse (PowerShell)"
+programs = ["remove-item", "rm", "ri", "rmdir", "del", "erase", "rd"]
+flags_any = ["-recurse", "-rf", "-fr"]
+risk = "caution"
+warning = "With -Recurse, Remove-Item deletes the folder and everything below it without using the Recycle Bin. The items cannot be restored afterwards."
+
+[[watch]]
+id = "raw.format-volume"
+title = "Format-Volume (PowerShell)"
+programs = ["format-volume"]
+risk = "critical"
+confirm_word = "FORMAT"
+warning = "Format-Volume erases the selected volume completely. All data stored on it is removed and Windows cannot bring it back."
+
+[[watch]]
+id = "raw.clear-disk"
+title = "Clear-Disk (PowerShell)"
+programs = ["clear-disk"]
+risk = "critical"
+confirm_word = "CLEAR"
+warning = "Clear-Disk removes all partitions and data from an entire physical disk, not just one drive letter. Everything on that disk is lost."
+
+[[watch]]
+id = "raw.remove-partition"
+title = "Remove-Partition (PowerShell)"
+programs = ["remove-partition"]
+risk = "critical"
+confirm_word = "REMOVE"
+warning = "Remove-Partition deletes a partition and the drive letter that belongs to it. All files stored on that partition become unreachable."

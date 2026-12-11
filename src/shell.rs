@@ -1,0 +1,492 @@
+//! The read-understand-run loop.
+
+use crate::brand;
+use crate::commands;
+use crate::config::Config;
+use crate::history::History;
+use crate::platform;
+use crate::registry::{CommandSpec, PatTok, Registry, Risk};
+use crate::risk::{self, Question};
+use crate::runner::{self, Internal, Route, SystemLookup, Via};
+use crate::ui::{self, Io, Style, Theme};
+use crate::understand::{self, Args, Match, Outcome};
+use std::path::{Path, PathBuf};
+
+/// Result of a command: nothing, or a message for the user.
+pub type CmdResult = Result<(), String>;
+
+/// One running shell: its console, settings, history and current folder.
+pub struct Session<'a> {
+    pub io: &'a mut dyn Io,
+    pub reg: Registry,
+    pub config: Config,
+    pub history: History,
+    /// The current folder. Kept here, not in the process, so that every
+    /// command and every child program uses the same one.
+    pub folder: PathBuf,
+    pub previous_folder: Option<PathBuf>,
+    pub folder_stack: Vec<PathBuf>,
+    /// Where settings and history are kept. `None` keeps nothing on disk.
+    pub data_dir: Option<PathBuf>,
+    /// Set by tests to point `clean temp` at a folder of their own.
+    pub temp_override: Option<PathBuf>,
+    pub exit_requested: bool,
+    pub last_exit_code: i32,
+}
+
+impl<'a> Session<'a> {
+    pub fn new(
+        io: &'a mut dyn Io,
+        data_dir: Option<PathBuf>,
+        folder: PathBuf,
+    ) -> Result<Session<'a>, String> {
+        let mut reg = Registry::embedded().map_err(|e| e.join("\n"))?;
+        apply_brand(&mut reg);
+        let config = data_dir.as_deref().map(Config::load).unwrap_or_default();
+        let history = History::open(data_dir.as_deref(), config.history_limit);
+        Ok(Session {
+            io,
+            reg,
+            config,
+            history,
+            folder,
+            previous_folder: None,
+            folder_stack: Vec::new(),
+            data_dir,
+            temp_override: None,
+            exit_requested: false,
+            last_exit_code: 0,
+        })
+    }
+
+    pub fn theme(&self) -> Theme {
+        ui::theme_by_name(&self.config.theme).unwrap_or(ui::THEMES[0])
+    }
+
+    pub fn paint(&self, style: Style, text: &str) -> String {
+        self.theme().paint(style, text, self.io.colour())
+    }
+
+    /// Prints one line, indented like every message of the shell.
+    pub fn say(&mut self, text: &str) {
+        self.io.write(&format!("  {text}\n"));
+    }
+
+    pub fn say_styled(&mut self, style: Style, text: &str) {
+        let painted = self.paint(style, text);
+        self.say(&painted);
+    }
+
+    pub fn blank(&mut self) {
+        self.io.write("\n");
+    }
+
+    /// Saves the settings. A failure is reported but does not stop the shell.
+    pub fn save_config(&mut self) {
+        if let Some(dir) = self.data_dir.clone() {
+            if let Err(e) = self.config.save(&dir) {
+                self.say(&format!("The settings could not be saved: {e}."));
+            }
+        }
+    }
+
+    /// The user's home folder.
+    pub fn home(&self) -> Option<PathBuf> {
+        let name = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+        std::env::var_os(name)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    }
+
+    /// Turns what the user typed into a full path: quotes are removed,
+    /// `%NAME%` and `~` are filled in, and a relative path starts at the
+    /// current folder.
+    pub fn resolve(&self, typed: &str) -> PathBuf {
+        let text = typed.trim().trim_matches('"');
+        let text = runner::expand_variables(text, &|name| std::env::var(name).ok());
+        let mut path = PathBuf::from(&text);
+        if let Some(rest) = text.strip_prefix('~') {
+            if rest.is_empty() || rest.starts_with(['/', '\\']) {
+                if let Some(home) = self.home() {
+                    path = home.join(rest.trim_start_matches(['/', '\\']));
+                }
+            }
+        }
+        if path.is_relative() {
+            path = self.folder.join(path);
+        }
+        runner::tidy_path(&path)
+    }
+
+    /// Changes the current folder. The message is ready for the user.
+    pub fn change_folder(&mut self, target: &Path) -> CmdResult {
+        if !target.exists() {
+            return Err(format!(
+                "The folder \"{}\" does not exist.",
+                target.display()
+            ));
+        }
+        if !target.is_dir() {
+            return Err(format!("\"{}\" is a file, not a folder.", target.display()));
+        }
+        if std::fs::read_dir(target).is_err() {
+            return Err(format!(
+                "The folder \"{}\" cannot be opened. Windows did not allow access.",
+                target.display()
+            ));
+        }
+        if target != self.folder {
+            self.previous_folder = Some(std::mem::replace(&mut self.folder, target.to_path_buf()));
+        }
+        Ok(())
+    }
+
+    /// Runs the shell until the user leaves.
+    pub fn run(&mut self) {
+        if self.config.banner {
+            let banner = ui::banner(&self.theme(), self.io.colour());
+            self.io.write(&banner);
+        }
+        while !self.exit_requested {
+            let prompt = ui::prompt(&self.theme(), self.io.colour(), &self.folder);
+            self.io.write(&prompt);
+            match self.io.read_line() {
+                Some(line) => self.execute_line(&line),
+                None => {
+                    self.io.write("\n");
+                    break;
+                }
+            }
+        }
+    }
+
+    /// Understands one typed line and acts on it.
+    pub fn execute_line(&mut self, line: &str) {
+        let line = line.trim();
+        if line.is_empty() {
+            return;
+        }
+        self.history.add(line);
+        // A Ctrl+C pressed during an earlier command must not stop this one.
+        platform::take_interrupt();
+
+        // `cmd: ...` and `ps: ...` send a line straight to Windows.
+        for (prefix, via) in [("cmd:", Via::Cmd), ("ps:", Via::PowerShell)] {
+            if line.len() > prefix.len() && line[..prefix.len()].eq_ignore_ascii_case(prefix) {
+                let rest = line[prefix.len()..].trim();
+                if !rest.is_empty() {
+                    self.run_windows(rest, via);
+                }
+                return;
+            }
+        }
+
+        if let Some(outcome) = understand::exact(&self.reg, line) {
+            return self.act_on(outcome);
+        }
+        let (word, rest) = runner::first_word(line);
+        let bare_windows_command =
+            rest.is_empty() && runner::WORKS_ALONE.contains(&word.to_lowercase().as_str());
+        if !bare_windows_command {
+            if let Some(outcome) = understand::partial(&self.reg, line) {
+                return self.act_on(outcome);
+            }
+        }
+
+        let lookup = SystemLookup {
+            folder: self.folder.clone(),
+        };
+        match runner::classify(line, &lookup) {
+            Route::Internal(action) => self.run_internal(action),
+            Route::Cmd => self.run_windows(line, Via::Cmd),
+            Route::PowerShell => self.run_windows(line, Via::PowerShell),
+            // A dangerous Windows command is always stopped and explained,
+            // even when its program could not be found from this folder.
+            Route::NotFound if risk::watch_hit(&self.reg, line).is_some() => {
+                self.run_windows(line, Via::Cmd)
+            }
+            Route::NotFound => match understand::fuzzy(&self.reg, line) {
+                Some(outcome) => self.act_on(outcome),
+                None => self.unknown(line),
+            },
+        }
+    }
+
+    fn act_on(&mut self, outcome: Outcome) {
+        match outcome {
+            Outcome::Run(m) => self.run_match(&m),
+            Outcome::Corrected(m) => {
+                let shown = self.describe(&m);
+                let note = self.paint(Style::Dim, &format!("Understood as: {shown}"));
+                self.say(&note);
+                self.run_match(&m);
+            }
+            Outcome::Choices(list) => self.ask_choices(list),
+            Outcome::Incomplete(index) => self.show_usage(index),
+        }
+    }
+
+    /// The command as the user could have typed it, for example
+    /// `delete report.txt`.
+    pub fn describe(&self, m: &Match) -> String {
+        let command = &self.reg.commands[m.index];
+        if !m.complete {
+            return command.name.clone();
+        }
+        let position = command
+            .patterns
+            .iter()
+            .position(|p| *p == m.args.phrase)
+            .unwrap_or(0);
+        command.parsed[position]
+            .iter()
+            .map(|token| match token {
+                PatTok::Lit(word) => word.clone(),
+                PatTok::Slot(name) => {
+                    let value = m.args.get(name).unwrap_or_default();
+                    if value.contains(char::is_whitespace) {
+                        format!("\"{value}\"")
+                    } else {
+                        value.to_string()
+                    }
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    fn show_usage(&mut self, index: usize) {
+        let command = self.reg.commands[index].clone();
+        self.say(&format!(
+            "{} needs a little more. {}",
+            self.paint(Style::Accent, &command.name),
+            command.summary
+        ));
+        self.say(&format!("How to type it: {}", command.usage));
+        if let Some(example) = command.examples.first() {
+            self.say(&format!("Example: {example}"));
+        }
+    }
+
+    fn ask_choices(&mut self, list: Vec<Match>) {
+        let chosen = if let [only] = list.as_slice() {
+            let shown = self.describe(only);
+            let question = format!(
+                "  Did you mean: {}? (yes/no): ",
+                self.paint(Style::Accent, &shown)
+            );
+            self.io.write(&question);
+            match self.io.read_line() {
+                Some(reply) if risk::is_yes(&reply) => Some(only.clone()),
+                _ => None,
+            }
+        } else {
+            self.say("Did you mean:");
+            let width = list
+                .iter()
+                .map(|m| self.describe(m).chars().count())
+                .max()
+                .unwrap_or(0);
+            for (number, m) in list.iter().enumerate() {
+                let shown = ui::fit(&self.describe(m), width);
+                let summary = self.reg.commands[m.index].summary.clone();
+                let line = format!(
+                    "  {}. {}  {}",
+                    number + 1,
+                    self.paint(Style::Accent, &shown),
+                    self.paint(Style::Dim, &summary)
+                );
+                self.say(&line);
+            }
+            self.io.write("  Type a number, or press Enter to cancel: ");
+            self.io
+                .read_line()
+                .and_then(|reply| reply.trim().parse::<usize>().ok())
+                .and_then(|n| n.checked_sub(1))
+                .and_then(|i| list.get(i).cloned())
+        };
+        match chosen {
+            None => self.say_styled(Style::Dim, "Nothing was run."),
+            Some(m) if m.complete => self.run_match(&m),
+            Some(m) => {
+                // The command was named without its details. Run it when it
+                // can run alone, otherwise show how to type it.
+                let command = &self.reg.commands[m.index];
+                let alone = command
+                    .parsed
+                    .iter()
+                    .position(|p| p.iter().all(|t| matches!(t, PatTok::Lit(_))));
+                match alone {
+                    Some(position) => {
+                        let args = Args::for_phrase(&command.patterns[position]);
+                        self.run_match(&Match {
+                            index: m.index,
+                            args,
+                            edits: 0,
+                            complete: true,
+                        });
+                    }
+                    None => self.show_usage(m.index),
+                }
+            }
+        }
+    }
+
+    /// Runs one of the shell's own commands, asking first when it is risky.
+    pub fn run_match(&mut self, m: &Match) {
+        let command: CommandSpec = self.reg.commands[m.index].clone();
+        let Some(handler) = commands::handler(&command.id) else {
+            self.say(&format!(
+                "The command \"{}\" is not available in this version.",
+                command.name
+            ));
+            return;
+        };
+
+        let detail = match handler.preview {
+            Some(preview) => match preview(self, &m.args) {
+                Ok(detail) => detail,
+                Err(message) => {
+                    self.say(&message);
+                    return;
+                }
+            },
+            None => None,
+        };
+
+        if command.risk != Risk::Safe {
+            let title = self.describe(m);
+            let warning = risk::fill(command.warning.as_deref().unwrap_or_default(), &m.args);
+            let question = Question {
+                risk: command.risk,
+                title: &title,
+                detail: detail.as_deref(),
+                warning: &warning,
+                confirm_word: command.confirm_word.as_deref(),
+                admin: command.admin && !platform::is_elevated(),
+            };
+            let theme = self.theme();
+            if !risk::confirm(self.io, &theme, &question) {
+                return;
+            }
+        }
+
+        if let Err(message) = (handler.run)(self, &m.args) {
+            self.say(&message);
+        }
+    }
+
+    fn run_internal(&mut self, action: Internal) {
+        let result = match action {
+            Internal::ShowFolder => {
+                let text = self.folder.display().to_string();
+                self.say(&text);
+                Ok(())
+            }
+            Internal::ChangeFolder(target) => {
+                let path = self.resolve(&target);
+                self.change_folder(&path)
+            }
+            Internal::ChangeDrive(letter) => {
+                let path = PathBuf::from(format!("{letter}:\\"));
+                self.change_folder(&path)
+                    .map_err(|_| format!("Drive {letter}: is not available."))
+            }
+            Internal::SetVariable(name, value) => {
+                // The shell is single-threaded here, and child programs
+                // inherit the changed variable, exactly as in cmd.
+                if value.is_empty() {
+                    std::env::remove_var(&name);
+                } else {
+                    std::env::set_var(&name, &value);
+                }
+                Ok(())
+            }
+            Internal::PushFolder(target) => {
+                let path = self.resolve(&target);
+                let before = self.folder.clone();
+                self.change_folder(&path)
+                    .map(|()| self.folder_stack.push(before))
+            }
+            Internal::PopFolder => match self.folder_stack.pop() {
+                Some(path) => self.change_folder(&path),
+                None => Ok(()),
+            },
+        };
+        if let Err(message) = result {
+            self.say(&message);
+        }
+    }
+
+    /// Hands a line to Windows, after the watch-list check.
+    fn run_windows(&mut self, line: &str, via: Via) {
+        if let Some(entry) = risk::watch_hit(&self.reg, line).cloned() {
+            let question = Question {
+                risk: entry.risk,
+                title: &entry.title,
+                detail: Some(&format!("You typed: {line}")),
+                warning: &entry.warning,
+                confirm_word: entry.confirm_word.as_deref(),
+                admin: false,
+            };
+            let theme = self.theme();
+            if !risk::confirm(self.io, &theme, &question) {
+                return;
+            }
+        }
+        match runner::run(line, &self.folder, via) {
+            Ok(code) => self.last_exit_code = code,
+            Err(e) => {
+                let shell = match via {
+                    Via::Cmd => "the Windows command processor",
+                    Via::PowerShell => "PowerShell",
+                };
+                self.say(&format!("{} could not start {shell}: {e}.", brand::NAME));
+            }
+        }
+    }
+
+    fn unknown(&mut self, line: &str) {
+        let (word, _) = runner::first_word(line);
+        self.say(&format!(
+            "\"{word}\" is not a command of {}, and Windows has no command or program with that name.",
+            brand::NAME
+        ));
+        let close = understand::suggestions(&self.reg, line, 3);
+        if close.is_empty() {
+            let hint = format!(
+                "Type {} to see every command.",
+                self.paint(Style::Accent, "help")
+            );
+            self.say(&hint);
+        } else {
+            let names: Vec<String> = close
+                .iter()
+                .map(|i| self.paint(Style::Accent, &self.reg.commands[*i].name))
+                .collect();
+            self.say(&format!("Closest commands: {}.", names.join(", ")));
+            let hint = format!(
+                "Type {} followed by a command name to see how it is used.",
+                self.paint(Style::Accent, "help")
+            );
+            self.say(&hint);
+        }
+    }
+}
+
+/// Puts the product name into the texts of the command lists.
+fn apply_brand(reg: &mut Registry) {
+    let swap = |text: &mut String| {
+        if text.contains(brand::PLACEHOLDER) {
+            *text = text.replace(brand::PLACEHOLDER, brand::NAME);
+        }
+    };
+    for group in &mut reg.groups {
+        swap(&mut group.summary);
+    }
+    for command in &mut reg.commands {
+        swap(&mut command.summary);
+        swap(&mut command.behind);
+        swap(&mut command.usage);
+    }
+}

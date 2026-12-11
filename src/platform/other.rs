@@ -1,0 +1,89 @@
+//! Stand-ins used when the program is built for a system other than Windows.
+
+use super::{
+    civil_from_unix, AppWindow, DriveInfo, LocalTime, PlatformError, PlatformResult, ProcessInfo,
+    RecycleInfo,
+};
+use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Prepares the console. Returns true when colours can be used.
+pub fn setup_console(_title: &str) -> bool {
+    true
+}
+
+pub fn clear_screen() -> &'static str {
+    "\x1b[2J\x1b[3J\x1b[H"
+}
+
+/// The time shown for files. Without Windows this is UTC.
+pub fn local_time(time: SystemTime) -> LocalTime {
+    let seconds = match time.duration_since(UNIX_EPOCH) {
+        Ok(d) => d.as_secs() as i64,
+        Err(e) => -(e.duration().as_secs() as i64),
+    };
+    civil_from_unix(seconds)
+}
+
+pub fn is_elevated() -> bool {
+    false
+}
+
+pub fn current_pid() -> u32 {
+    std::process::id()
+}
+
+pub fn recycle(_path: &Path) -> PlatformResult<()> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn recycle_bin_info() -> PlatformResult<RecycleInfo> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn empty_recycle_bin() -> PlatformResult<()> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn open_item(_target: &str, _folder: &Path) -> PlatformResult<()> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn launch(
+    _program: &str,
+    _arguments: &str,
+    _folder: &Path,
+    _elevated: bool,
+) -> PlatformResult<()> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn processes() -> PlatformResult<Vec<ProcessInfo>> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn app_windows() -> PlatformResult<Vec<AppWindow>> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn terminate(_pid: u32) -> PlatformResult<()> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn processor_count() -> u32 {
+    std::thread::available_parallelism()
+        .map(|n| n.get() as u32)
+        .unwrap_or(1)
+}
+
+pub fn tcp_listeners() -> PlatformResult<Vec<(u16, u32)>> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn drives() -> PlatformResult<Vec<DriveInfo>> {
+    Err(PlatformError::Unsupported)
+}
+
+pub fn eject(_letter: char) -> PlatformResult<()> {
+    Err(PlatformError::Unsupported)
+}

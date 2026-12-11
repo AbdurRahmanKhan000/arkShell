@@ -1,0 +1,90 @@
+# Drives and disk space.
+
+[group]
+id = "disk"
+title = "Disk"
+summary = "See drives and free space, find what fills a disk, and clean, check or format a drive."
+
+[[command]]
+id = "disk.drives"
+name = "drives"
+summary = "Lists the drives of this PC with their type, name and file system."
+usage = "drives"
+patterns = ["drives", "list drives", "my drives", "disks", "list disks", "volumes"]
+examples = ["drives"]
+behind = "Reads the list of drives from Windows, like `Get-Volume` or This PC in File Explorer."
+
+[[command]]
+id = "disk.disk-space"
+name = "disk space"
+summary = "Shows the used and free space of every drive, or of one drive."
+usage = "disk space [drive]"
+patterns = ["disk space", "disk space {drive}", "free space", "free space on {drive}", "space on {drive}", "storage", "how much space is left", "how much space is left on {drive}"]
+examples = ["disk space", "disk space D"]
+behind = "Reads the size and free space of each drive from Windows, as the drive Properties window shows."
+
+[[command]]
+id = "disk.folder-sizes"
+name = "folder sizes"
+summary = "Shows the size of each folder inside a folder, largest first."
+usage = "folder sizes [folder]"
+patterns = ["folder sizes", "folder sizes {path}", "folder sizes in {path}", "size of folders", "size of folders in {path}", "what takes space", "what takes space in {path}"]
+examples = ["folder sizes", "folder sizes in D:\\Projects"]
+behind = "Adds up the files inside every subfolder. Large folders can take some time to read."
+
+[[command]]
+id = "disk.big-files"
+name = "big files"
+summary = "Finds the largest files in a folder and its subfolders."
+usage = "big files [folder]"
+patterns = ["big files", "big files {path}", "big files in {path}", "largest files", "largest files in {path}", "biggest files", "biggest files in {path}", "large files", "large files in {path}"]
+examples = ["big files", "largest files in Downloads"]
+behind = "Walks through the folders and keeps the 20 largest files. Large folders can take some time to read."
+
+[[command]]
+id = "disk.eject-usb"
+name = "eject usb"
+summary = "Prepares a USB drive or memory card for safe removal."
+usage = "eject usb <drive letter>"
+patterns = ["eject usb {drive}", "eject {drive}", "eject drive {drive}", "safely remove {drive}", "remove usb {drive}"]
+examples = ["eject usb E"]
+changes = true
+behind = "Closes the removable drive and tells Windows to release it, the same as Eject in File Explorer."
+
+[[command]]
+id = "disk.clean-temp"
+name = "clean temp"
+summary = "Deletes the temporary files of your user account."
+usage = "clean temp"
+patterns = ["clean temp", "clean temporary files", "clear temp", "clear temporary files", "delete temporary files", "remove temporary files"]
+examples = ["clean temp"]
+risk = "caution"
+warning = "This deletes temporary files. Programs that are open right now may lose unsaved temporary work."
+changes = true
+behind = "Deletes what is inside your temporary folder (%TEMP%), like `del /s /q %TEMP%\\*`. Files that are in use are left alone."
+
+[[command]]
+id = "disk.check-disk"
+name = "check disk"
+summary = "Scans a drive for file system errors and reports them."
+usage = "check disk <drive letter>"
+patterns = ["check disk {drive}", "check drive {drive}", "scan disk {drive}", "scan drive {drive}", "check {drive} for errors"]
+examples = ["check disk C"]
+risk = "caution"
+admin = true
+warning = "This scans drive {drive} for errors, which can take a long time and slows the PC while it runs. It reports problems only and does not repair them."
+behind = "Runs `chkdsk` for the drive in read-only mode in a separate administrator window."
+
+[[command]]
+id = "disk.format-drive"
+name = "format drive"
+summary = "Erases a drive and prepares it as empty."
+usage = "format drive <drive letter> [as ntfs | exfat | fat32]"
+patterns = ["format drive {drive}", "format drive {drive} as {filesystem}", "format disk {drive}", "format disk {drive} as {filesystem}", "format usb {drive}", "format usb {drive} as {filesystem}", "erase drive {drive}", "wipe drive {drive}"]
+examples = ["format drive E", "format drive E as exfat"]
+risk = "critical"
+admin = true
+confirm_word = "FORMAT"
+warning = "This erases everything on drive {drive}. Photos, documents and programs on it are gone for good."
+changes = true
+behind = "Runs the Windows `format` tool (quick format) for the drive in a separate administrator window. The Windows drive itself is always refused."

@@ -1,0 +1,110 @@
+# Running programs.
+
+[group]
+id = "processes"
+title = "Processes"
+summary = "See what is running, find what uses memory or a port, and close or start programs."
+
+[[command]]
+id = "processes.running-apps"
+name = "running apps"
+summary = "Lists the apps that have an open window, or every running process."
+usage = "running apps | all processes"
+patterns = ["running apps", "running programs", "open apps", "apps running", "all processes", "running processes", "processes", "task list"]
+examples = ["running apps", "all processes"]
+behind = "Reads the list of running processes and open windows from Windows, the information `tasklist` and Task Manager show."
+
+[[command]]
+id = "processes.top-memory"
+name = "top memory"
+summary = "Shows the programs that use the most memory."
+usage = "top memory [number]"
+patterns = ["top memory", "top memory {count}", "top ram", "most memory", "what uses most memory", "what is using memory", "memory usage by app"]
+examples = ["top memory", "top memory 5"]
+behind = "Reads the memory in use by each process from Windows and sorts it, like the Memory column in Task Manager."
+
+[[command]]
+id = "processes.top-cpu"
+name = "top cpu"
+summary = "Shows the programs that use the most processor time right now."
+usage = "top cpu [number]"
+patterns = ["top cpu", "top cpu {count}", "top processor", "most cpu", "what uses most cpu", "what is using cpu", "cpu usage by app"]
+examples = ["top cpu", "top cpu 5"]
+behind = "Measures the processor time of each process over one second and sorts it, like the CPU column in Task Manager."
+
+[[command]]
+id = "processes.find-process"
+name = "find process"
+summary = "Finds running programs by name or by process number (PID)."
+usage = "find process <name or PID>"
+patterns = ["find process {name}", "find app {name}", "search process {name}", "is {name} running", "process {name}"]
+examples = ["find process chrome", "is notepad running"]
+behind = "Searches the list of running processes, like `tasklist /fi`."
+
+[[command]]
+id = "processes.not-responding"
+name = "not responding"
+summary = "Lists the apps whose window has stopped responding."
+usage = "not responding"
+patterns = ["not responding", "frozen apps", "hung apps", "apps not responding", "which apps are not responding"]
+examples = ["not responding"]
+behind = "Asks Windows which open windows are not answering, like `tasklist /fi \"status eq not responding\"`."
+
+[[command]]
+id = "processes.kill-app"
+name = "kill app"
+summary = "Closes one running program immediately, by name or by process number (PID)."
+usage = "kill app <name or PID>"
+patterns = ["kill app {target}", "kill {target}", "end task {target}", "end app {target}", "end process {target}", "force close {target}", "terminate {target}", "stop app {target}", "kill process {target}"]
+examples = ["kill app notepad", "end task 4312"]
+risk = "caution"
+warning = "This closes {target} immediately. Anything not saved inside it will be lost."
+changes = true
+behind = "Ends the process, the same as `taskkill /f /pid` or End task in Task Manager."
+
+[[command]]
+id = "processes.kill-all"
+name = "kill all"
+summary = "Closes every running copy of a program immediately."
+usage = "kill all <name>"
+patterns = ["kill all {name}", "end all {name}", "close all {name}", "terminate all {name}", "end all tasks named {name}"]
+examples = ["kill all chrome"]
+risk = "caution"
+warning = "This closes every running copy of {name} at once, including its background windows and tabs. Unsaved work in any of them will be lost."
+changes = true
+behind = "Ends every process with that name, the same as `taskkill /f /im`."
+
+[[command]]
+id = "processes.kill-port"
+name = "kill port"
+summary = "Closes the program that is listening on a network port."
+usage = "kill port <number>"
+patterns = ["kill port {port}", "free port {port}", "free up port {port}", "close port {port}", "release port {port}", "stop port {port}"]
+examples = ["kill port 3000"]
+risk = "caution"
+warning = "This closes the program that is using port {port}. A server or app that depends on it stops working and its unsaved data is lost."
+changes = true
+behind = "Finds the process that listens on the port, like `netstat -ano`, and ends it, like `taskkill /f /pid`."
+
+[[command]]
+id = "processes.run"
+name = "run"
+summary = "Starts a program, optionally with extra words passed to it."
+usage = "run <program> [arguments]"
+patterns = ["run {program}", "start program {program}", "launch {program}", "start app {program}"]
+examples = ["run notepad", "run notepad notes.txt"]
+changes = true
+behind = "Starts the program in its own window, the same as `start`."
+
+[[command]]
+id = "processes.run-as-admin"
+name = "run as admin"
+summary = "Starts a program with administrator permission."
+usage = "run as admin <program> [arguments]"
+patterns = ["run as admin {program}", "run as administrator {program}", "run {program} as admin", "run {program} as administrator", "start as admin {program}", "launch as admin {program}"]
+examples = ["run as admin cmd"]
+risk = "caution"
+admin = true
+warning = "This starts {program} with full administrator rights. It will be able to change system files and settings, so run only programs you trust."
+changes = true
+behind = "Starts the program elevated, the same as Run as administrator. Windows shows its own permission window first."
