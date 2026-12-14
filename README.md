@@ -20,7 +20,7 @@
 
 ## Why arkShell
 
-- **Plain words.** No switches to remember. Small typing mistakes are understood, and Tab completes commands and file names.
+- **Plain words.** No switches to remember. Small typing mistakes are understood.
 - **Safe by design.** Risky commands stop and explain themselves before anything happens.
 - **Fast and light.** One program file, no installation, no account.
 - **Nothing hidden.** `explain <command>` shows the real Windows command behind every easy one.
@@ -42,7 +42,7 @@ Dangerous raw Windows commands such as `format`, `del /s` and `shutdown /s` get 
 
 ## Get started
 
-1. Download `arkShell.exe` and put it in any folder.
+1. Download [`arkShell.exe`](https://github.com/AbdurRahmanKhan000/arkShell/releases/latest) from the latest release and put it in any folder.
 2. Double-click it. Windows may show an "unknown publisher" notice. Choose **More info**, then **Run anyway**.
 3. Type `help`.
 
@@ -78,8 +78,6 @@ flowchart LR
 cargo test
 cargo build --release
 ```
-
-The copy handed to users is sealed with its own SHA-256 fingerprint (`python tools/stamp.py arkShell.exe`); a sealed copy checks itself at start and refuses to run if it has been changed. A copy you build from source has no seal and runs normally.
 
 ## Author
 
