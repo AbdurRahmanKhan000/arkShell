@@ -20,7 +20,7 @@
 
 ## Why arkShell
 
-- **Plain words.** No switches to remember. Small typing mistakes are understood.
+- **Plain words.** No switches to remember. Small typing mistakes are understood, and Tab completes commands and file names.
 - **Safe by design.** Risky commands stop and explain themselves before anything happens.
 - **Fast and light.** One program file, no installation, no account.
 - **Nothing hidden.** `explain <command>` shows the real Windows command behind every easy one.
@@ -78,6 +78,8 @@ flowchart LR
 cargo test
 cargo build --release
 ```
+
+The copy handed to users is sealed with its own SHA-256 fingerprint (`python tools/stamp.py arkShell.exe`); a sealed copy checks itself at start and refuses to run if it has been changed. A copy you build from source has no seal and runs normally.
 
 ## Author
 

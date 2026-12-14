@@ -4,6 +4,7 @@ use crate::brand;
 use crate::commands;
 use crate::config::Config;
 use crate::console::{self, ConsoleControl, Guard};
+use crate::editor::{phrase_opening, CompletionSource};
 use crate::history::History;
 use crate::platform;
 use crate::registry::{CommandSpec, PatTok, Registry, Risk};
@@ -220,10 +221,33 @@ impl<'a> Session<'a> {
     /// Runs the shell until the user leaves.
     pub fn run(&mut self) {
         self.show_banner();
+        // What Tab can complete: every command name and the opening
+        // words of every phrasing, plus the group names for `help`.
+        let mut phrases: Vec<String> = Vec::new();
+        for command in &self.reg.commands {
+            phrases.push(command.name.clone());
+            for pattern in &command.patterns {
+                let opening = phrase_opening(pattern);
+                if !opening.is_empty() {
+                    phrases.push(opening);
+                }
+            }
+        }
+        phrases.sort();
+        phrases.dedup();
+        let mut groups: Vec<String> = vec!["all".to_string()];
+        groups.extend(self.reg.groups.iter().map(|g| g.id.clone()));
+        groups.sort();
+        groups.dedup();
         while !self.exit_requested {
             let prompt = ui::prompt(&self.theme(), self.io.colour(), &self.folder);
-            self.io.write(&prompt);
-            match self.io.read_line() {
+            let source = CompletionSource {
+                phrases: phrases.clone(),
+                groups: groups.clone(),
+                folder: self.folder.clone(),
+                history: self.history.entries().to_vec(),
+            };
+            match self.io.read_command(&prompt, &source) {
                 Some(line) => self.execute_line(&line),
                 None => {
                     self.io.write("\n");

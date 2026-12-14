@@ -1,6 +1,6 @@
 # arkShell command reference
 
-Every command of arkShell 0.4.0, grouped as in `help`. This file is checked against the command lists in `commands/` by the tests, so it cannot drift from the program.
+Every command of arkShell 0.5.0, grouped as in `help`. This file is checked against the command lists in `commands/` by the tests, so it cannot drift from the program.
 
 How to read it:
 

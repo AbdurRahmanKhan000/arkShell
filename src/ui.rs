@@ -1,6 +1,7 @@
 //! Window title, banner, colours and prompt, and the input/output layer.
 
 use crate::brand;
+use crate::editor::{self, CompletionSource};
 use std::collections::VecDeque;
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
@@ -11,6 +12,14 @@ pub trait Io {
     fn write(&mut self, text: &str);
     /// Reads one line. `None` means the input has ended.
     fn read_line(&mut self) -> Option<String>;
+    /// Reads one command line at the prompt, showing the prompt first.
+    /// The plain version writes the prompt and reads a whole line; the
+    /// real console overrides it with the line editor (Tab completion,
+    /// history keys) when it is an interactive console.
+    fn read_command(&mut self, prompt: &str, _source: &CompletionSource) -> Option<String> {
+        self.write(prompt);
+        self.read_line()
+    }
     /// True when colours may be used.
     fn colour(&self) -> bool {
         false
@@ -77,6 +86,31 @@ impl Io for ConsoleIo {
                 }
             }
         }
+    }
+
+    fn read_command(&mut self, prompt: &str, source: &CompletionSource) -> Option<String> {
+        // The editor needs a real console on both sides. Piped or
+        // redirected input keeps the plain line reading, exactly as
+        // before, so scripts behave identically.
+        if self.terminal && std::io::stdin().is_terminal() {
+            if let Some(mut keys) = crate::platform::KeyReader::new() {
+                let width = self.width().unwrap_or(100);
+                let mut write = |text: &str| {
+                    let mut out = std::io::stdout().lock();
+                    let _ = out.write_all(text.as_bytes());
+                    let _ = out.flush();
+                };
+                return editor::read_line_with_editor(
+                    prompt,
+                    source,
+                    width,
+                    &mut || keys.read_key(),
+                    &mut write,
+                );
+            }
+        }
+        self.write(prompt);
+        self.read_line()
     }
 
     fn colour(&self) -> bool {

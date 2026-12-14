@@ -6,6 +6,8 @@ use super::{
     ProcessInfo, RecycleInfo, TCP4_ROW, TCP6_ROW,
 };
 use crate::console::{ConsoleControl, ConsoleState, FontInfo, Host};
+use crate::editor::Key;
+use std::collections::VecDeque;
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
@@ -25,9 +27,10 @@ use windows_sys::Win32::Storage::FileSystem::{
 };
 use windows_sys::Win32::System::Console::{
     GetConsoleCP, GetConsoleMode, GetConsoleOutputCP, GetConsoleScreenBufferInfo, GetConsoleWindow,
-    GetCurrentConsoleFontEx, GetStdHandle, SetConsoleCP, SetConsoleCtrlHandler, SetConsoleMode,
-    SetConsoleOutputCP, SetConsoleTitleW, SetCurrentConsoleFontEx, CONSOLE_FONT_INFOEX,
-    CONSOLE_SCREEN_BUFFER_INFO, STD_OUTPUT_HANDLE,
+    GetCurrentConsoleFontEx, GetStdHandle, ReadConsoleInputW, SetConsoleCP, SetConsoleCtrlHandler,
+    SetConsoleMode, SetConsoleOutputCP, SetConsoleTitleW, SetCurrentConsoleFontEx,
+    CONSOLE_FONT_INFOEX, CONSOLE_SCREEN_BUFFER_INFO, INPUT_RECORD, STD_INPUT_HANDLE,
+    STD_OUTPUT_HANDLE,
 };
 use windows_sys::Win32::System::Diagnostics::Debug::SetErrorMode;
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
@@ -51,6 +54,14 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 // Values from the Windows headers, named here so the code below reads clearly.
 const ENABLE_VIRTUAL_TERMINAL_PROCESSING: u32 = 0x0004;
+const ENABLE_PROCESSED_INPUT: u32 = 0x0001;
+const ENABLE_LINE_INPUT: u32 = 0x0002;
+const ENABLE_ECHO_INPUT: u32 = 0x0004;
+const ENABLE_QUICK_EDIT_MODE: u32 = 0x0040;
+const ENABLE_EXTENDED_FLAGS: u32 = 0x0080;
+const KEY_EVENT: u16 = 0x0001;
+const LEFT_CTRL_PRESSED: u32 = 0x0008;
+const RIGHT_CTRL_PRESSED: u32 = 0x0004;
 const SW_MAXIMIZE: i32 = 3;
 const SW_RESTORE: i32 = 9;
 const CTRL_C_EVENT: u32 = 0;
@@ -283,6 +294,142 @@ impl ConsoleControl for SystemConsole {
                 ShowWindow(window, SW_MAXIMIZE);
             }
         }
+    }
+}
+
+/// Reads single keys from the console for the line editor.
+///
+/// While it exists, the console input is in key-by-key mode: no echo, no
+/// line editing by Windows, and Ctrl+C arrives as a key instead of
+/// stopping the program, so the editor can throw the line away. The
+/// font, the code pages and the output mode are not touched. The old
+/// input mode is put back when the reader goes out of use, before any
+/// command runs, so child programs and the yes/no questions see the
+/// console exactly as they did before.
+pub struct KeyReader {
+    handle: HANDLE,
+    old_mode: u32,
+    pending: VecDeque<Key>,
+    high_surrogate: Option<u16>,
+}
+
+impl KeyReader {
+    /// `None` when the input is not a console.
+    pub fn new() -> Option<KeyReader> {
+        // SAFETY: `mode` is a valid place for the result, and the handle
+        // comes from Windows.
+        unsafe {
+            let handle = GetStdHandle(STD_INPUT_HANDLE);
+            if handle.is_null() || handle == INVALID_HANDLE_VALUE {
+                return None;
+            }
+            let mut mode = 0u32;
+            if GetConsoleMode(handle, &mut mode) == 0 {
+                return None;
+            }
+            let editor_mode = (mode
+                & !(ENABLE_PROCESSED_INPUT
+                    | ENABLE_LINE_INPUT
+                    | ENABLE_ECHO_INPUT
+                    | ENABLE_QUICK_EDIT_MODE))
+                | ENABLE_EXTENDED_FLAGS;
+            if SetConsoleMode(handle, editor_mode) == 0 {
+                return None;
+            }
+            Some(KeyReader {
+                handle,
+                old_mode: mode,
+                pending: VecDeque::new(),
+                high_surrogate: None,
+            })
+        }
+    }
+
+    /// The next key press, or `None` when the input has ended.
+    pub fn read_key(&mut self) -> Option<Key> {
+        if let Some(key) = self.pending.pop_front() {
+            return Some(key);
+        }
+        loop {
+            let mut record = INPUT_RECORD::default();
+            let mut read = 0u32;
+            // SAFETY: the record and the count are valid places for the
+            // result, and one record is asked for.
+            let ok = unsafe { ReadConsoleInputW(self.handle, &mut record, 1, &mut read) };
+            if ok == 0 || read == 0 {
+                return None;
+            }
+            if record.EventType != KEY_EVENT {
+                continue;
+            }
+            // SAFETY: the event type says this is a key event.
+            let event = unsafe { record.Event.KeyEvent };
+            if event.bKeyDown == 0 {
+                continue;
+            }
+            let Some(key) = self.translate(
+                event.wVirtualKeyCode,
+                // SAFETY: the character is part of the key event.
+                unsafe { event.uChar.UnicodeChar },
+                event.dwControlKeyState,
+            ) else {
+                continue;
+            };
+            for _ in 1..event.wRepeatCount.max(1) {
+                self.pending.push_back(key);
+            }
+            return Some(key);
+        }
+    }
+
+    fn translate(&mut self, code: u16, unit: u16, state: u32) -> Option<Key> {
+        let ctrl = state & (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED) != 0;
+        if ctrl {
+            return Some(match code {
+                0x43 => Key::Cancel,            // Ctrl+C
+                0x55 => Key::Clear,             // Ctrl+U
+                0x5A | 0x44 => Key::EndOfInput, // Ctrl+Z, Ctrl+D
+                _ => Key::Other,
+            });
+        }
+        let key = match code {
+            0x08 => Key::Backspace,
+            0x09 => Key::Tab,
+            0x0D => Key::Enter,
+            0x1B => Key::Clear,
+            0x23 => Key::End,
+            0x24 => Key::Home,
+            0x25 => Key::Left,
+            0x26 => Key::Up,
+            0x27 => Key::Right,
+            0x28 => Key::Down,
+            0x2E => Key::Delete,
+            _ => {
+                if (0xD800..0xDC00).contains(&unit) {
+                    self.high_surrogate = Some(unit);
+                    return None;
+                }
+                if (0xDC00..0xE000).contains(&unit) {
+                    let high = self.high_surrogate.take()?;
+                    let value =
+                        0x10000 + ((u32::from(high) - 0xD800) << 10) + (u32::from(unit) - 0xDC00);
+                    return char::from_u32(value).map(Key::Char);
+                }
+                self.high_surrogate = None;
+                match char::from_u32(u32::from(unit)) {
+                    Some(c) if !c.is_control() => Key::Char(c),
+                    _ => Key::Other,
+                }
+            }
+        };
+        Some(key)
+    }
+}
+
+impl Drop for KeyReader {
+    fn drop(&mut self) {
+        // SAFETY: the handle and mode are the ones read at the start.
+        unsafe { SetConsoleMode(self.handle, self.old_mode) };
     }
 }
 

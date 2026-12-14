@@ -88,6 +88,11 @@ impl History {
         }
     }
 
+    /// Every remembered line, oldest first.
+    pub fn entries(&self) -> &[String] {
+        &self.entries
+    }
+
     pub fn len(&self) -> usize {
         self.entries.len()
     }

@@ -2,6 +2,22 @@
 
 All notable changes to arkShell are listed here.
 
+## 0.5.0 - 2026-12-14
+
+Tab completion, and the delivered program file is sealed. Still 519 commands in 52 groups (373 safe, 127 caution, 19 critical); no command was added or removed.
+
+### Added
+
+- **Tab completion.** While typing at the prompt, Tab completes command names and the opening words of phrasings (`disk cl` becomes `disk cleanup`), group names after `help`, command names after `explain`, and file and folder names in the current folder or a typed subfolder. One match is filled in; several matches fill in their common part, and pressing Tab again lists them. A name with a space is quoted for you. Completion only fills in text; it never runs anything.
+- **Line editing at the prompt.** Left, Right, Home, End, Backspace and Delete work while typing, Up and Down walk through earlier commands, Ctrl+U or Escape clears the line, and Ctrl+C throws the line away and shows a fresh prompt. When the input is piped or redirected, lines are read exactly as before.
+- `help` now mentions Tab completion.
+
+### Changed
+
+- **The delivered `arkShell.exe` is sealed.** It carries a SHA-256 fingerprint of itself and checks it at start; if the file has been changed, it says so in one plain line and does not run. A copy built from source has no seal and runs normally; `tools/stamp.py` adds the seal to a built copy. The README build section explains this.
+- **The program file is harder to dig into.** Release builds strip symbols and debug information, and an internal error is reported in one plain line without file paths or internal names. The command lists and warnings are user-facing text and stay readable, as before.
+- **The README is the short one**, with the logo and pictures in `docs/images`. The full command list stays in `docs/COMMANDS.md`.
+
 ## 0.4.0 - 2026-12-11
 
 The window keeps its font and text size, font commands, and 158 more commands. 519 commands in 52 groups (373 safe, 127 caution, 19 critical).

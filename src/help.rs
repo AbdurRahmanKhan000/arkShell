@@ -52,7 +52,7 @@ pub fn overview(reg: &Registry, theme: &Theme, colour: bool) -> String {
         theme.paint(Style::Accent, "explain <command>", colour)
     ));
     out.push_str(
-        "  Windows commands such as dir, ipconfig, git or Get-Process run here as usual.\n  To send a line straight to Windows, start it with cmd: or ps:\n\n",
+        "  Windows commands such as dir, ipconfig, git or Get-Process run here as usual.\n  To send a line straight to Windows, start it with cmd: or ps:\n  Press Tab while typing to complete a command, a group after help, or a file name.\n\n",
     );
     out
 }

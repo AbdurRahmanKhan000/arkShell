@@ -1,6 +1,6 @@
 [package]
 name = "arkshell"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 authors = ["Abdur Rahman Khan"]
 description = "arkShell - easy commands for Windows"
@@ -47,6 +47,7 @@ winresource = { version = "0.1", default-features = false }
 
 [profile.release]
 opt-level = "z"
+debug = false
 lto = true
 codegen-units = 1
 panic = "abort"

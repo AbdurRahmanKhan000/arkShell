@@ -4,6 +4,7 @@ use super::{
     civil_from_unix, AppWindow, Battery, ConsoleFacts, DriveInfo, LocalTime, Memory, PlatformError,
     PlatformResult, ProcessInfo, RecycleInfo,
 };
+use crate::editor::Key;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -130,4 +131,18 @@ pub fn can_hibernate() -> bool {
 
 pub fn suspend(_hibernate: bool) -> PlatformResult<()> {
     Err(PlatformError::Unsupported)
+}
+
+/// Without Windows there is no key-by-key console reader, so the shell
+/// keeps reading whole lines.
+pub struct KeyReader;
+
+impl KeyReader {
+    pub fn new() -> Option<KeyReader> {
+        None
+    }
+
+    pub fn read_key(&mut self) -> Option<Key> {
+        None
+    }
 }

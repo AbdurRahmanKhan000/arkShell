@@ -2,6 +2,7 @@
 //! hands over to the shell.
 #![allow(non_snake_case)]
 
+use arkshell::integrity::{self, Seal};
 use arkshell::shell::Session;
 use arkshell::ui::{self, ConsoleIo};
 use arkshell::{brand, config, platform, VERSION};
@@ -23,6 +24,24 @@ fn usage() -> String {
 }
 
 fn main() -> ExitCode {
+    // An internal error is reported in one plain line, without file
+    // paths or internal names.
+    std::panic::set_hook(Box::new(|_| {
+        eprintln!(
+            "{} stopped because of an internal error. Nothing else was changed.",
+            brand::NAME
+        );
+    }));
+    // A stamped delivery copy checks its own fingerprint before
+    // anything else runs. A copy built from source has no stamp and
+    // runs normally.
+    if integrity::check_own_file() == Seal::Changed {
+        eprintln!(
+            "{} cannot start: this copy of the program appears to have been changed. Please download a fresh copy.",
+            brand::NAME
+        );
+        return ExitCode::from(4);
+    }
     let mut one_line: Option<String> = None;
     let mut banner = true;
     let mut arguments = std::env::args().skip(1);
