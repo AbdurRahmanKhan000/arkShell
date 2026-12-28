@@ -1,0 +1,207 @@
+# App packages: winget sources, pins, export and import, plus installed-app reports from the Registry.
+
+[group]
+id = "appstore"
+title = "App packages"
+summary = "Winget sources, pins, export and import, and reports about installed apps."
+
+[[command]]
+id = "appstore.sources"
+name = "app package sources"
+summary = "Lists the package sources winget searches when it looks for apps to install."
+usage = "app package sources"
+patterns = ["app package sources", "sources for app packages", "package sources for apps", "sources of winget", "app sources list"]
+examples = ["app package sources"]
+behind = "Runs `winget source list`. The usual sources are the winget catalogue and the Microsoft Store."
+run = "winget source list"
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+
+[[command]]
+id = "appstore.add-source"
+name = "add app package source"
+summary = "Adds a new package source to winget, so apps can be searched and installed from it."
+usage = "add app package source <name> at <url>"
+patterns = ["add app package source {name} at {url}", "add package source {name} at {url}", "add source {name} at {url} for apps", "new app package source {name} at {url}"]
+examples = ["add app package source Contoso at https://packages.contoso.example/feed"]
+risk = "caution"
+warning = "This adds {url} as a source winget trusts for app downloads, for every user of this PC. Add only sources you know, because a bad source can offer harmful installers."
+admin = true
+changes = true
+behind = "Runs `winget source add` with the name and address in an administrator window, as winget asks for administrator permission to change sources."
+run = "winget source add --name {name} --arg {url}"
+slots = { name = "word", url = "text" }
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+done = "The package source {name} was added."
+fail = "winget could not add that source. Check the address, and that no source with that name exists already."
+
+[[command]]
+id = "appstore.remove-source"
+name = "remove app package source"
+summary = "Removes one package source from winget, so it is no longer searched for apps."
+usage = "remove app package source <name>"
+patterns = ["take out app package source {name}", "app package source {name} removal", "drop app package source {name}", "forget app package source {name}"]
+examples = ["take out app package source Contoso"]
+risk = "caution"
+warning = "This removes the {name} source from winget for every user of this PC. Apps installed from it stay, but they can no longer be found or updated through that source."
+admin = true
+changes = true
+behind = "Runs `winget source remove` with the name in an administrator window, as winget asks for administrator permission to change sources."
+run = "winget source remove --name {name}"
+slots = { name = "word" }
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+done = "The package source {name} was removed."
+fail = "winget could not remove that source. The name must match one in the app package sources list exactly."
+
+[[command]]
+id = "appstore.pin-app"
+name = "pin app version"
+summary = "Pins an installed app to one version, so winget stops offering updates for it."
+usage = "pin app <id> to version <version>"
+patterns = ["pin app {app} to version {version}", "pin {app} at version {version}", "keep app {app} at version {version}", "hold app {app} on version {version}"]
+examples = ["pin app Microsoft.VisualStudioCode to version 1.85.0"]
+risk = "caution"
+warning = "This pins {app} to version {version}, so updates for it are no longer offered. The app then misses security fixes until it is unpinned again."
+changes = true
+behind = "Runs `winget pin add` with the package identifier and version. Use the exact identifier shown by the installed apps list or an app search."
+run = "winget pin add --id {app} --exact --version {version}"
+slots = { app = "word", version = "word" }
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+done = "The app {app} is pinned to version {version}."
+fail = "winget could not pin that app. Check the exact package identifier and that the version exists for it."
+
+[[command]]
+id = "appstore.pinned-apps"
+name = "pinned apps"
+summary = "Lists the apps whose version is pinned, so winget does not offer updates for them."
+usage = "pinned apps"
+patterns = ["pinned apps", "pinned app versions", "apps pinned by winget", "held app versions", "apps held back from updates"]
+examples = ["pinned apps"]
+behind = "Runs `winget pin list`. An empty list means no app is pinned."
+run = "winget pin list"
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+
+[[command]]
+id = "appstore.unpin-app"
+name = "unpin app"
+summary = "Removes the version pin from an app, so winget offers updates for it again."
+usage = "unpin app <id>"
+patterns = ["unpin app {app}", "unpin {app}", "take pin off app {app}", "release app {app} for updates"]
+examples = ["unpin app Microsoft.VisualStudioCode"]
+risk = "caution"
+warning = "This removes the version pin from {app}, so the next update of all apps can replace it with a newer version. Save your work in the app before updating it."
+changes = true
+behind = "Runs `winget pin remove` with the package identifier. The app itself is not updated by this command."
+run = "winget pin remove --id {app} --exact"
+slots = { app = "word" }
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+done = "The app {app} is no longer pinned."
+fail = "winget could not unpin that app. Check the exact package identifier against the pinned apps list."
+
+[[command]]
+id = "appstore.export-apps"
+name = "export installed apps"
+summary = "Writes the list of installed apps to a file, so the same set can be installed on another PC."
+usage = "export installed apps to <file>"
+patterns = ["export installed apps to {file}", "save installed apps to {file}", "export app list to {file}", "backup installed apps to {file}"]
+examples = ["export installed apps to apps.json"]
+risk = "caution"
+warning = "This writes the installed app list to {file}, replacing that file if it already exists. The file holds app names and versions only, not app settings or data."
+changes = true
+behind = "Runs `winget export` with the file name. The file can later be used with the import apps command on this or another PC."
+run = "winget export --output {file} --accept-source-agreements"
+slots = { file = "path" }
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+done = "The installed app list was written to {file}."
+
+[[command]]
+id = "appstore.import-apps"
+name = "import apps from file"
+summary = "Installs every app listed in a file written by the export installed apps command."
+usage = "import apps from <file>"
+patterns = ["import apps from {file}", "bulk install apps from {file}", "restore apps from {file}", "import app list from {file}"]
+examples = ["import apps from apps.json"]
+risk = "caution"
+warning = "This downloads and installs every app listed in {file}, accepting their licence agreements for you. Use only a file you made or trust, as installers can change system settings."
+changes = true
+behind = "Runs `winget import` with the file. Apps that are already installed are left as they are, and Windows may ask for administrator permission during an install."
+run = "winget import --import-file {file} --accept-package-agreements --accept-source-agreements"
+slots = { file = "existing" }
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+fail = "winget could not import that file. It must be a file written by winget export, and some apps in it may no longer be available."
+
+[[command]]
+id = "appstore.app-size"
+name = "size of app on disk"
+summary = "Shows how much disk space an installed app reports using, with its publisher and version."
+usage = "size of app <name> on disk"
+patterns = ["size of app {name} on disk", "disk size of app {name}", "installed size of app {name}", "space used by app {name}", "how much space does app {name} use"]
+examples = ["size of app Visual Studio Code on disk"]
+behind = "Reads the uninstall entries of the Registry and shows the size each matching app reported when it was installed. Some apps report no size, and data the app created later is not counted."
+run = "$n = {name}; $paths = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'; Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like ('*' + $n + '*') } | Select-Object @{ n = 'App'; e = { $_.DisplayName } }, Publisher, DisplayVersion, @{ n = 'SizeMB'; e = { if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024, 1) } else { 'not reported' } } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "appstore.recently-installed"
+name = "recently installed apps"
+summary = "Lists the twenty most recently installed apps, newest first, with publisher and version."
+usage = "recently installed apps"
+patterns = ["recently installed apps", "newest installed apps", "latest installed programs", "apps installed recently", "recent app installations"]
+examples = ["recently installed apps"]
+behind = "Reads the install dates in the uninstall entries of the Registry. Apps that recorded no install date, and Microsoft Store apps, are not shown."
+run = "$paths = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'; Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.InstallDate -match '^\\d{8}$' } | ForEach-Object { [pscustomobject]@{ App = $_.DisplayName; Publisher = $_.Publisher; Version = $_.DisplayVersion; Installed = [datetime]::ParseExact($_.InstallDate, 'yyyyMMdd', $null) } } | Sort-Object Installed -Descending | Select-Object -First 20 | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "appstore.apps-by-publisher"
+name = "apps by publisher"
+summary = "Lists the installed apps from one publisher, with their versions and install dates."
+usage = "apps by publisher <publisher>"
+patterns = ["apps by publisher {publisher}", "apps from publisher {publisher}", "installed apps by {publisher}", "programs by publisher {publisher}"]
+examples = ["apps by publisher Microsoft"]
+behind = "Reads the uninstall entries of the Registry and keeps the apps whose publisher contains the words typed. Microsoft Store apps are not in that list."
+run = "$p = {publisher}; $paths = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'; Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.Publisher -like ('*' + $p + '*') } | Select-Object @{ n = 'App'; e = { $_.DisplayName } }, Publisher, DisplayVersion, InstallDate | Sort-Object App | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "appstore.store-updates"
+name = "store app updates available"
+summary = "Lists the Microsoft Store apps that have a newer version available, without installing anything."
+usage = "store app updates available"
+patterns = ["store app updates available", "updates for store apps", "microsoft store app updates", "available store app updates", "which store apps can update"]
+examples = ["store app updates available"]
+behind = "Runs `winget upgrade` limited to the Microsoft Store source, which only lists what could be updated. Nothing is downloaded or installed."
+run = "winget upgrade --source msstore --accept-source-agreements"
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+
+[[command]]
+id = "appstore.chocolatey-packages"
+name = "chocolatey packages"
+summary = "Lists the packages installed with Chocolatey on this PC, with their versions."
+usage = "chocolatey packages"
+patterns = ["chocolatey packages", "installed chocolatey packages", "packages installed with chocolatey", "packages from chocolatey"]
+examples = ["chocolatey packages"]
+behind = "Runs `choco list --local-only`, which lists what Chocolatey installed on this PC and changes nothing."
+run = "choco list --local-only"
+needs = "choco"
+needs_message = "Chocolatey is not installed on this PC, or it is not in PATH. Install it from chocolatey.org, open a new window and try again."
+
+[[command]]
+id = "appstore.scoop-apps"
+name = "installed scoop apps"
+summary = "Lists the apps installed with Scoop for your account, with their versions."
+usage = "installed scoop apps"
+patterns = ["installed scoop apps", "apps installed with scoop", "packages from scoop", "apps from scoop"]
+examples = ["installed scoop apps"]
+behind = "Runs `scoop list`, which lists what Scoop installed for your account and changes nothing."
+run = "scoop list"
+needs = "scoop"
+needs_message = "Scoop is not installed on this PC, or it is not in PATH. Install it from scoop.sh, open a new window and try again."

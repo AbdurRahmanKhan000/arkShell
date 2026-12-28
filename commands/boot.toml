@@ -77,3 +77,38 @@ patterns = ["startup folder", "user startup folder", "personal startup folder", 
 examples = ["startup folder"]
 behind = "Opens `shell:startup` in File Explorer."
 run = "start shell:startup"
+
+[[command]]
+id = "boot.motherboard"
+name = "motherboard"
+summary = "Shows the maker, model and version of the motherboard."
+usage = "motherboard"
+patterns = ["motherboard", "motherboard model", "motherboard info", "mainboard", "baseboard", "which motherboard do i have"]
+examples = ["motherboard"]
+behind = "Reads `Win32_BaseBoard`. Laptops and brand-name PCs often report only an internal board code here."
+run = "Get-CimInstance Win32_BaseBoard | Format-List Manufacturer, Product, Version"
+via = "powershell"
+
+[[command]]
+id = "boot.boot-duration"
+name = "boot duration"
+summary = "Shows how many seconds each of the last five Windows starts took, as measured by Windows itself."
+usage = "boot duration"
+patterns = ["boot duration", "last boot duration", "startup duration", "how long did boot take", "how long did startup take", "seconds taken to boot"]
+examples = ["boot duration"]
+risk = "caution"
+warning = "This only reads the boot performance records and changes nothing, but that event log is open to administrators alone, so a permission prompt appears first."
+admin = true
+behind = "Reads event 100 from the log Microsoft-Windows-Diagnostics-Performance/Operational with `Get-WinEvent` in an administrator window and shows its BootTime value in seconds. A start from fast startup or hibernation is not a full boot."
+run = "$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Diagnostics-Performance/Operational'; Id = 100 } -MaxEvents 5 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'Windows has no boot performance record on this PC.' } else { $e | Select-Object TimeCreated, @{ Name = 'BootSeconds'; Expression = { [math]::Round([double](([xml]$_.ToXml()).Event.EventData.Data | Where-Object { $_.Name -eq 'BootTime' }).'#text' / 1000, 1) } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "boot.common-startup-folder"
+name = "common startup folder"
+summary = "Opens the Startup folder shared by all users; shortcuts placed in it start for everyone who signs in."
+usage = "common startup folder"
+patterns = ["common startup folder", "startup folder for all users", "all users startup folder", "shared startup folder", "startup folder for everyone"]
+examples = ["common startup folder"]
+behind = "Opens `shell:common startup` in File Explorer. Adding or removing shortcuts there needs administrator permission."
+run = "start \"\" \"shell:common startup\""

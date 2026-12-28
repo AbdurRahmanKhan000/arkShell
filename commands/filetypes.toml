@@ -1,0 +1,120 @@
+# File types: See which program opens each file type and link protocol, and where Windows lets you change it.
+
+[group]
+id = "filetypes"
+title = "File types"
+summary = "Which program opens each file type and protocol, and where to change it."
+
+[[command]]
+id = "filetypes.what-opens-extension"
+name = "what opens extension"
+summary = "Shows which program Windows uses to open files with the given extension, for your account."
+usage = "what opens <extension> files"
+patterns = ["what opens {extension} files", "program for {extension} files", "default program for extension {extension}", "which program opens {extension}", "association for extension {extension}"]
+examples = ["what opens pdf files"]
+behind = "Reads your chosen program for the extension from the `UserChoice` registry key, falling back to the machine-wide association, then reads that program's open command. This is the same information `assoc` and `ftype` show, resolved for your account. Nothing is changed."
+run = "function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; $e = ({extension}).Trim().TrimStart('.').ToLowerInvariant(); if ($e -notmatch '^[a-z0-9][a-z0-9+_-]*$') { 'Write one extension such as pdf or .pdf. Nothing was looked up.' } else { $info = Get-AssocInfo $e; if (-not $info.ProgId) { 'No program is registered for .' + $e + ' files on this PC.' } else { $info | Format-List; if (-not $info.'Opens with') { 'Windows names the program above but stores no plain open command for it, as happens with some Store apps.' } } }"
+via = "powershell"
+
+[[command]]
+id = "filetypes.default-program-for-file"
+name = "default program for file"
+summary = "Shows which program Windows uses to open the given file, based on its extension."
+usage = "default program for file <file>"
+patterns = ["default program for file {file}", "program that opens {file}", "which program opens file {file}", "opens with what {file}", "handler for file {file}"]
+examples = ["default program for file report.pdf"]
+behind = "Takes the extension of the file and reads your chosen program for it from the `UserChoice` registry key, falling back to the machine-wide association. Nothing is opened or changed."
+run = "function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; $item = Get-Item -LiteralPath {file} -Force; $e = $item.Extension.TrimStart('.').ToLowerInvariant(); if (-not $e) { 'That file has no extension, so Windows has no default program for it by type.' } else { $info = Get-AssocInfo $e; if (-not $info.ProgId) { 'No program is registered for .' + $e + ' files on this PC.' } else { $info | Format-List } }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "filetypes.common-associations"
+name = "common file associations"
+summary = "Lists the program registered for each of the common file extensions, for your account."
+usage = "common file associations"
+patterns = ["common file associations", "file associations list", "associations for common files", "default programs list", "registered file types"]
+examples = ["common file associations"]
+behind = "Looks up a fixed list of common extensions in your `UserChoice` registry keys and the machine-wide associations, and prints the file type and open command for each. Nothing is changed."
+run = "function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; 'pdf','docx','xlsx','pptx','txt','md','csv','json','jpg','png','gif','mp3','mp4','zip','html' | ForEach-Object { Get-AssocInfo $_ } | Select-Object Extension, 'File type', ProgId | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "filetypes.change-default-extension"
+name = "change default for extension"
+summary = "Opens the Windows Default apps settings page, where you choose which program opens the given extension."
+usage = "change default app for <extension> files"
+patterns = ["change default app for {extension} files", "change program for {extension} files", "choose program for {extension} files", "default program choice for extension {extension}", "default app for extension {extension} settings"]
+examples = ["change default app for pdf files"]
+changes = true
+behind = "Opens Settings, Apps, Default apps with `start ms-settings:defaultapps`. Windows deliberately lets only you, in Settings, change a default program, so {app} cannot set it directly and changes nothing itself."
+run = "start ms-settings:defaultapps"
+via = "cmd"
+done = "Settings is open. Choose the entry for .{extension} files there to pick the program that opens them."
+
+[[command]]
+id = "filetypes.extension-of-file"
+name = "extension of file"
+summary = "Shows the extension and the name without the extension for a file."
+usage = "extension of file <file>"
+patterns = ["extension of file {file}", "file extension of {file}", "suffix of file {file}", "base name and extension of {file}"]
+examples = ["extension of file report.pdf"]
+behind = "Reads the file with `Get-Item` and prints its name, its name without the extension, and the extension itself. Nothing is changed."
+run = "$item = Get-Item -LiteralPath {file} -Force; [PSCustomObject]@{ Name = $item.Name; 'Name without extension' = $item.BaseName; Extension = if ($item.Extension) { $item.Extension } else { '(none)' } } | Format-List"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "filetypes.mime-type"
+name = "mime type of extension"
+summary = "Shows the MIME content type registered in Windows for the given extension, when one is registered."
+usage = "mime type of extension <extension>"
+patterns = ["mime type of extension {extension}", "content type of extension {extension}", "mime type for {extension} files", "registered content type for {extension}"]
+examples = ["mime type of extension pdf"]
+behind = "Reads the `Content Type` value registered for the extension under `HKEY_CLASSES_ROOT`. This is the registered type only; the contents of any file are not inspected, so a renamed file still reports its extension's type."
+run = "$e = ({extension}).Trim().TrimStart('.').ToLowerInvariant(); if ($e -notmatch '^[a-z0-9][a-z0-9+_-]*$') { 'Write one extension such as pdf or .pdf. Nothing was looked up.' } else { $mime = $null; try { $mime = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('Content Type') } catch { }; if ($mime) { '.' + $e + ' is registered as ' + $mime } else { 'No MIME content type is registered in Windows for .' + $e + ' files.' } }"
+via = "powershell"
+
+[[command]]
+id = "filetypes.registered-protocols"
+name = "registered protocols"
+summary = "Lists the link protocols registered on this PC, such as https and mailto, with the program that handles each."
+usage = "registered protocols"
+patterns = ["registered protocols", "protocol handlers list", "link protocols on this pc", "url protocols registered", "handlers for links"]
+examples = ["registered protocols"]
+behind = "Scans `HKEY_CLASSES_ROOT` for keys marked as a `URL Protocol` and prints each protocol with its open command. Nothing is changed. Reading every key can take a few seconds."
+run = "Get-ChildItem -LiteralPath 'Registry::HKEY_CLASSES_ROOT' -ErrorAction SilentlyContinue | Where-Object { try { $null -ne $_.GetValue('URL Protocol') } catch { $false } } | Sort-Object PSChildName | ForEach-Object { $cmd = $null; try { $cmd = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $_.PSChildName + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; [PSCustomObject]@{ Protocol = $_.PSChildName; Handler = $cmd } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "filetypes.protocol-handler"
+name = "protocol handler"
+summary = "Shows which program Windows uses for links of the given protocol, such as https or mailto."
+usage = "handler for protocol <protocol>"
+patterns = ["handler for protocol {protocol}", "program for {protocol} links", "which program handles {protocol} links", "default program for protocol {protocol}"]
+examples = ["handler for protocol mailto"]
+behind = "Reads the protocol key under `HKEY_CLASSES_ROOT`, checks that it is marked as a `URL Protocol`, and prints its open command. Nothing is changed."
+run = "$p = ({protocol}).Trim().TrimEnd(':').ToLowerInvariant(); if ($p -notmatch '^[a-z][a-z0-9+.-]*$') { 'Write one protocol name such as https or mailto. Nothing was looked up.' } else { $key = $null; try { $key = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $p) -ErrorAction Stop } catch { }; if (-not $key -or $null -eq $key.GetValue('URL Protocol')) { 'No handler is registered for ' + $p + ' links on this PC.' } else { $cmd = $null; try { $cmd = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $p + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; [PSCustomObject]@{ Protocol = $p; Name = $key.GetValue(''); Handler = $cmd } | Format-List } }"
+via = "powershell"
+
+[[command]]
+id = "filetypes.type-description"
+name = "file type description"
+summary = "Shows the friendly description Windows gives files with the given extension, such as Portable Document Format."
+usage = "file type description for <extension>"
+patterns = ["file type description for {extension}", "description of {extension} files", "friendly name of {extension} files", "registered type name for extension {extension}"]
+examples = ["file type description for pdf"]
+behind = "Resolves the extension to its registered program type and reads the friendly type name stored for it in the registry. Nothing is changed."
+run = "function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; $e = ({extension}).Trim().TrimStart('.').ToLowerInvariant(); if ($e -notmatch '^[a-z0-9][a-z0-9+_-]*$') { 'Write one extension such as pdf or .pdf. Nothing was looked up.' } else { $info = Get-AssocInfo $e; if (-not $info.ProgId) { 'No file type is registered for .' + $e + ' files on this PC.' } elseif ($info.'File type') { '.' + $e + ' files are described as: ' + $info.'File type' } else { 'Windows registers .' + $e + ' files under ' + $info.ProgId + ' but stores no friendly description for them.' } }"
+via = "powershell"
+
+[[command]]
+id = "filetypes.extension-icon"
+name = "icon for extension"
+summary = "Shows where the icon for files with the given extension is stored, as a file path and icon number."
+usage = "icon for extension <extension>"
+patterns = ["icon for extension {extension}", "file icon for {extension} files", "registered icon of {extension} files", "icon location for extension {extension}"]
+examples = ["icon for extension pdf"]
+behind = "Resolves the extension to its registered program type and reads its `DefaultIcon` registry value, which names the file holding the icon and the icon number inside it. The icon itself is not drawn or changed."
+run = "function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; $e = ({extension}).Trim().TrimStart('.').ToLowerInvariant(); if ($e -notmatch '^[a-z0-9][a-z0-9+_-]*$') { 'Write one extension such as pdf or .pdf. Nothing was looked up.' } else { $info = Get-AssocInfo $e; if (-not $info.ProgId) { 'No file type is registered for .' + $e + ' files on this PC.' } elseif ($info.Icon) { 'The icon for .' + $e + ' files is stored at: ' + $info.Icon } else { 'Windows stores no separate icon location for .' + $e + ' files; the opening program supplies the icon.' } }"
+via = "powershell"

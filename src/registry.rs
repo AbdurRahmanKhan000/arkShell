@@ -79,6 +79,43 @@ pub const SOURCES: &[(&str, &str)] = &[
     ("wsl.toml", include_str!("../commands/wsl.toml")),
     ("runtimes.toml", include_str!("../commands/runtimes.toml")),
     ("gitflow.toml", include_str!("../commands/gitflow.toml")),
+    ("cloud.toml", include_str!("../commands/cloud.toml")),
+    ("cluster.toml", include_str!("../commands/cluster.toml")),
+    ("cmdtools.toml", include_str!("../commands/cmdtools.toml")),
+    ("objects.toml", include_str!("../commands/objects.toml")),
+    ("fileops.toml", include_str!("../commands/fileops.toml")),
+    ("filetypes.toml", include_str!("../commands/filetypes.toml")),
+    ("folders.toml", include_str!("../commands/folders.toml")),
+    ("web.toml", include_str!("../commands/web.toml")),
+    ("battery.toml", include_str!("../commands/battery.toml")),
+    (
+        "machineinfo.toml",
+        include_str!("../commands/machineinfo.toml"),
+    ),
+    (
+        "maintenance.toml",
+        include_str!("../commands/maintenance.toml"),
+    ),
+    ("virtual.toml", include_str!("../commands/virtual.toml")),
+    ("nettools.toml", include_str!("../commands/nettools.toml")),
+    (
+        "peripherals.toml",
+        include_str!("../commands/peripherals.toml"),
+    ),
+    ("documents.toml", include_str!("../commands/documents.toml")),
+    ("pictures.toml", include_str!("../commands/pictures.toml")),
+    ("logons.toml", include_str!("../commands/logons.toml")),
+    (
+        "protection.toml",
+        include_str!("../commands/protection.toml"),
+    ),
+    ("appstore.toml", include_str!("../commands/appstore.toml")),
+    (
+        "toolchains.toml",
+        include_str!("../commands/toolchains.toml"),
+    ),
+    ("dates.toml", include_str!("../commands/dates.toml")),
+    ("writing.toml", include_str!("../commands/writing.toml")),
 ];
 
 /// The watch-list of dangerous raw Windows commands.

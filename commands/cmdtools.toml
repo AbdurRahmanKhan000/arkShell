@@ -1,0 +1,183 @@
+# Classic Windows tools: folder trees, substituted drives, NTFS compression and encryption, and cabinet files.
+
+[group]
+id = "cmdtools"
+title = "Classic Windows tools"
+summary = "Folder trees, substituted drives, NTFS compression and encryption, cabinets."
+[[command]]
+id = "cmdtools.folder-tree"
+name = "folder tree"
+summary = "Draws the folder tree of a folder, including the files in every subfolder."
+usage = "folder tree <folder>"
+patterns = ["folder tree {folder}", "folder tree view {folder}", "directory tree {folder}", "folder structure tree {folder}", "structure of folder {folder}"]
+examples = ["folder tree Projects"]
+behind = "Runs `tree` with `/F`, which lists the files as well as the folders. A large folder produces a long list."
+run = "tree {folder} /F"
+via = "cmd"
+slots = { folder = "existing" }
+[[command]]
+id = "cmdtools.folders-tree"
+name = "folders tree"
+summary = "Draws the folder tree of a folder, showing folders only and no files."
+usage = "folders tree <folder>"
+patterns = ["folders tree {folder}", "folder tree folders only {folder}", "subfolders tree {folder}", "directory structure {folder}", "folders under {folder} as tree"]
+examples = ["folders tree Projects"]
+behind = "Runs `tree` without `/F`, so only folders are drawn."
+run = "tree {folder}"
+via = "cmd"
+slots = { folder = "existing" }
+[[command]]
+id = "cmdtools.substituted-drives"
+name = "substituted drives"
+summary = "Lists the drive letters that currently point at folders."
+usage = "substituted drives"
+patterns = ["substituted drives", "virtual drive letters", "mapped folder drives", "folder drive letters", "drive letter substitutions"]
+examples = ["substituted drives"]
+behind = "Runs `subst` with no arguments, which lists each substituted drive letter and the folder it points at. Nothing is listed when there are none."
+run = "subst"
+via = "cmd"
+[[command]]
+id = "cmdtools.map-folder-drive"
+name = "map folder to drive"
+summary = "Gives a folder its own drive letter until you sign out or restart."
+usage = "map folder <folder> to drive <drive>"
+patterns = ["map folder {folder} to drive {drive}", "assign drive {drive} to folder {folder}", "folder {folder} as drive {drive}", "drive letter {drive} for folder {folder}"]
+examples = ["map folder Projects to drive X"]
+risk = "caution"
+warning = "This makes drive {drive} point at that folder until you sign out or restart. The letter must be free, and no files are moved or copied."
+changes = true
+behind = "Runs `subst` to associate the drive letter with the folder. The folder itself stays where it is, and the mapping does not survive signing out or restarting."
+run = "subst {drive} {folder}"
+via = "cmd"
+slots = { folder = "existing", drive = "drive" }
+done = "Drive {drive} now points at that folder."
+[[command]]
+id = "cmdtools.unmap-drive"
+name = "unmap substituted drive"
+summary = "Removes a substituted drive letter, leaving the folder and its files untouched."
+usage = "unmap substituted drive <drive>"
+patterns = ["unmap substituted drive {drive}", "disconnect folder drive {drive}", "substituted drive remove {drive}", "take away drive letter {drive}"]
+examples = ["unmap substituted drive X"]
+risk = "caution"
+warning = "This removes drive {drive} at once, so anything using that letter loses its path. The folder and its files stay exactly where they are."
+changes = true
+behind = "Runs `subst` with `/D`, which deletes the substituted drive letter only."
+run = "subst {drive} /D"
+via = "cmd"
+slots = { drive = "drive" }
+done = "Drive {drive} was removed."
+[[command]]
+id = "cmdtools.compression-status"
+name = "folder compression status"
+summary = "Shows a summary of NTFS compression for a folder and its subfolders."
+usage = "folder compression status <folder>"
+patterns = ["folder compression status {folder}", "compression status of folder {folder}", "is folder {folder} compressed", "ntfs compression of {folder}", "compressed size summary {folder}"]
+examples = ["folder compression status Projects"]
+behind = "Changes into the folder and runs `compact /Q /S`, which reports summary totals for the folder and its subfolders rather than every file. NTFS drives only."
+run = "cd /d {folder} && compact /Q /S"
+via = "cmd"
+slots = { folder = "existing" }
+[[command]]
+id = "cmdtools.compress-folder"
+name = "compress folder"
+summary = "Compresses a folder, its subfolders and their files with NTFS compression."
+usage = "compress folder <folder>"
+patterns = ["compress folder {folder}", "ntfs compress {folder}", "folder compression on {folder}", "compress contents of {folder}"]
+examples = ["compress folder Projects"]
+risk = "caution"
+warning = "This rewrites every file in that folder with NTFS compression, which can take a while on a large folder. It works on NTFS drives only and can be undone."
+changes = true
+behind = "Changes into the folder and runs `compact /C /S /I`, so the folder, its subfolders and the files already in them are compressed, and files added later are compressed too. Errors on single files are passed over."
+run = "cd /d {folder} && compact /C /S /I"
+via = "cmd"
+slots = { folder = "existing" }
+[[command]]
+id = "cmdtools.uncompress-folder"
+name = "uncompress folder"
+summary = "Removes NTFS compression from a folder, its subfolders and their files."
+usage = "uncompress folder <folder>"
+patterns = ["uncompress folder {folder}", "ntfs uncompress {folder}", "folder compression off {folder}", "decompress folder {folder}"]
+examples = ["uncompress folder Projects"]
+risk = "caution"
+warning = "This rewrites every compressed file in that folder back to full size, so the folder will need more disk space. Make sure the drive has room first."
+changes = true
+behind = "Changes into the folder and runs `compact /U /S /I`, so the folder, its subfolders and their files are uncompressed, and files added later are not compressed. Errors on single files are passed over."
+run = "cd /d {folder} && compact /U /S /I"
+via = "cmd"
+slots = { folder = "existing" }
+[[command]]
+id = "cmdtools.encryption-status"
+name = "folder encryption status"
+summary = "Shows which items in the top level of a folder are encrypted, marked E, and which are not, marked U."
+usage = "folder encryption status <folder>"
+patterns = ["folder encryption status {folder}", "encryption status of folder {folder}", "is folder {folder} encrypted", "efs status of {folder}", "encrypted items in {folder}"]
+examples = ["folder encryption status Projects"]
+behind = "Changes into the folder and runs `cipher` with no switches, which reports the encryption state of that folder and the files directly in it. Subfolders are listed but their contents are not."
+run = "cd /d {folder} && cipher"
+via = "cmd"
+slots = { folder = "existing" }
+[[command]]
+id = "cmdtools.encrypt-folder"
+name = "encrypt folder"
+summary = "Encrypts a folder, its subfolders and their files with the Windows Encrypting File System."
+usage = "encrypt folder <folder>"
+patterns = ["encrypt folder {folder}", "efs encrypt {folder}", "folder encryption on {folder}", "encrypt contents of {folder}"]
+examples = ["encrypt folder Projects"]
+risk = "caution"
+warning = "Only your Windows account will be able to open these files. Back up your encryption certificate and key, or a reinstall or password reset can lock you out for good."
+changes = true
+behind = "Runs `cipher /E /A /S:` for the folder, so existing files are encrypted as well as the folders, and files added later are encrypted too. It needs an NTFS drive and a Windows edition that supports EFS, and a file cannot be both compressed and encrypted."
+run = "cipher /E /A /S:{folder}"
+via = "cmd"
+slots = { folder = "existing" }
+[[command]]
+id = "cmdtools.decrypt-folder"
+name = "decrypt folder"
+summary = "Removes Encrypting File System encryption from a folder, its subfolders and their files."
+usage = "decrypt folder <folder>"
+patterns = ["decrypt folder {folder}", "efs decrypt {folder}", "folder encryption off {folder}", "decrypt contents of {folder}"]
+examples = ["decrypt folder Projects"]
+risk = "caution"
+warning = "This removes the encryption from every file in that folder, so other accounts on this PC will be able to open them. The files themselves are not deleted."
+changes = true
+behind = "Runs `cipher /D /A /S:` for the folder, so the folders and the files in them are decrypted, and files added later are not encrypted."
+run = "cipher /D /A /S:{folder}"
+via = "cmd"
+slots = { folder = "existing" }
+[[command]]
+id = "cmdtools.cabinet-contents"
+name = "cabinet contents"
+summary = "Lists the files inside a cabinet (.cab) file without extracting them."
+usage = "cabinet contents <file>"
+patterns = ["cabinet contents {file}", "contents of cabinet {file}", "cab file contents {file}", "files inside cabinet {file}", "cabinet file list {file}"]
+examples = ["cabinet contents drivers.cab"]
+behind = "Runs `expand -D`, which displays the list of files in the cabinet file and extracts nothing."
+run = "expand -D {file}"
+via = "cmd"
+slots = { file = "existing" }
+[[command]]
+id = "cmdtools.expand-cabinet"
+name = "cabinet extract"
+summary = "Extracts every file from a cabinet (.cab) file into an existing folder."
+usage = "extract cabinet <file> into <folder>"
+patterns = ["extract cabinet {file} into {folder}", "extract cabinet {file} to {folder}", "unpack cabinet {file} into {folder}", "cabinet {file} extract to {folder}"]
+examples = ["extract cabinet drivers.cab into Drivers"]
+risk = "caution"
+warning = "This extracts every file in that cabinet into the folder you named. Files already there with the same names may be overwritten."
+changes = true
+behind = "Runs `expand` with `-F:*`, which selects every file in the cabinet. The destination folder must already exist."
+run = "expand {file} -F:* {folder}"
+via = "cmd"
+slots = { file = "existing", folder = "existing" }
+[[command]]
+id = "cmdtools.make-cabinet"
+name = "cabinet from file"
+summary = "Packs one file into a new cabinet (.cab) file, refusing to overwrite an existing file."
+usage = "pack file <file> into cabinet <cabinet>"
+patterns = ["pack file {file} into cabinet {cabinet}", "cabinet {cabinet} from {file}", "create cab {cabinet} from file {file}", "cabinet file {cabinet} from {file}"]
+examples = ["pack file report.txt into cabinet backup.cab"]
+changes = true
+behind = "Runs `makecab` with the source file and the new cabinet name. If the cabinet name is already taken, nothing is written. One file only; packing a whole folder needs a directive file, which this does not do."
+run = "if exist {cabinet} (echo Not created: {cabinet} already exists. Choose another name.) else (makecab {file} {cabinet})"
+via = "cmd"
+slots = { cabinet = "path", file = "existing" }

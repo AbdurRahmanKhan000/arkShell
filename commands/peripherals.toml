@@ -1,0 +1,142 @@
+# Peripherals: Bluetooth pairings, printers, USB storage, camera, microphone, audio and display details.
+
+[group]
+id = "peripherals"
+title = "Peripherals"
+summary = "Paired Bluetooth, printer drivers, USB history, camera, microphone, audio."
+
+[[command]]
+id = "peripherals.paired-bluetooth"
+name = "paired bluetooth list"
+summary = "Lists the paired Bluetooth peripheral entries Windows knows, without the Bluetooth adapter itself."
+usage = "paired bluetooth list"
+patterns = ["bluetooth paired list", "paired bluetooth list", "bluetooth peripherals", "known bluetooth peripherals", "bluetooth accessories list"]
+examples = ["paired bluetooth list"]
+behind = "Reads the Bluetooth device class with `Get-PnpDevice -Class Bluetooth` and keeps only the peripheral entries (instance names beginning BTHENUM), so the adapter and its helper entries are left out. A device with several services can appear more than once; Status OK means present now. Nothing is changed."
+run = "$d = @(Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'BTHENUM*' }); if ($d.Count -eq 0) { 'No paired Bluetooth peripheral entries were found on this PC.' } else { $d | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "peripherals.printer-drivers"
+name = "printer drivers"
+summary = "Lists the printer drivers installed on this PC with their maker and version."
+usage = "printer drivers"
+patterns = ["printer drivers", "printer driver list", "installed printer drivers", "drivers for printers", "printing drivers"]
+examples = ["printer drivers"]
+behind = "Reads the installed printer drivers with `Get-PrinterDriver` and shows the name, manufacturer, version, environment and driver file of each one. Nothing is changed."
+run = "Get-PrinterDriver | Sort-Object Name | Select-Object Name, Manufacturer, MajorVersion, MinorVersion, PrinterEnvironment, InfPath | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "peripherals.printer-ports"
+name = "printer ports"
+summary = "Lists the ports printers can use, with the network address of network ports."
+usage = "printer ports"
+patterns = ["printer ports", "printer port list", "ports for printers", "printing ports", "printer ports list"]
+examples = ["printer ports"]
+behind = "Reads the printer ports with `Get-PrinterPort` and shows the name, description, host address and port number of each one; the address columns are empty for USB and file ports. Nothing is changed."
+run = "Get-PrinterPort | Sort-Object Name | Select-Object Name, Description, PrinterHostAddress, PortNumber | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "peripherals.restart-print-spooler"
+name = "restart print spooler"
+summary = "Restarts the Windows print spooler service that manages print jobs."
+usage = "restart print spooler"
+patterns = ["restart print spooler", "restart spooler", "restart printing service", "reset print spooler", "fix print spooler"]
+examples = ["restart print spooler"]
+risk = "caution"
+warning = "This restarts the print spooler service, so printing pauses for a few seconds. A job that is printing at that moment can fail or start again from the beginning, but queued jobs are kept."
+admin = true
+changes = true
+behind = "Runs `Restart-Service -Name Spooler -Force` in an administrator window and then shows the state of the service. Queued jobs are not deleted; use `clear printer queue` for that."
+run = "Restart-Service -Name Spooler -Force; Get-Service -Name Spooler | Select-Object Name, Status, StartType | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "peripherals.usb-storage-history"
+name = "usb storage history"
+summary = "Lists the USB storage devices Windows has a record of on this PC, connected or not."
+usage = "usb storage history"
+patterns = ["usb storage history", "usb drives used before", "previous usb storage", "usb storage devices history", "usb drive history"]
+examples = ["usb storage history"]
+behind = "Reads the device records under the USBSTOR key of the Registry, where Windows keeps an entry for each USB storage device it has seen. The list proves a device was connected at some point; it does not show when. Nothing is changed."
+run = "$root = 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\USBSTOR'; $rows = @(Get-ChildItem -Path $root -ErrorAction SilentlyContinue | ForEach-Object { $device = $_.PSChildName -replace '&', ' '; Get-ChildItem -Path $_.PSPath -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue; [PSCustomObject]@{ Device = $device; Name = $p.FriendlyName; Instance = $_.PSChildName } } }); if ($rows.Count -eq 0) { 'No USB storage device records were found, or Windows does not allow reading them without administrator rights.' } else { $rows | Sort-Object Name, Device | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "peripherals.camera-status"
+name = "camera status"
+summary = "Shows each camera with its device state and whether Windows allows apps to use the camera."
+usage = "camera status"
+patterns = ["camera status", "webcam status", "is camera working", "camera health", "camera device status"]
+examples = ["camera status"]
+behind = "Reads the camera devices from `Win32_PnPEntity` (name, maker, status and problem code, where 0 means no problem) and the camera access setting of your account from the CapabilityAccessManager consent store. Nothing is changed and the camera is not switched on."
+run = "$d = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPClass -eq 'Camera' }); $consent = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\webcam' -ErrorAction SilentlyContinue).Value; Write-Output ('Windows camera access for apps: ' + $(if ($consent) { $consent } else { 'not recorded' })); if ($d.Count -eq 0) { 'No camera device was found on this PC.' } else { $d | Sort-Object Name | Select-Object Name, Manufacturer, Status, ConfigManagerErrorCode | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "peripherals.microphone-status"
+name = "microphone status"
+summary = "Shows each recording endpoint with its state and whether Windows allows apps to use the microphone."
+usage = "microphone status"
+patterns = ["microphone status", "mic status", "is microphone working", "microphone health", "recording device status"]
+examples = ["microphone status"]
+behind = "Reads the recording endpoints and their states (active, disabled, not present or unplugged) from the MMDevices part of the Registry and the microphone access setting of your account from the CapabilityAccessManager consent store. The input level is not read. Nothing is changed."
+run = "$consent = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone' -ErrorAction SilentlyContinue).Value; Write-Output ('Windows microphone access for apps: ' + $(if ($consent) { $consent } else { 'not recorded' })); $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Capture'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; [PSCustomObject]@{ Microphone = $name; State = $(switch ($state) { 1 { 'Active' } 2 { 'Disabled' } 4 { 'Not present' } 8 { 'Unplugged' } default { 'State ' + $state } }) } }); if ($rows.Count -eq 0) { 'No recording endpoints were found on this PC.' } else { $rows | Sort-Object Microphone | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "peripherals.default-playback-device"
+name = "default playback device"
+summary = "Shows the playback device Windows has recorded as the default for your account."
+usage = "current default playback device"
+patterns = ["current default playback device", "current playback device", "default speaker", "which speaker is default", "playback device in use"]
+examples = ["current default playback device"]
+behind = "Reads the Playback entry of the Sound Mapper key of your account in the Registry, where Windows records the default playback device name. If Windows has recorded no name, the active playback endpoints from the MMDevices part of the Registry are listed instead and no guess is made. Nothing is changed."
+run = "$v = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Multimedia\\Sound Mapper' -ErrorAction SilentlyContinue).Playback; if ($v) { 'Default playback device recorded by Windows: ' + $v } else { 'Windows has not recorded a default playback device name for your account. The active playback endpoints are:'; Get-ChildItem -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render' -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; if ($props) { ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value } } } }"
+via = "powershell"
+
+[[command]]
+id = "peripherals.default-recording-device"
+name = "default recording device"
+summary = "Shows the recording device Windows has recorded as the default for your account."
+usage = "current default recording device"
+patterns = ["current default recording device", "current recording device", "default microphone", "which microphone is default", "recording device in use"]
+examples = ["current default recording device"]
+behind = "Reads the Record entry of the Sound Mapper key of your account in the Registry, where Windows records the default recording device name. If Windows has recorded no name, the active recording endpoints from the MMDevices part of the Registry are listed instead and no guess is made. Nothing is changed."
+run = "$v = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Multimedia\\Sound Mapper' -ErrorAction SilentlyContinue).Record; if ($v) { 'Default recording device recorded by Windows: ' + $v } else { 'Windows has not recorded a default recording device name for your account. The active recording endpoints are:'; Get-ChildItem -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Capture' -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; if ($props) { ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value } } } }"
+via = "powershell"
+
+[[command]]
+id = "peripherals.audio-endpoints"
+name = "audio endpoints"
+summary = "Lists every playback and recording endpoint with its state, including disabled and unplugged ones."
+usage = "audio endpoints"
+patterns = ["audio endpoints", "sound endpoints", "all audio endpoints", "playback and recording endpoints", "audio endpoint states"]
+examples = ["audio endpoints"]
+behind = "Reads the playback (Render) and recording (Capture) endpoints from the MMDevices part of the Registry with their states: active, disabled, not present or unplugged. Unlike `audio devices`, endpoints that are not present now are included. Nothing is changed."
+run = "$rows = @(); foreach ($dir in 'Render', 'Capture') { $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\' + $dir; $rows += @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; [PSCustomObject]@{ Direction = $(if ($dir -eq 'Render') { 'Playback' } else { 'Recording' }); Endpoint = $name; State = $(switch ($state) { 1 { 'Active' } 2 { 'Disabled' } 4 { 'Not present' } 8 { 'Unplugged' } default { 'State ' + $state } }) } }) }; if ($rows.Count -eq 0) { 'No audio endpoints were found on this PC.' } else { $rows | Sort-Object Direction, Endpoint | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "peripherals.monitor-refresh-rate"
+name = "monitor refresh rate"
+summary = "Shows the refresh rate in hertz that each display adapter is currently driving."
+usage = "monitor refresh rate"
+patterns = ["monitor refresh rate", "refresh rate of monitor", "current refresh rate", "refresh rate in hertz", "monitor hertz"]
+examples = ["monitor refresh rate"]
+behind = "Reads the current resolution and refresh rate of each display adapter from `Win32_VideoController`. The figure is reported per adapter, so on a PC with several monitors it is the rate of the display mode, not a separate reading for each screen. Nothing is changed."
+run = "$d = @(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentRefreshRate }); if ($d.Count -eq 0) { 'Windows does not report a current refresh rate for any display adapter on this PC.' } else { $d | Select-Object Name, @{ Name = 'Resolution'; Expression = { [string]$_.CurrentHorizontalResolution + ' x ' + $_.CurrentVerticalResolution } }, @{ Name = 'RefreshRateHz'; Expression = { $_.CurrentRefreshRate } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "peripherals.display-driver-details"
+name = "graphics driver details"
+summary = "Shows the installed display driver package with its maker, version, date, file and signer."
+usage = "graphics driver details"
+patterns = ["graphics driver details", "video adapter driver details", "graphics driver package", "video driver package", "monitor adapter driver details"]
+examples = ["graphics driver details"]
+behind = "Reads the installed drivers of the device class DISPLAY from `Win32_PnPSignedDriver`, including the INF file name and whether the package is signed and by whom. Nothing is changed."
+run = "$d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -eq 'DISPLAY' -and $_.DeviceName }); if ($d.Count -eq 0) { 'No display driver package is recorded on this PC.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, Manufacturer, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, InfName, IsSigned, Signer -AutoSize }"
+via = "powershell"

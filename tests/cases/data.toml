@@ -324,3 +324,243 @@ line = "cmd: cscript //nologo %SystemRoot%\\System32\\slmgr.vbs /dli & cscript /
 type = "windows install date"
 id = "reports.install-date"
 line = "ps: $o = Get-CimInstance Win32_OperatingSystem; [pscustomobject]@{ Edition = $o.Caption; Version = $o.Version; Build = $o.BuildNumber; 'Installed on' = $o.InstallDate.ToString('dddd, d MMMM yyyy, HH:mm'); 'Days since installation' = ((Get-Date) - $o.InstallDate).Days } | Format-List"
+
+[[case]]
+type = "add 17 percent to 2400"
+id = "convert.percent-adjust"
+line = "ps: $v = (2400); $p = (17); [pscustomobject]@{ 'Starting value' = $v; 'Percentage amount' = [math]::Round($v * $p / 100, 2); 'Increased value' = [math]::Round($v * (100 + $p) / 100, 2); 'Reduced value' = [math]::Round($v * (100 - $p) / 100, 2) } | Format-List"
+
+[[case]]
+type = "take 20 percent off 1500"
+id = "convert.percent-adjust"
+line = "ps: $v = (1500); $p = (20); [pscustomobject]@{ 'Starting value' = $v; 'Percentage amount' = [math]::Round($v * $p / 100, 2); 'Increased value' = [math]::Round($v * (100 + $p) / 100, 2); 'Reduced value' = [math]::Round($v * (100 - $p) / 100, 2) } | Format-List"
+
+[[case]]
+type = "increase 2400 by 7.5 percent"
+id = "convert.percent-adjust"
+line = "ps: $v = (2400); $p = (7.5); [pscustomobject]@{ 'Starting value' = $v; 'Percentage amount' = [math]::Round($v * $p / 100, 2); 'Increased value' = [math]::Round($v * (100 + $p) / 100, 2); 'Reduced value' = [math]::Round($v * (100 - $p) / 100, 2) } | Format-List"
+
+[[case]]
+type = "binary 101101 to decimal"
+id = "convert.binary-to-decimal"
+line = "ps: $v = ('101101').Trim(); if ($v -match '^[01]+$' -and $v.Length -le 62) { [Convert]::ToInt64($v, 2) } else { 'A binary number has only the digits 0 and 1, at most 62 of them.' }"
+
+[[case]]
+type = "hex 1F4 to decimal"
+id = "convert.hex-to-decimal"
+line = "ps: $v = ('1F4').Trim() -replace '^0[xX]', ''; if ($v -match '^[0-9a-fA-F]+$' -and $v.Length -le 15) { [Convert]::ToInt64($v, 16) } else { 'A hexadecimal number has only the digits 0 to 9 and the letters A to F, at most 15 of them.' }"
+
+[[case]]
+type = "hex 0xFFEE to decimal"
+id = "convert.hex-to-decimal"
+line = "ps: $v = ('0xFFEE').Trim() -replace '^0[xX]', ''; if ($v -match '^[0-9a-fA-F]+$' -and $v.Length -le 15) { [Convert]::ToInt64($v, 16) } else { 'A hexadecimal number has only the digits 0 to 9 and the letters A to F, at most 15 of them.' }"
+
+[[case]]
+type = "html encode <b>Total</b>"
+id = "convert.html-encode"
+line = "ps: [System.Net.WebUtility]::HtmlEncode('<b>Total</b>')"
+
+[[case]]
+type = "html escape Khan & Sons <Peshawar>"
+id = "convert.html-encode"
+line = "ps: [System.Net.WebUtility]::HtmlEncode('Khan & Sons <Peshawar>')"
+
+[[case]]
+type = "html decode &lt;b&gt;Total&lt;/b&gt;"
+id = "convert.html-decode"
+line = "ps: [System.Net.WebUtility]::HtmlDecode('&lt;b&gt;Total&lt;/b&gt;')"
+
+[[case]]
+type = "decode html Khan &amp; Sons"
+id = "convert.html-decode"
+line = "ps: [System.Net.WebUtility]::HtmlDecode('Khan &amp; Sons')"
+
+[[case]]
+type = "uppercase quarterly report"
+id = "convert.uppercase"
+line = "ps: ('quarterly report').ToUpper()"
+
+[[case]]
+type = "lowercase QUARTERLY REPORT"
+id = "convert.lowercase"
+line = "ps: ('QUARTERLY REPORT').ToLower()"
+
+[[case]]
+type = "text length The quick brown fox"
+id = "convert.text-length"
+line = "ps: $t = 'quick brown fox'; [pscustomobject]@{ Characters = $t.Length; Words = @($t -split ' +' | Where-Object { $_ }).Count } | Format-List"
+
+[[case]]
+type = "unix time now"
+id = "convert.unix-now"
+line = "ps: [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()"
+
+[[case]]
+type = "unix time of 2026-12-25"
+id = "convert.date-to-unix"
+line = "ps: ([DateTimeOffset][datetime]::Parse('2026-12-25')).ToUnixTimeSeconds()"
+
+[[case]]
+type = "unix timestamp of 2026-12-25 14:30"
+id = "convert.date-to-unix"
+line = "ps: ([DateTimeOffset][datetime]::Parse('2026-12-25 14:30')).ToUnixTimeSeconds()"
+
+[[case]]
+type = "colour 03371B to rgb"
+id = "convert.hex-to-rgb"
+line = "ps: $h = ('03371B').Trim().TrimStart('#'); if ($h -match '^[0-9a-fA-F]+$' -and $h.Length -eq 6) { 'rgb(' + [Convert]::ToInt32($h.Substring(0, 2), 16) + ', ' + [Convert]::ToInt32($h.Substring(2, 2), 16) + ', ' + [Convert]::ToInt32($h.Substring(4, 2), 16) + ')' } else { 'Type a six-digit colour code, for example: colour 03371B to rgb' }"
+
+[[case]]
+type = "rgb of color #FF8800"
+id = "convert.hex-to-rgb"
+line = "ps: $h = ('#FF8800').Trim().TrimStart('#'); if ($h -match '^[0-9a-fA-F]+$' -and $h.Length -eq 6) { 'rgb(' + [Convert]::ToInt32($h.Substring(0, 2), 16) + ', ' + [Convert]::ToInt32($h.Substring(2, 2), 16) + ', ' + [Convert]::ToInt32($h.Substring(4, 2), 16) + ')' } else { 'Type a six-digit colour code, for example: colour 03371B to rgb' }"
+
+[[case]]
+type = "rgb 3 55 27 to hex"
+id = "convert.rgb-to-hex"
+line = "ps: $p = @(('3 55 27') -split '[ ,]+' | Where-Object { $_ }); if ($p.Count -eq 3 -and -not ($p | Where-Object { $_ -notmatch '^[0-9]+$' -or $_.Length -gt 3 -or [int]$_ -gt 255 })) { '#' + (($p | ForEach-Object { ([int]$_).ToString('X2') }) -join '') } else { 'Type three numbers from 0 to 255, for example: rgb 3 55 27 to hex' }"
+
+[[case]]
+type = "hex of rgb 255, 136, 0"
+id = "convert.rgb-to-hex"
+line = "ps: $p = @(('255, 136, 0') -split '[ ,]+' | Where-Object { $_ }); if ($p.Count -eq 3 -and -not ($p | Where-Object { $_ -notmatch '^[0-9]+$' -or $_.Length -gt 3 -or [int]$_ -gt 255 })) { '#' + (($p | ForEach-Object { ([int]$_).ToString('X2') }) -join '') } else { 'Type three numbers from 0 to 255, for example: rgb 3 55 27 to hex' }"
+
+[[case]]
+type = "csv values of Region in sales.csv"
+id = "data.csv-values"
+line = "ps: $c = 'Region'; Import-Csv -LiteralPath 'C:\\Work\\sales.csv' | Group-Object -Property $c | Sort-Object Count -Descending | Select-Object Count, @{ n = 'Value'; e = { $_.Name } } | Format-Table -AutoSize"
+
+[[case]]
+type = "csv count by Customer Name in sales 2026.csv"
+id = "data.csv-values"
+line = "ps: $c = 'Customer Name'; Import-Csv -LiteralPath 'C:\\Work\\sales 2026.csv' | Group-Object -Property $c | Sort-Object Count -Descending | Select-Object Count, @{ n = 'Value'; e = { $_.Name } } | Format-Table -AutoSize"
+
+[[case]]
+type = "json keys of package.json"
+id = "data.json-keys"
+line = "ps: $o = Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\package.json' | ConvertFrom-Json; if ($o -is [array]) { 'The file holds a list of ' + $o.Count + ' items. Properties of the first item:'; $o = $o[0] }; $o.PSObject.Properties | Select-Object Name, @{ n = 'Kind'; e = { if ($null -eq $_.Value) { 'null' } else { $_.Value.GetType().Name } } } | Format-Table -AutoSize"
+
+[[case]]
+type = "json structure of app settings.json"
+id = "data.json-keys"
+line = "ps: $o = Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\app settings.json' | ConvertFrom-Json; if ($o -is [array]) { 'The file holds a list of ' + $o.Count + ' items. Properties of the first item:'; $o = $o[0] }; $o.PSObject.Properties | Select-Object Name, @{ n = 'Kind'; e = { if ($null -eq $_.Value) { 'null' } else { $_.Value.GetType().Name } } } | Format-Table -AutoSize"
+
+[[case]]
+type = "pretty print xml config.xml"
+id = "data.format-xml"
+line = "ps: $x = New-Object System.Xml.XmlDocument; $x.XmlResolver = $null; $x.Load('C:\\Work\\config.xml'); $w = New-Object System.IO.StringWriter; $t = New-Object System.Xml.XmlTextWriter($w); $t.Formatting = 'Indented'; $x.WriteTo($t); $t.Flush(); $w.ToString()"
+
+[[case]]
+type = "tidy xml site map.xml"
+id = "data.format-xml"
+line = "ps: $x = New-Object System.Xml.XmlDocument; $x.XmlResolver = $null; $x.Load('C:\\Work\\site map.xml'); $w = New-Object System.IO.StringWriter; $t = New-Object System.Xml.XmlTextWriter($w); $t.Formatting = 'Indented'; $x.WriteTo($t); $t.Flush(); $w.ToString()"
+
+[[case]]
+type = "first 64 bytes of photo.jpg"
+id = "data.hex-view"
+line = "ps: $b = [byte[]]@(Get-Content -LiteralPath 'C:\\Work\\photo.jpg' -Encoding Byte -TotalCount 64); if ($b.Length -eq 0) { 'The file is empty.' }; for ($i = 0; $i -lt $b.Length; $i += 16) { $r = $b[$i..([math]::Min($i + 15, $b.Length - 1))]; $i.ToString('X8') + '  ' + (($r | ForEach-Object { $_.ToString('X2') }) -join ' ').PadRight(49) + (-join ($r | ForEach-Object { if ($_ -ge 32 -and $_ -le 126) { [char]$_ } else { '.' } })) }"
+
+[[case]]
+type = "hex dump 256 bytes of holiday photo.jpg"
+id = "data.hex-view"
+line = "ps: $b = [byte[]]@(Get-Content -LiteralPath 'C:\\Work\\holiday photo.jpg' -Encoding Byte -TotalCount 256); if ($b.Length -eq 0) { 'The file is empty.' }; for ($i = 0; $i -lt $b.Length; $i += 16) { $r = $b[$i..([math]::Min($i + 15, $b.Length - 1))]; $i.ToString('X8') + '  ' + (($r | ForEach-Object { $_.ToString('X2') }) -join ' ').PadRight(49) + (-join ($r | ForEach-Object { if ($_ -ge 32 -and $_ -le 126) { [char]$_ } else { '.' } })) }"
+
+[[case]]
+type = "line endings of script.sh"
+id = "data.line-endings"
+line = "ps: $t = [IO.File]::ReadAllText('C:\\Work\\script.sh'); $w = [regex]::Matches($t, '\\r\\n').Count; $u = [regex]::Matches($t, '(?<!\\r)\\n').Count; $m = [regex]::Matches($t, '\\r(?!\\n)').Count; [pscustomobject]@{ 'Windows (CRLF)' = $w; 'Unix (LF)' = $u; 'Old Mac (CR)' = $m; Verdict = if ($w + $u + $m -eq 0) { 'No line breaks' } elseif ($u + $m -eq 0) { 'Windows line endings' } elseif ($w + $m -eq 0) { 'Unix line endings' } elseif ($w + $u -eq 0) { 'Old Mac line endings' } else { 'Mixed line endings' } } | Format-List"
+
+[[case]]
+type = "newlines of deploy script.sh"
+id = "data.line-endings"
+line = "ps: $t = [IO.File]::ReadAllText('C:\\Work\\deploy script.sh'); $w = [regex]::Matches($t, '\\r\\n').Count; $u = [regex]::Matches($t, '(?<!\\r)\\n').Count; $m = [regex]::Matches($t, '\\r(?!\\n)').Count; [pscustomobject]@{ 'Windows (CRLF)' = $w; 'Unix (LF)' = $u; 'Old Mac (CR)' = $m; Verdict = if ($w + $u + $m -eq 0) { 'No line breaks' } elseif ($u + $m -eq 0) { 'Windows line endings' } elseif ($w + $m -eq 0) { 'Unix line endings' } elseif ($w + $u -eq 0) { 'Old Mac line endings' } else { 'Mixed line endings' } } | Format-List"
+
+[[case]]
+type = "byte differences setup.exe and setup-copy.exe"
+id = "filetools.first-differences"
+line = "ps: fc.exe /b 'C:\\Work\\setup.exe' 'C:\\Work\\setup-copy.exe' | Select-Object -First 30"
+
+[[case]]
+type = "at which byte do old report.pdf and new report.pdf differ"
+id = "filetools.first-differences"
+line = "ps: fc.exe /b 'C:\\Work\\old report.pdf' 'C:\\Work\\new report.pdf' | Select-Object -First 30"
+
+[[case]]
+type = "create junction Projects to Archive"
+id = "filetools.create-junction"
+line = "ps: New-Item -ItemType Junction -Path 'C:\\Work\\Projects' -Target 'C:\\Work\\Archive' | Format-List FullName, LinkType, Target"
+
+[[case]]
+type = "folder link Team Files to Shared Team Files"
+id = "filetools.create-junction"
+line = "ps: New-Item -ItemType Junction -Path 'C:\\Work\\Team Files' -Target 'C:\\Work\\Shared Team Files' | Format-List FullName, LinkType, Target"
+
+[[case]]
+type = "oldest files in Downloads"
+id = "filetools.oldest-files"
+line = "ps: Get-ChildItem -LiteralPath 'C:\\Work\\Downloads' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -First 20 LastWriteTime, Length, FullName | Format-Table -AutoSize"
+
+[[case]]
+type = "old files in Client Projects"
+id = "filetools.oldest-files"
+line = "ps: Get-ChildItem -LiteralPath 'C:\\Work\\Client Projects' -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -First 20 LastWriteTime, Length, FullName | Format-Table -AutoSize"
+
+[[case]]
+type = "empty folders in Projects"
+id = "filetools.empty-folders"
+line = "ps: $e = @(Get-ChildItem -LiteralPath 'C:\\Work\\Projects' -Directory -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { @(Get-ChildItem -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue).Count -eq 0 }); if ($e.Count -eq 0) { 'No empty folders were found.' } else { $e | Select-Object FullName | Format-Table -AutoSize }"
+
+[[case]]
+type = "empty folders under Client Projects"
+id = "filetools.empty-folders"
+line = "ps: $e = @(Get-ChildItem -LiteralPath 'C:\\Work\\Client Projects' -Directory -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { @(Get-ChildItem -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue).Count -eq 0 }); if ($e.Count -eq 0) { 'No empty folders were found.' } else { $e | Select-Object FullName | Format-Table -AutoSize }"
+
+[[case]]
+type = "file types in Documents"
+id = "filetools.count-by-type"
+line = "ps: Get-ChildItem -LiteralPath 'C:\\Work\\Documents' -File -Recurse -ErrorAction SilentlyContinue | Group-Object Extension | Sort-Object Count -Descending | Select-Object Count, @{ n = 'Extension'; e = { if ($_.Name) { $_.Name } else { '(none)' } } }, @{ n = 'Size MB'; e = { [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB, 2) } } | Format-Table -AutoSize"
+
+[[case]]
+type = "count files by type in Client Projects"
+id = "filetools.count-by-type"
+line = "ps: Get-ChildItem -LiteralPath 'C:\\Work\\Client Projects' -File -Recurse -ErrorAction SilentlyContinue | Group-Object Extension | Sort-Object Count -Descending | Select-Object Count, @{ n = 'Extension'; e = { if ($_.Name) { $_.Name } else { '(none)' } } }, @{ n = 'Size MB'; e = { [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB, 2) } } | Format-Table -AutoSize"
+
+[[case]]
+type = "file version of setup.exe"
+id = "filetools.version"
+line = "ps: (Get-Item -LiteralPath 'C:\\Work\\setup.exe').VersionInfo | Format-List ProductName, FileDescription, FileVersion, ProductVersion, CompanyName, LegalCopyright, OriginalFilename"
+
+[[case]]
+type = "version of program photo editor.exe"
+id = "filetools.version"
+line = "ps: (Get-Item -LiteralPath 'C:\\Work\\photo editor.exe').VersionInfo | Format-List ProductName, FileDescription, FileVersion, ProductVersion, CompanyName, LegalCopyright, OriginalFilename"
+
+[[case]]
+type = "touch file build.txt"
+id = "filetools.touch"
+line = "ps: $i = Get-Item -LiteralPath 'C:\\Work\\build.txt' -Force; $i.LastWriteTime = Get-Date; $i | Format-List FullName, LastWriteTime"
+
+[[case]]
+type = "renew modified time of release notes.txt"
+id = "filetools.touch"
+line = "ps: $i = Get-Item -LiteralPath 'C:\\Work\\release notes.txt' -Force; $i.LastWriteTime = Get-Date; $i | Format-List FullName, LastWriteTime"
+
+[[case]]
+type = "drivers report"
+id = "reports.drivers"
+line = "ps: $f = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('pc-report-drivers-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss') + '.txt'); if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Wait a second and try again.' } else { driverquery /v /fo list | Out-File -LiteralPath $f -Encoding utf8 -Width 300; 'Saved: ' + $f }"
+
+[[case]]
+type = "updates report"
+id = "reports.updates"
+line = "ps: $f = Join-Path ([Environment]::GetFolderPath('MyDocuments')) ('pc-report-updates-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss') + '.txt'); if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Wait a second and try again.' } else { Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object HotFixID, Description, InstalledOn, InstalledBy | Format-Table -AutoSize | Out-File -LiteralPath $f -Encoding utf8 -Width 300; 'Saved: ' + $f }"
+
+[[case]]
+type = "saved reports"
+id = "reports.saved-reports"
+line = "ps: $d = [Environment]::GetFolderPath('MyDocuments'); $r = @(Get-ChildItem -LiteralPath $d -Filter 'pc-report-*' -File | Sort-Object LastWriteTime -Descending); if ($r.Count -eq 0) { 'No saved reports were found in ' + $d } else { 'Folder: ' + $d; $r | Select-Object LastWriteTime, @{ n = 'Size KB'; e = { [math]::Round($_.Length / 1KB, 1) } }, Name | Format-Table -AutoSize }"
+
+[[case]]
+type = "hardware inventory"
+id = "reports.hardware-inventory"
+line = "ps: 'Mainboard and BIOS'; Get-CimInstance Win32_BaseBoard | Format-List Manufacturer, Product; Get-CimInstance Win32_BIOS | Format-List Manufacturer, SMBIOSBIOSVersion, ReleaseDate; 'Processor'; Get-CimInstance Win32_Processor | Format-List Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed; 'Memory modules'; Get-CimInstance Win32_PhysicalMemory | Select-Object DeviceLocator, Manufacturer, PartNumber, Speed, @{ n = 'GB'; e = { [math]::Round($_.Capacity / 1GB, 1) } } | Format-Table -AutoSize; 'Disks'; Get-CimInstance Win32_DiskDrive | Select-Object Model, InterfaceType, MediaType, @{ n = 'GB'; e = { [math]::Round($_.Size / 1GB, 1) } } | Format-Table -AutoSize; 'Graphics'; Get-CimInstance Win32_VideoController | Format-List Name, DriverVersion, VideoModeDescription"

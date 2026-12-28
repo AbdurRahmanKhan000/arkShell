@@ -1,0 +1,154 @@
+# Battery: health, cycles, charging, wake behaviour and power button actions.
+
+[group]
+id = "battery"
+title = "Battery"
+summary = "Battery health and cycles, charging rate, wake timers and lid and power button actions."
+
+[[command]]
+id = "battery.capacity-health"
+name = "battery capacity health"
+summary = "Shows the design capacity of the battery beside its present full charge capacity and the health percentage."
+usage = "battery capacity health"
+patterns = ["battery capacity health", "battery design capacity", "battery full charge capacity", "battery wear level", "how worn is battery", "battery health percentage"]
+examples = ["battery capacity health"]
+behind = "Reads DesignedCapacity from BatteryStaticData and FullChargedCapacity from BatteryFullChargedCapacity in the root\\wmi namespace, without the battery serial number. With more than one battery only the first pair is shown."
+run = "$s = @(Get-CimInstance -Namespace root\\wmi -ClassName BatteryStaticData -ErrorAction SilentlyContinue); $f = @(Get-CimInstance -Namespace root\\wmi -ClassName BatteryFullChargedCapacity -ErrorAction SilentlyContinue); if ($s.Count -eq 0 -or $f.Count -eq 0) { 'This PC does not report battery capacity figures. It may have no battery, or the battery driver does not provide them.' } else { [pscustomobject]@{ 'Design capacity (mWh)' = $s[0].DesignedCapacity; 'Full charge capacity now (mWh)' = $f[0].FullChargedCapacity; 'Health percent' = [math]::Round(100 * $f[0].FullChargedCapacity / $s[0].DesignedCapacity, 1) } | Format-List }"
+via = "powershell"
+
+[[command]]
+id = "battery.cycles"
+name = "battery cycles"
+summary = "Shows how many charge cycles the battery has been through, where the battery reports it."
+usage = "battery cycles"
+patterns = ["battery cycles", "battery cycle count", "charge cycles", "how many battery cycles", "battery charge cycles"]
+examples = ["battery cycles"]
+behind = "Reads CycleCount from BatteryCycleCount in the root\\wmi namespace. Many batteries report 0 or nothing at all, which means the figure is not available rather than a new battery."
+run = "$c = @(Get-CimInstance -Namespace root\\wmi -ClassName BatteryCycleCount -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { 'This PC does not report a battery cycle count.' } else { $c | Select-Object CycleCount | Format-List }"
+via = "powershell"
+
+[[command]]
+id = "battery.charging-rate"
+name = "charging rate"
+summary = "Shows whether the battery is charging or discharging right now, and at what rate."
+usage = "charging rate"
+patterns = ["charging rate", "battery charging rate", "battery discharge rate", "charging or discharging", "battery power rate", "how fast is battery charging"]
+examples = ["charging rate"]
+behind = "Reads BatteryStatus in the root\\wmi namespace: the charging and discharging flags, the charge or discharge rate in milliwatts, remaining capacity and voltage."
+run = "$b = @(Get-CimInstance -Namespace root\\wmi -ClassName BatteryStatus -ErrorAction SilentlyContinue); if ($b.Count -eq 0) { 'This PC does not report live battery charging figures.' } else { $b | Select-Object Charging, Discharging, ChargeRate, DischargeRate, RemainingCapacity, Voltage | Format-List }"
+via = "powershell"
+
+[[command]]
+id = "battery.power-requests"
+name = "power requests"
+summary = "Lists the programs, drivers and services that are currently stopping the PC from sleeping."
+usage = "power requests"
+patterns = ["power requests", "what is stopping pc sleeping", "what blocks sleep", "why will pc not sleep", "things blocking sleep", "programs preventing sleep"]
+examples = ["power requests"]
+risk = "caution"
+warning = "This only reads the list of power requests and changes nothing, but Windows needs administrator permission to show it, so an administrator window will open."
+admin = true
+behind = "Runs `powercfg /requests` in an administrator window. An entry under DISPLAY, SYSTEM or AWAYMODE names what is holding the PC awake; NONE everywhere means nothing is blocking sleep."
+run = "powercfg /requests"
+via = "cmd"
+
+[[command]]
+id = "battery.wake-timers"
+name = "wake timers"
+summary = "Lists the timers that are set to wake the PC from sleep, and what set each one."
+usage = "wake timers"
+patterns = ["wake timers", "scheduled wake timers", "timers that wake pc", "what will wake pc", "wake up timers"]
+examples = ["wake timers"]
+risk = "caution"
+warning = "This only reads the active wake timers and changes nothing, but Windows needs administrator permission to show them, so an administrator window will open."
+admin = true
+behind = "Runs `powercfg /waketimers` in an administrator window. A timer only wakes the PC if wake timers are allowed in the active power plan."
+run = "powercfg /waketimers"
+via = "cmd"
+
+[[command]]
+id = "battery.hibernation-file-size"
+name = "hibernation file size"
+summary = "Shows how much disk space the hibernation file hiberfil.sys is using."
+usage = "hibernation file size"
+patterns = ["hibernation file size", "hiberfil size", "size of hiberfil", "how big is hiberfil", "hibernation file space"]
+examples = ["hibernation file size"]
+behind = "Reads the length of C:\\hiberfil.sys. If the file is missing, hibernation is switched off and the file takes no space."
+run = "$f = Get-Item -LiteralPath 'C:\\hiberfil.sys' -Force -ErrorAction SilentlyContinue; if (-not $f) { 'There is no hibernation file on the Windows drive, so hibernation is switched off.' } else { [pscustomobject]@{ 'File' = $f.FullName; 'Size (GB)' = [math]::Round($f.Length / 1GB, 2) } | Format-List }"
+via = "powershell"
+
+[[command]]
+id = "battery.enable-fast-startup"
+name = "enable fast startup"
+summary = "Switches fast startup on, so shutdown saves part of the system state for a quicker next start."
+usage = "enable fast startup"
+patterns = ["enable fast startup", "turn on fast startup", "switch on fast startup", "fast startup on"]
+examples = ["enable fast startup"]
+risk = "caution"
+warning = "This switches fast startup on. Shutdown then saves part of the system state, so some driver and update changes finish only after a restart, and dual-boot systems can be affected."
+admin = true
+changes = true
+behind = "Sets HiberbootEnabled to 1 under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power in an administrator window. Fast startup works only while hibernation is switched on."
+run = "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled /t REG_DWORD /d 1 /f"
+via = "cmd"
+done = "Fast startup is switched on. It takes effect while hibernation is on."
+
+[[command]]
+id = "battery.disable-fast-startup"
+name = "disable fast startup"
+summary = "Switches fast startup off, so every shutdown is a full shutdown."
+usage = "disable fast startup"
+patterns = ["disable fast startup", "turn off fast startup", "switch off fast startup", "fast startup off"]
+examples = ["disable fast startup"]
+risk = "caution"
+warning = "This switches fast startup off. The PC may start more slowly after shutdown, but every shutdown becomes a full shutdown, which suits dual-boot systems and driver troubleshooting."
+admin = true
+changes = true
+behind = "Sets HiberbootEnabled to 0 under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power in an administrator window. Hibernation itself stays as it is."
+run = "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled /t REG_DWORD /d 0 /f"
+via = "cmd"
+done = "Fast startup is switched off."
+
+[[command]]
+id = "battery.saver-threshold"
+name = "battery saver threshold"
+summary = "Shows the charge level at which battery saver switches itself on in the active power plan."
+usage = "battery saver threshold"
+patterns = ["battery saver threshold", "battery saver level", "when does battery saver turn on", "battery saver percentage", "energy saver threshold"]
+examples = ["battery saver threshold"]
+behind = "Reads the ESBATTTHRESHOLD setting of the active power plan with `powercfg /query`. The figure is the percentage at which battery saver starts by itself; it does not say whether battery saver is on right now."
+run = "$o = @(powercfg /query SCHEME_CURRENT SUB_ENERGYSAVER ESBATTTHRESHOLD); $v = @($o | Select-String 'Power Setting Index' | ForEach-Object { if ($_.Line -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1], 16) } }); if ($v.Count -ge 2) { 'Battery saver starts at ' + $v[0] + ' percent when plugged in.'; 'Battery saver starts at ' + $v[1] + ' percent on battery.' } else { $o }"
+via = "powershell"
+
+[[command]]
+id = "battery.lid-close-action"
+name = "lid close action"
+summary = "Shows what closing the laptop lid does, plugged in and on battery."
+usage = "lid close action"
+patterns = ["lid close action", "closing lid action", "what happens when lid closes", "lid action", "close lid behaviour"]
+examples = ["lid close action"]
+behind = "Reads the LIDACTION setting of the active power plan with `powercfg /query` and names the stored values: do nothing, sleep, hibernate or shut down."
+run = "$o = @(powercfg /query SCHEME_CURRENT SUB_BUTTONS LIDACTION); $v = @($o | Select-String 'Power Setting Index' | ForEach-Object { if ($_.Line -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1], 16) } }); $names = @('Do nothing', 'Sleep', 'Hibernate', 'Shut down'); if ($v.Count -ge 2 -and $v[0] -le 3 -and $v[1] -le 3) { 'When plugged in, closing the lid: ' + $names[$v[0]]; 'On battery, closing the lid: ' + $names[$v[1]] } else { $o }"
+via = "powershell"
+
+[[command]]
+id = "battery.power-button-action"
+name = "power button action"
+summary = "Shows what pressing the power button does, plugged in and on battery."
+usage = "power button action"
+patterns = ["power button action", "pressing power button", "what does power button do", "power button behaviour", "power button setting"]
+examples = ["power button action"]
+behind = "Reads the PBUTTONACTION setting of the active power plan with `powercfg /query` and names the stored values: do nothing, sleep, hibernate, shut down or turn off the display."
+run = "$o = @(powercfg /query SCHEME_CURRENT SUB_BUTTONS PBUTTONACTION); $v = @($o | Select-String 'Power Setting Index' | ForEach-Object { if ($_.Line -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1], 16) } }); $names = @('Do nothing', 'Sleep', 'Hibernate', 'Shut down', 'Turn off the display'); if ($v.Count -ge 2 -and $v[0] -le 4 -and $v[1] -le 4) { 'When plugged in, the power button: ' + $names[$v[0]]; 'On battery, the power button: ' + $names[$v[1]] } else { $o }"
+via = "powershell"
+
+[[command]]
+id = "battery.critical-level"
+name = "critical battery level"
+summary = "Shows the critical battery level of the active power plan, the point where Windows takes its critical action."
+usage = "critical battery level"
+patterns = ["critical battery level", "critical battery percentage", "battery critical level", "when is battery critical"]
+examples = ["critical battery level"]
+behind = "Reads the BATLEVELCRIT setting of the active power plan with `powercfg /query`. At this level Windows carries out the critical battery action, usually hibernation."
+run = "$o = @(powercfg /query SCHEME_CURRENT SUB_BATTERY BATLEVELCRIT); $v = @($o | Select-String 'Power Setting Index' | ForEach-Object { if ($_.Line -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1], 16) } }); if ($v.Count -ge 2) { 'Critical battery level when plugged in: ' + $v[0] + ' percent.'; 'Critical battery level on battery: ' + $v[1] + ' percent.' } else { $o }"
+via = "powershell"

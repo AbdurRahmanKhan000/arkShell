@@ -1,0 +1,159 @@
+[[case]]
+type = "defender exclusions"
+id = "protection.defender-exclusions"
+line = "ps: $p = Get-MpPreference; $rows = @(); $rows += @($p.ExclusionPath | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Kind = 'Folder or file'; Excluded = $_ } }); $rows += @($p.ExclusionProcess | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Kind = 'Program'; Excluded = $_ } }); $rows += @($p.ExclusionExtension | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Kind = 'File type'; Excluded = $_ } }); if ($rows.Count -eq 0) { Write-Output 'No Defender exclusions are listed. If exclusions were set, check again from an administrator account, because Windows can hide the lists from standard accounts.' } else { $rows | Format-Table -AutoSize -Wrap }"
+
+[[case]]
+type = "add exclusion folder Projects"
+id = "protection.add-exclusion-folder"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Add-MpPreference -ExclusionPath 'C:\\Work\\Projects'\""
+
+[[case]]
+type = "exclude folder from defender My Projects"
+id = "protection.add-exclusion-folder"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Add-MpPreference -ExclusionPath 'C:\\Work\\My Projects'\""
+
+[[case]]
+type = "defender exclusion remove Projects"
+id = "protection.remove-exclusion-folder"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Remove-MpPreference -ExclusionPath 'C:\\Work\\Projects'\""
+
+[[case]]
+type = "defender unexclude Old Projects"
+id = "protection.remove-exclusion-folder"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Remove-MpPreference -ExclusionPath 'C:\\Work\\Old Projects'\""
+
+[[case]]
+type = "quarantine list"
+id = "protection.quarantine-list"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$exe = Join-Path $env:ProgramFiles 'Windows Defender\\MpCmdRun.exe'; if (Test-Path -LiteralPath $exe) { & $exe -Restore -ListAll } else { Write-Output 'MpCmdRun.exe was not found, so the quarantine list is not available on this PC.' }\""
+
+[[case]]
+type = "controlled folder access"
+id = "protection.controlled-folder-access"
+line = "ps: $p = Get-MpPreference; $s = switch ([int]$p.EnableControlledFolderAccess) { 0 { 'Off' } 1 { 'On (blocking)' } 2 { 'Audit only' } 3 { 'Block disk modification only' } 4 { 'Audit disk modification only' } default { 'Unknown' } }; [pscustomobject]@{ ControlledFolderAccess = $s; ProtectedFolders = (@($p.ControlledFolderAccessProtectedFolders) -join '; '); AllowedApps = (@($p.ControlledFolderAccessAllowedApplications) -join '; ') } | Format-List"
+
+[[case]]
+type = "exploit protection"
+id = "protection.exploit-protection"
+line = "ps: Get-ProcessMitigation -System | Format-List"
+
+[[case]]
+type = "attack surface reduction rules"
+id = "protection.attack-surface-rules"
+line = "ps: $p = Get-MpPreference; $ids = @($p.AttackSurfaceReductionRules_Ids); $acts = @($p.AttackSurfaceReductionRules_Actions); if ($ids.Count -eq 0 -or -not $ids[0]) { Write-Output 'No attack surface reduction rules are configured on this PC. They are usually set by an organisation policy.' } else { $rows = for ($i = 0; $i -lt $ids.Count; $i++) { [pscustomobject]@{ RuleId = $ids[$i]; Action = @{ 0 = 'Off'; 1 = 'Block'; 2 = 'Audit'; 6 = 'Warn' }[[int]$acts[$i]] } }; $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "saved credentials"
+id = "protection.saved-credentials"
+line = "cmd: cmdkey /list"
+
+[[case]]
+type = "saved credential remove fileserver"
+id = "protection.remove-saved-credential"
+line = "ps: cmdkey.exe ('/delete:' + 'fileserver'); if ($?) { Write-Output ('The saved credential for ' + 'fileserver' + ' was deleted.') }"
+
+[[case]]
+type = "forget saved login Domain:target=fileserver"
+id = "protection.remove-saved-credential"
+line = "ps: cmdkey.exe ('/delete:' + 'Domain:target=fileserver'); if ($?) { Write-Output ('The saved credential for ' + 'Domain:target=fileserver' + ' was deleted.') }"
+
+[[case]]
+type = "windows hello status"
+id = "protection.windows-hello-status"
+line = "ps: $lines = @(dsregcmd /status | Select-String -Pattern 'NgcSet'); if ($lines.Count -gt 0) { $lines | ForEach-Object { $_.Line.Trim() }; Write-Output 'NgcSet YES means a Windows Hello PIN is set up for the signed-in user. Face and fingerprint enrolment are not shown here.' } else { Write-Output 'Windows did not report a Hello PIN state (NgcSet) for this sign-in.' }"
+
+[[case]]
+type = "lsass protection"
+id = "protection.lsass-protection"
+line = "ps: $p = Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa' -ErrorAction SilentlyContinue; $v = $p.RunAsPPL; $s = if ($v -eq 1) { 'On (RunAsPPL = 1)' } elseif ($v -eq 2) { 'On, with UEFI lock (RunAsPPL = 2)' } elseif ($v -eq 0) { 'Off (RunAsPPL = 0)' } else { 'Not configured (no RunAsPPL value); the Windows default applies' }; [pscustomobject]@{ LsassProtection = $s; RunAsPPL = $v; LsaCfgFlags = $p.LsaCfgFlags } | Format-List; Write-Output 'This is the configured setting. A change to it takes effect after a restart.'"
+
+[[case]]
+type = "device guard status"
+id = "protection.device-guard-status"
+line = "ps: $d = Get-CimInstance -Namespace 'root\\Microsoft\\Windows\\DeviceGuard' -ClassName Win32_DeviceGuard -ErrorAction SilentlyContinue; if (-not $d) { Write-Output 'Device Guard information is not available on this PC.' } else { [pscustomobject]@{ VirtualisationBasedSecurity = @('Off', 'Configured but not running', 'Running')[[int]$d.VirtualizationBasedSecurityStatus]; SecurityServicesConfigured = (@($d.SecurityServicesConfigured) -join ', '); SecurityServicesRunning = (@($d.SecurityServicesRunning) -join ', ') } | Format-List; Write-Output 'Service codes: 1 Credential Guard, 2 memory integrity, 3 System Guard secure launch, 4 SMM firmware measurement.' }"
+
+[[case]]
+type = "smartscreen status"
+id = "protection.smartscreen-status"
+line = "ps: $p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer' -ErrorAction SilentlyContinue; $u = Get-ItemProperty -Path 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppHost' -ErrorAction SilentlyContinue; [pscustomobject]@{ SmartScreenForAppsAndFiles = $p.SmartScreenEnabled; SmartScreenForStoreApps = $u.EnableWebContentEvaluation } | Format-List; Write-Output 'SmartScreenForAppsAndFiles is usually RequireAdmin, Prompt or Off. SmartScreenForStoreApps is 1 when on and 0 when off; a blank value means no choice is recorded there.'"
+
+[[case]]
+type = "firewall log"
+id = "protection.firewall-log"
+line = "ps: $f = Join-Path $env:SystemRoot 'System32\\LogFiles\\Firewall\\pfirewall.log'; $lines = @(Get-Content -LiteralPath $f -Tail 40 -ErrorAction SilentlyContinue); if ($lines.Count -gt 0) { $lines } else { Write-Output 'No firewall log could be read. Firewall logging is probably switched off, or the log file is kept for administrators.' }"
+
+[[case]]
+type = "last logon of alex"
+id = "logons.last-logon"
+line = "ps: Get-LocalUser -Name 'alex' | Select-Object Name, Enabled, LastLogon | Format-List"
+
+[[case]]
+type = "when did mary jane last sign in"
+id = "logons.last-logon"
+line = "ps: Get-LocalUser -Name 'mary jane' | Select-Object Name, Enabled, LastLogon | Format-List"
+
+[[case]]
+type = "password expiry alex"
+id = "logons.password-expiry"
+line = "ps: Get-LocalUser -Name 'alex' | Select-Object Name, PasswordLastSet, @{ n = 'PasswordExpires'; e = { if ($_.PasswordExpires) { $_.PasswordExpires } else { 'Never, or no expiry is set' } } }, AccountExpires, PasswordRequired, UserMayChangePassword | Format-List"
+
+[[case]]
+type = "password last set mary jane"
+id = "logons.password-expiry"
+line = "ps: Get-LocalUser -Name 'mary jane' | Select-Object Name, PasswordLastSet, @{ n = 'PasswordExpires'; e = { if ($_.PasswordExpires) { $_.PasswordExpires } else { 'Never, or no expiry is set' } } }, AccountExpires, PasswordRequired, UserMayChangePassword | Format-List"
+
+[[case]]
+type = "account locked alex"
+id = "logons.account-locked"
+line = "ps: $u = [ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + 'alex' + ',user'); [pscustomobject]@{ Account = 'alex'; LockedOut = [bool]$u.IsAccountLocked; BadPasswordAttempts = $u.BadPasswordAttempts } | Format-List"
+
+[[case]]
+type = "is user mary jane locked out"
+id = "logons.account-locked"
+line = "ps: $u = [ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + 'mary jane' + ',user'); [pscustomobject]@{ Account = 'mary jane'; LockedOut = [bool]$u.IsAccountLocked; BadPasswordAttempts = $u.BadPasswordAttempts } | Format-List"
+
+[[case]]
+type = "unlock account alex"
+id = "logons.unlock-account"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$u = [ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + 'alex' + ',user'); $u.IsAccountLocked = $false; $u.SetInfo(); Write-Output ('The lockout on account ' + 'alex' + ' has been cleared, if it was locked.')\""
+
+[[case]]
+type = "unlock user mary jane"
+id = "logons.unlock-account"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$u = [ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + 'mary jane' + ',user'); $u.IsAccountLocked = $false; $u.SetInfo(); Write-Output ('The lockout on account ' + 'mary jane' + ' has been cleared, if it was locked.')\""
+
+[[case]]
+type = "failed logons"
+id = "logons.failed-logons"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($events.Count -eq 0) { Write-Output 'No failed sign-in events (4625) were found. Sign-in auditing may be off, or the Security log was cleared.' } else { $events | Select-Object @{ n = 'Time'; e = { $_.TimeCreated } }, @{ n = 'Account'; e = { $_.Properties[5].Value } }, @{ n = 'LogonType'; e = { $_.Properties[10].Value } }, @{ n = 'SourceAddress'; e = { $_.Properties[19].Value } } | Format-Table -AutoSize }\""
+
+[[case]]
+type = "successful logons"
+id = "logons.successful-logons"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4624 } -MaxEvents 300 -ErrorAction SilentlyContinue | Where-Object { $_.Properties[8].Value -in 2, 10, 11 } | Select-Object -First 20); if ($events.Count -eq 0) { Write-Output 'No successful interactive sign-in events (4624) were found. Sign-in auditing may be off, or the Security log was cleared.' } else { $events | Select-Object @{ n = 'Time'; e = { $_.TimeCreated } }, @{ n = 'Account'; e = { $_.Properties[5].Value } }, @{ n = 'LogonType'; e = { $_.Properties[8].Value } }, @{ n = 'SourceAddress'; e = { $_.Properties[18].Value } } | Format-Table -AutoSize }\""
+
+[[case]]
+type = "remote sessions"
+id = "logons.remote-sessions"
+line = "cmd: qwinsta"
+
+[[case]]
+type = "user profile sizes"
+id = "logons.user-profile-sizes"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$profiles = @(Get-CimInstance Win32_UserProfile | Where-Object { -not $_.Special }); $rows = foreach ($p in $profiles) { $bytes = (Get-ChildItem -LiteralPath $p.LocalPath -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum; [pscustomobject]@{ Profile = $p.LocalPath; SizeGB = [math]::Round($bytes / 1GB, 2); Loaded = $p.Loaded; LastUseTime = $p.LastUseTime } }; $rows | Sort-Object SizeGB -Descending | Format-Table -AutoSize\""
+
+[[case]]
+type = "autologon status"
+id = "logons.autologon-status"
+line = "ps: $p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon' -ErrorAction SilentlyContinue; [pscustomobject]@{ AutomaticSignIn = if ($p.AutoAdminLogon -eq '1') { 'On' } else { 'Off or not set' }; DefaultUserName = $p.DefaultUserName; DefaultDomainName = $p.DefaultDomainName } | Format-List; Write-Output 'The stored password, if any, is never read or shown by this command.'"
+
+[[case]]
+type = "password policy"
+id = "logons.password-policy"
+line = "cmd: net accounts"
+
+[[case]]
+type = "domain membership"
+id = "logons.domain-membership"
+line = "ps: $c = Get-CimInstance Win32_ComputerSystem; [pscustomobject]@{ ComputerName = $c.Name; DomainOrWorkgroup = $c.Domain; DomainJoined = $c.PartOfDomain } | Format-List"

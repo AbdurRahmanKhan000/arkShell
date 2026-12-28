@@ -108,3 +108,80 @@ behind = "Runs `git clean --dry-run -d`. This is a dry run only: no file is remo
 run = "git clean --dry-run -d"
 needs = "git"
 needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "gitflow.unmerged"
+name = "unmerged branches"
+summary = "Lists the local branches that hold commits the current branch does not have yet."
+usage = "unmerged branches"
+patterns = ["unmerged branches", "branches not merged", "branches not yet merged", "which branches are not merged", "branches with unmerged work"]
+examples = ["unmerged branches"]
+behind = "Runs `git branch --no-merged` without the pager."
+run = "git --no-pager branch --no-merged"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "gitflow.search-history"
+name = "search code history"
+summary = "Lists the commits that added or removed your text anywhere in the files of the repository."
+usage = "search code history for <text>"
+patterns = ["search code history for {text}", "search history for {text}", "commits that added or removed {text}", "commits that changed text {text}", "when was {text} added", "when was {text} removed"]
+examples = ["search code history for apiKey"]
+behind = "Runs `git log --oneline -S` with your text, without the pager. Upper and lower case must match. A large history can take a while."
+run = "git --no-pager log --oneline -S {text}"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "gitflow.stash-list"
+name = "stash list"
+summary = "Lists the sets of changes that were put aside with stash, newest first."
+usage = "stash list"
+patterns = ["stash list", "stashes", "stashed changes", "saved stashes", "what is in stash", "contents of stash"]
+examples = ["stash list"]
+behind = "Runs `git stash list` without the pager. An empty result means nothing is stashed."
+run = "git --no-pager stash list"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "gitflow.set-remote"
+name = "change remote address"
+summary = "Changes the address that the remote named origin points to."
+usage = "change remote address to <address>"
+patterns = ["change remote address to {url}", "change origin address to {url}", "change remote url to {url}", "point origin to {url}", "point remote to {url}", "remote address is now {url}"]
+examples = ["change remote address to https://github.com/example/project.git"]
+risk = "caution"
+warning = "This changes where pull, push and fetch connect for the remote named origin. A wrong address makes them fail or sends your commits to another repository, and the old address is not kept."
+changes = true
+behind = "Runs `git remote set-url origin` with the address. No commits or files are changed. Check the result with `remotes`."
+run = "git remote set-url origin {url}"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+done = "The remote origin now points to the new address."
+
+[[command]]
+id = "gitflow.fetch-all"
+name = "fetch all"
+summary = "Downloads the new commits and branches of every remote without changing your own branches or files."
+usage = "fetch all"
+patterns = ["fetch all", "fetch all remotes", "fetch from all remotes", "fetch latest", "download remote changes without merging", "refresh remote branches"]
+examples = ["fetch all"]
+changes = true
+behind = "Runs `git fetch --all`. Only the remote-tracking branches are updated; use `pull` to bring the commits into your branch."
+run = "git fetch --all"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "gitflow.size"
+name = "repository size"
+summary = "Shows how many objects the repository stores and how much disk space its history uses."
+usage = "repository size"
+patterns = ["repository size", "repo size", "size of repo", "size of repository", "object count of repo", "how big is this repo"]
+examples = ["repository size"]
+behind = "Runs `git count-objects -v -H`. The line size-pack is the compressed history; the working files are not counted."
+run = "git count-objects -v -H"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."

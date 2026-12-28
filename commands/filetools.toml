@@ -192,3 +192,93 @@ run = "Unblock-File -LiteralPath {file}"
 via = "powershell"
 slots = { file = "existing" }
 done = "The download mark of {file} was removed."
+
+[[command]]
+id = "filetools.first-differences"
+name = "byte differences"
+summary = "Compares two files byte by byte and shows the first positions at which they differ, at most 30 lines."
+usage = "byte differences <first> and <second>"
+patterns = ["byte differences {first} and {second}", "byte differences between {first} and {second}", "binary compare {first} and {second}", "binary compare {first} with {second}", "at which byte do {first} and {second} differ", "first difference between {first} and {second}"]
+examples = ["byte differences setup.exe and setup-copy.exe"]
+behind = "Runs the Windows file-compare tool `fc /b`, which prints the offset and the two byte values of every difference, and keeps only the first 30 lines of its output."
+run = "fc.exe /b {first} {second} | Select-Object -First 30"
+via = "powershell"
+slots = { first = "existing", second = "existing" }
+
+[[command]]
+id = "filetools.create-junction"
+name = "create junction"
+summary = "Creates a folder junction: a second folder name on a local drive that leads to an existing folder. No administrator permission is needed."
+usage = "create junction <new folder name> to <existing folder>"
+patterns = ["create junction {link} to {target}", "junction {link} to {target}", "folder link {link} to {target}", "create folder link {link} to {target}", "new junction {link} pointing to {target}"]
+examples = ["create junction Projects to D:\\Work\\Projects"]
+risk = "caution"
+warning = "This creates a folder junction at {link} that leads to {target}. Whatever a program deletes or changes through the junction is deleted or changed in the real folder."
+changes = true
+behind = "Runs `New-Item -ItemType Junction`, the same kind of link that `mklink /J` creates. A junction works for folders on local drives only, not for files or network paths. An existing item is never replaced."
+run = "New-Item -ItemType Junction -Path {link} -Target {target} | Format-List FullName, LinkType, Target"
+via = "powershell"
+slots = { link = "path", target = "existing" }
+
+[[command]]
+id = "filetools.oldest-files"
+name = "oldest files"
+summary = "Lists the 20 files in a folder and its subfolders that have gone longest without a change. Type a dot for the current folder."
+usage = "oldest files in <folder>"
+patterns = ["oldest files in {folder}", "least recent files in {folder}", "old files in {folder}", "longest unchanged files in {folder}", "oldest files {folder}"]
+examples = ["oldest files in Downloads"]
+behind = "Lists the files with `Get-ChildItem -Recurse` and sorts them by their last-modified time, oldest first."
+run = "Get-ChildItem -LiteralPath {folder} -File -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -First 20 LastWriteTime, Length, FullName | Format-Table -AutoSize"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "filetools.empty-folders"
+name = "empty folders"
+summary = "Lists the folders below a folder that contain no files and no folders at all."
+usage = "empty folders in <folder>"
+patterns = ["empty folders in {folder}", "empty folders under {folder}", "empty folders of {folder}", "blank folders in {folder}", "folders with nothing inside in {folder}"]
+examples = ["empty folders in Projects"]
+behind = "Walks the folder tree with `Get-ChildItem -Directory -Recurse` and keeps the folders that have no entries, hidden ones included. Nothing is deleted."
+run = "$e = @(Get-ChildItem -LiteralPath {folder} -Directory -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { @(Get-ChildItem -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue).Count -eq 0 }); if ($e.Count -eq 0) { 'No empty folders were found.' } else { $e | Select-Object FullName | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "filetools.count-by-type"
+name = "file types"
+summary = "Counts the files in a folder and its subfolders by extension and shows the space each type uses."
+usage = "file types in <folder>"
+patterns = ["file types in {folder}", "file types of {folder}", "count files by type in {folder}", "count files by extension in {folder}", "files by extension in {folder}", "extensions in {folder}"]
+examples = ["file types in Documents"]
+behind = "Lists the files with `Get-ChildItem -Recurse`, groups them with `Group-Object Extension` and adds up their sizes."
+run = "Get-ChildItem -LiteralPath {folder} -File -Recurse -ErrorAction SilentlyContinue | Group-Object Extension | Sort-Object Count -Descending | Select-Object Count, @{ n = 'Extension'; e = { if ($_.Name) { $_.Name } else { '(none)' } } }, @{ n = 'Size MB'; e = { [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB, 2) } } | Format-Table -AutoSize"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "filetools.version"
+name = "file version"
+summary = "Shows the product name, version, company and description stored inside a program file (.exe or .dll)."
+usage = "file version of <file>"
+patterns = ["file version of {file}", "file version {file}", "version of file {file}", "version of program {file}", "program version {file}", "exe version {file}"]
+examples = ["file version of setup.exe"]
+behind = "Reads the version resource of the file through `(Get-Item).VersionInfo`. Files without a version resource show empty fields."
+run = "(Get-Item -LiteralPath {file}).VersionInfo | Format-List ProductName, FileDescription, FileVersion, ProductVersion, CompanyName, LegalCopyright, OriginalFilename"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "filetools.touch"
+name = "touch file"
+summary = "Sets the last-modified time of an existing file to the present moment without changing its content."
+usage = "touch file <file>"
+patterns = ["touch file {file}", "touch {file}", "renew modified time of {file}", "refresh modified time of {file}", "change modified time of {file} to the present"]
+examples = ["touch file build.txt"]
+risk = "caution"
+warning = "This sets the last-modified time of {file} to the present and the earlier time is not kept. Backup, sync and build tools will treat the file as changed although its content is the same."
+changes = true
+behind = "Sets the `LastWriteTime` of the file to the current time and shows the new value."
+run = "$i = Get-Item -LiteralPath {file} -Force; $i.LastWriteTime = Get-Date; $i | Format-List FullName, LastWriteTime"
+via = "powershell"
+slots = { file = "existing" }

@@ -1,0 +1,146 @@
+# Cases for the writing and dates groups. Paths resolve against C:\Work.
+
+[[case]]
+type = "words in file notes.txt"
+id = "writing.words-in-file"
+line = "ps: $t = Get-Content -Raw -LiteralPath 'C:\\Work\\notes.txt'; if ($null -eq $t) { $t = '' }; [pscustomobject]@{ Words = @($t -split '\\s+' | Where-Object { $_ }).Count; Characters = $t.Length; Sentences = @([regex]::Matches($t, '[.!?]+')).Count } | Format-List"
+
+[[case]]
+type = "word count of file report final.txt"
+id = "writing.words-in-file"
+line = "ps: $t = Get-Content -Raw -LiteralPath 'C:\\Work\\report final.txt'; if ($null -eq $t) { $t = '' }; [pscustomobject]@{ Words = @($t -split '\\s+' | Where-Object { $_ }).Count; Characters = $t.Length; Sentences = @([regex]::Matches($t, '[.!?]+')).Count } | Format-List"
+
+[[case]]
+type = "sentences in text Meeting ended early. Everyone went home."
+id = "writing.sentences-in-text"
+line = "ps: $t = 'Meeting ended early. Everyone went home.'; [pscustomobject]@{ Sentences = @([regex]::Matches($t, '[.!?]+')).Count; Words = @($t -split ' +' | Where-Object { $_ }).Count } | Format-List"
+
+[[case]]
+type = "proper case quarterly sales report"
+id = "writing.proper-case"
+line = "ps: (Get-Culture).TextInfo.ToTitleCase(('quarterly sales report').ToLower())"
+
+[[case]]
+type = "slug My New Product Launch"
+id = "writing.slug"
+line = "ps: (('My New Product Launch').ToLower() -replace '[^a-z0-9]+', '-').Trim('-')"
+
+[[case]]
+type = "reverse text quarterly report"
+id = "writing.reverse-text"
+line = "ps: $c = ('quarterly report').ToCharArray(); [array]::Reverse($c); -join $c"
+
+[[case]]
+type = "repeat text 3 times well done"
+id = "writing.repeat-text"
+line = "ps: $n = 3; if ($n -lt 1 -or $n -gt 1000) { 'Choose a number of times from 1 to 1000.' } else { (('well done' + ' ') * $n).TrimEnd() }"
+
+[[case]]
+type = "emails in file contacts.txt"
+id = "writing.emails-in-file"
+line = "ps: $t = Get-Content -Raw -LiteralPath 'C:\\Work\\contacts.txt'; $m = @([regex]::Matches([string]$t, '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z][A-Za-z]+') | ForEach-Object { $_.Value.ToLower() } | Sort-Object -Unique); if ($m.Count) { $m } else { 'No email addresses were found in that file.' }"
+
+[[case]]
+type = "links in file reading list.txt"
+id = "writing.links-in-file"
+line = "ps: $t = Get-Content -Raw -LiteralPath 'C:\\Work\\reading list.txt'; $m = @([regex]::Matches([string]$t, 'https?://[^\\s]+') | ForEach-Object { $_.Value.TrimEnd('.', ',', ';', ':', ')', ']') } | Sort-Object -Unique); if ($m.Count) { $m } else { 'No web links were found in that file.' }"
+
+[[case]]
+type = "unique words in cat and dog and cat and bird"
+id = "writing.unique-words"
+line = "ps: (@('cat and dog and cat and bird' -split ' +' | Where-Object { $_ } | Select-Object -Unique) -join ' ')"
+
+[[case]]
+type = "words alphabetically pear apple orange banana"
+id = "writing.words-alphabetically"
+line = "ps: (@('pear apple orange banana' -split ' +' | Where-Object { $_ } | Sort-Object) -join ' ')"
+
+[[case]]
+type = "word frequency in file essay.txt"
+id = "writing.word-frequency"
+line = "ps: $t = Get-Content -Raw -LiteralPath 'C:\\Work\\essay.txt'; [regex]::Matches([string]$t.ToLower(), '[a-z][a-z0-9]*') | ForEach-Object { $_.Value } | Group-Object | Sort-Object Count -Descending | Select-Object -First 20 Count, Name | Format-Table -AutoSize"
+
+[[case]]
+type = "reading time of file chapter one.txt"
+id = "writing.reading-time"
+line = "ps: $t = Get-Content -Raw -LiteralPath 'C:\\Work\\chapter one.txt'; $w = @([string]$t -split '\\s+' | Where-Object { $_ }).Count; [pscustomobject]@{ Words = $w; 'Reading time' = [string][math]::Max(1, [math]::Ceiling($w / 200)) + ' minutes at 200 words per minute' } | Format-List"
+
+[[case]]
+type = "lorem ipsum 3 paragraphs"
+id = "writing.lorem-ipsum"
+line = "ps: $n = 3; if ($n -lt 1 -or $n -gt 50) { 'Choose a number of paragraphs from 1 to 50.' } else { $w = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur' -split ' '; 1..$n | ForEach-Object { $p = @(); 1..4 | ForEach-Object { $s = (Get-Random -InputObject $w -Count (Get-Random -Minimum 8 -Maximum 15)) -join ' '; $p += $s.Substring(0, 1).ToUpper() + $s.Substring(1) + '.' }; $p -join ' '; '' } }"
+
+[[case]]
+type = "passphrase 5 words"
+id = "writing.passphrase"
+line = "ps: $n = 5; if ($n -lt 3 -or $n -gt 10) { 'Choose a number of words from 3 to 10.' } else { $w = 'apple river stone bridge garden window market silver meadow harbour castle velvet thunder copper willow marble lantern compass harvest crystal forest ocean desert island mountain valley autumn winter spring summer morning evening golden quiet rapid gentle brave clever honest patient simple bright calm merry noble proud steady tender vivid warm wise young ancient modern northern southern eastern western central royal urban rural coastal alpine' -split ' '; $b = New-Object byte[] $n; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); ($b | ForEach-Object { $w[$_ % $w.Count] }) -join '-' }"
+
+[[case]]
+type = "add 30 days to 2026-12-28"
+id = "dates.add-days"
+line = "ps: $d = [datetime]::Parse('2026-12-28').Date.AddDays(30); $d.ToString('dddd, d MMMM yyyy') + ' (' + $d.ToString('yyyy-MM-dd') + ')'"
+
+[[case]]
+type = "subtract 14 days from 2027-01-15"
+id = "dates.subtract-days"
+line = "ps: $d = [datetime]::Parse('2027-01-15').Date.AddDays(-14); $d.ToString('dddd, d MMMM yyyy') + ' (' + $d.ToString('yyyy-MM-dd') + ')'"
+
+[[case]]
+type = "add 6 months to 2026-12-28"
+id = "dates.add-months"
+line = "ps: $d = [datetime]::Parse('2026-12-28').Date.AddMonths(6); $d.ToString('dddd, d MMMM yyyy') + ' (' + $d.ToString('yyyy-MM-dd') + ')'"
+
+[[case]]
+type = "age if born 2000-05-17"
+id = "dates.age"
+line = "ps: $b = [datetime]::Parse('2000-05-17').Date; $t = (Get-Date).Date; if ($b -gt $t) { 'That birth date is in the future: ' + $b.ToString('dddd, d MMMM yyyy') } else { $a = $t.Year - $b.Year; if ($t -lt $b.AddYears($a)) { $a = $a - 1 }; [string]$a + ' years old (born ' + $b.ToString('dddd, d MMMM yyyy') + ')' }"
+
+[[case]]
+type = "weekday of 2027-01-01"
+id = "dates.weekday"
+line = "ps: ([datetime]::Parse('2027-01-01')).ToString('dddd, d MMMM yyyy')"
+
+[[case]]
+type = "days in month of 2028-02-01"
+id = "dates.days-in-month"
+line = "ps: $d = [datetime]::Parse('2028-02-01'); $d.ToString('MMMM yyyy') + ' has ' + [string][datetime]::DaysInMonth($d.Year, $d.Month) + ' days.'"
+
+[[case]]
+type = "leap year 2028"
+id = "dates.leap-year"
+line = "ps: $y = 2028; if ($y -lt 1 -or $y -gt 9999) { 'Choose a year from 1 to 9999.' } elseif ([datetime]::IsLeapYear($y)) { [string]$y + ' is a leap year, with 366 days.' } else { [string]$y + ' is not a leap year, with 365 days.' }"
+
+[[case]]
+type = "next friday"
+id = "dates.next-weekday"
+line = "ps: $w = [Enum]::Parse([DayOfWeek], 'friday', $true); $n = ([int]$w - [int](Get-Date).DayOfWeek + 7) % 7; if ($n -eq 0) { $n = 7 }; (Get-Date).Date.AddDays($n).ToString('dddd, d MMMM yyyy')"
+
+[[case]]
+type = "business days between 2027-01-04 and 2027-01-15"
+id = "dates.business-days"
+line = "ps: $a = [datetime]::Parse('2027-01-04').Date; $b = [datetime]::Parse('2027-01-15').Date; if ($b -lt $a) { $x = $a; $a = $b; $b = $x }; $n = 0; for ($d = $a; $d -le $b; $d = $d.AddDays(1)) { if ($d.DayOfWeek -ne 'Saturday' -and $d.DayOfWeek -ne 'Sunday') { $n = $n + 1 } }; [string]$n + ' business days from ' + $a.ToString('dddd, d MMMM yyyy') + ' to ' + $b.ToString('dddd, d MMMM yyyy') + ', including both end dates.'"
+
+[[case]]
+type = "week dates of 2026-12-28"
+id = "dates.week-dates"
+line = "ps: $d = [datetime]::Parse('2026-12-28').Date; $m = $d.AddDays(-(([int]$d.DayOfWeek + 6) % 7)); [pscustomobject]@{ Monday = $m.ToString('dddd, d MMMM yyyy'); Sunday = $m.AddDays(6).ToString('dddd, d MMMM yyyy') } | Format-List"
+
+[[case]]
+type = "month boundaries of 2028-02-10"
+id = "dates.month-boundaries"
+line = "ps: $d = [datetime]::Parse('2028-02-10').Date; $f = Get-Date -Year $d.Year -Month $d.Month -Day 1; [pscustomobject]@{ 'First day' = $f.ToString('dddd, d MMMM yyyy'); 'Last day' = $f.AddDays([datetime]::DaysInMonth($d.Year, $d.Month) - 1).ToString('dddd, d MMMM yyyy') } | Format-List"
+
+[[case]]
+type = "quarter of 2026-12-28"
+id = "dates.quarter"
+line = "ps: $d = [datetime]::Parse('2026-12-28'); $q = [int][math]::Floor(($d.Month - 1) / 3) + 1; $d.ToString('dddd, d MMMM yyyy') + ' is in quarter ' + [string]$q + ' of ' + [string]$d.Year + ' (' + (Get-Date -Year $d.Year -Month (($q - 1) * 3 + 1) -Day 1).ToString('MMMM') + ' to ' + (Get-Date -Year $d.Year -Month ($q * 3) -Day 1).ToString('MMMM') + ').'"
+
+[[case]]
+type = "day of year of 2026-12-28"
+id = "dates.day-of-year"
+line = "ps: $d = [datetime]::Parse('2026-12-28').Date; $y = (Get-Date -Year $d.Year -Month 12 -Day 31).DayOfYear; [pscustomobject]@{ Date = $d.ToString('dddd, d MMMM yyyy'); 'Day of year' = [string]$d.DayOfYear + ' of ' + [string]$y; 'Days remaining after it' = $y - $d.DayOfYear } | Format-List"
+
+[[case]]
+type = "formats of date 2026-12-28"
+id = "dates.formats"
+line = "ps: $d = [datetime]::Parse('2026-12-28'); [pscustomobject]@{ 'Long date' = $d.ToString('dddd, d MMMM yyyy'); 'ISO date' = $d.ToString('yyyy-MM-dd'); 'Short date' = $d.ToShortDateString(); 'Day and month' = $d.ToString('d MMM yyyy') } | Format-List"

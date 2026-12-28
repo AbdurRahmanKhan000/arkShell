@@ -259,3 +259,108 @@ line = "ps: $n = 'Spooler'; $s = Get-Service | Where-Object { $_.Name -eq $n -or
 type = "what depends on service Remote Procedure Call"
 id = "services.dependencies"
 line = "ps: $n = 'Remote Procedure Call'; $s = Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n } | Select-Object -First 1; if (-not $s) { Write-Output 'No service has exactly that name or display name.'; exit 1 }; Write-Output ('The ' + $s.Name + ' service needs these services:'); $s.ServicesDependedOn | Select-Object Name, DisplayName, Status | Format-Table -AutoSize; Write-Output ('These services need the ' + $s.Name + ' service:'); $s.DependentServices | Select-Object Name, DisplayName, Status | Format-Table -AutoSize"
+
+[[case]]
+type = "trusted root authorities"
+id = "certificates.trusted-roots"
+line = "ps: $r = @(Get-ChildItem -Path Cert:\\LocalMachine\\Root); Write-Output ('Trusted root authorities on this computer: ' + $r.Count); $r | Select-Object @{ n = 'Name'; e = { $_.GetNameInfo('SimpleName', $false) } }, NotAfter | Sort-Object Name | Format-Table -AutoSize"
+
+[[case]]
+type = "computer certificate manager"
+id = "certificates.computer-manager"
+line = "cmd: start certlm.msc"
+
+[[case]]
+type = "check certificate file server.cer"
+id = "certificates.check-file"
+line = "cmd: certutil -dump \"C:\\Work\\server.cer\""
+
+[[case]]
+type = "certificate file web server.crt"
+id = "certificates.check-file"
+line = "cmd: certutil -dump \"C:\\Work\\web server.crt\""
+
+[[case]]
+type = "dns cache"
+id = "connections.dns-cache"
+line = "ps: $c = @(Get-DnsClientCache); if ($c.Count -eq 0) { Write-Output 'The DNS cache is empty.' } else { $c | Sort-Object Entry | Select-Object -First 60 Entry, TimeToLive, Data | Format-Table -AutoSize }"
+
+[[case]]
+type = "network neighbours"
+id = "connections.neighbours"
+line = "cmd: arp -a"
+
+[[case]]
+type = "devices on my network"
+id = "connections.neighbours"
+line = "cmd: arp -a"
+
+[[case]]
+type = "link speed"
+id = "connections.link-speed"
+line = "ps: Get-NetAdapter | Sort-Object Name | Select-Object Name, InterfaceDescription, Status, LinkSpeed | Format-Table -AutoSize"
+
+[[case]]
+type = "ipv6 status"
+id = "connections.ipv6-status"
+line = "ps: Get-NetAdapterBinding -ComponentID ms_tcpip6 | Sort-Object Name | Select-Object Name, DisplayName, Enabled | Format-Table -AutoSize"
+
+[[case]]
+type = "is ipv6 enabled?"
+id = "connections.ipv6-status"
+line = "ps: Get-NetAdapterBinding -ComponentID ms_tcpip6 | Sort-Object Name | Select-Object Name, DisplayName, Enabled | Format-Table -AutoSize"
+
+[[case]]
+type = "all windows features"
+id = "features.all-features"
+line = "ps: Get-CimInstance -ClassName Win32_OptionalFeature | Sort-Object Name | Select-Object Name, @{ n = 'State'; e = { switch ($_.InstallState) { 1 { 'Enabled' } 2 { 'Disabled' } 3 { 'Absent' } default { 'Unknown' } } } }, Caption | Format-Table -AutoSize"
+
+[[case]]
+type = "installed capabilities"
+id = "features.installed-capabilities"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Get-WindowsCapability -Online | Where-Object { $_.State -eq 'Installed' } | Sort-Object Name | Select-Object Name, State | Format-Table -AutoSize\""
+
+[[case]]
+type = "add capability OpenSSH.Client~~~~0.0.1.0"
+id = "features.add-capability"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Add-WindowsCapability -Online -Name 'OpenSSH.Client~~~~0.0.1.0' | Format-List\""
+
+[[case]]
+type = "uninstall capability OpenSSH.Client~~~~0.0.1.0"
+id = "features.uninstall-capability"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Remove-WindowsCapability -Online -Name 'OpenSSH.Client~~~~0.0.1.0' | Format-List\""
+
+[[case]]
+type = "store app details calculator"
+id = "features.store-app-details"
+line = "ps: $p = @(Get-AppxPackage -Name ('*' + 'calculator' + '*')); if ($p.Count -eq 0) { Write-Output 'No Store app of your account has that word in its package name.' } else { $p | Format-List Name, Publisher, Version, Architecture, InstallLocation, PackageFullName }"
+
+[[case]]
+type = "details of store app sticky notes"
+id = "features.store-app-details"
+line = "ps: $p = @(Get-AppxPackage -Name ('*' + 'sticky notes' + '*')); if ($p.Count -eq 0) { Write-Output 'No Store app of your account has that word in its package name.' } else { $p | Format-List Name, Publisher, Version, Architecture, InstallLocation, PackageFullName }"
+
+[[case]]
+type = "installed languages"
+id = "features.installed-languages"
+line = "ps: Write-Output ('Installed display languages: ' + ((Get-CimInstance -ClassName Win32_OperatingSystem).MUILanguages -join ', ')); Write-Output ('Display language in use: ' + (Get-UICulture).Name); Get-WinUserLanguageList | Select-Object LanguageTag, LocalizedName, Autonym | Format-Table -AutoSize"
+
+[[case]]
+type = "which services are disabled"
+id = "services.by-start-type"
+line = "ps: $t = [string](Write-Output disabled); $s = @(Get-Service | Where-Object { [string]$_.StartType -eq $t }); if ($s.Count -eq 0) { Write-Output 'No service has that start type. Use automatic, manual or disabled.' } else { $s | Sort-Object Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }"
+
+[[case]]
+type = "which services are set to manual"
+id = "services.by-start-type"
+line = "ps: $t = [string](Write-Output manual); $s = @(Get-Service | Where-Object { [string]$_.StartType -eq $t }); if ($s.Count -eq 0) { Write-Output 'No service has that start type. Use automatic, manual or disabled.' } else { $s | Sort-Object Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }"
+
+[[case]]
+type = "service processes"
+id = "services.processes"
+line = "ps: Get-CimInstance -ClassName Win32_Service | Where-Object { $_.State -eq 'Running' } | Sort-Object ProcessId, Name | Select-Object ProcessId, Name, DisplayName | Format-Table -AutoSize"
+
+[[case]]
+type = "running drivers"
+id = "services.running-drivers"
+line = "ps: Get-CimInstance -ClassName Win32_SystemDriver | Where-Object { $_.State -eq 'Running' } | Sort-Object Name | Select-Object Name, DisplayName, StartMode, ServiceType | Format-Table -AutoSize"

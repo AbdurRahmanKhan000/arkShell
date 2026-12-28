@@ -90,3 +90,80 @@ examples = [".net versions"]
 behind = "Reads the .NET Framework entries under `HKLM\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP` in the Registry and, when the `dotnet` program exists, runs `dotnet --list-runtimes`. Nothing is changed."
 run = "Get-ChildItem -Path 'HKLM:\\SOFTWARE\\Microsoft\\NET Framework Setup\\NDP' -Recurse | Where-Object { $_.PSChildName -match '^(v|Full$|Client$)' } | Get-ItemProperty | Where-Object { $_.Version } | Select-Object @{ n = 'Framework'; e = { $_.PSPath -replace '^.*\\\\NDP\\\\', '' } }, Version, Release | Format-Table -AutoSize; if (Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue) { Write-Output 'Modern .NET runtimes:'; dotnet --list-runtimes } else { Write-Output 'No modern .NET runtime (the dotnet program) is installed.' }"
 via = "powershell"
+
+[[command]]
+id = "features.all-features"
+name = "all windows features"
+summary = "Lists every optional Windows feature and whether it is enabled, disabled or not present."
+usage = "all windows features"
+patterns = ["all windows features", "all optional features", "optional features", "windows features list", "available windows features"]
+examples = ["all windows features"]
+behind = "Reads every optional feature from Windows management (`Win32_OptionalFeature`) with its state. Nothing is changed; the list can take a few seconds."
+run = "Get-CimInstance -ClassName Win32_OptionalFeature | Sort-Object Name | Select-Object Name, @{ n = 'State'; e = { switch ($_.InstallState) { 1 { 'Enabled' } 2 { 'Disabled' } 3 { 'Absent' } default { 'Unknown' } } } }, Caption | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "features.installed-capabilities"
+name = "installed capabilities"
+summary = "Lists the Windows capabilities (features on demand) that are installed."
+usage = "installed capabilities"
+patterns = ["installed capabilities", "capabilities installed", "windows capabilities", "features on demand", "installed features on demand"]
+examples = ["installed capabilities"]
+risk = "caution"
+warning = "This only reads the list and changes nothing, but Windows allows it only with administrator rights, so a separate administrator window opens and the list can take a minute to appear."
+admin = true
+behind = "Runs `Get-WindowsCapability -Online` in an administrator window and keeps the entries whose state is Installed. The names shown are the exact names `add capability` and `uninstall capability` expect."
+run = "Get-WindowsCapability -Online | Where-Object { $_.State -eq 'Installed' } | Sort-Object Name | Select-Object Name, State | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "features.add-capability"
+name = "add capability"
+summary = "Downloads and installs one Windows capability, given by its exact name."
+usage = "add capability <capability name>"
+patterns = ["add capability {name}", "add windows capability {name}", "add feature on demand {name}", "get capability {name}"]
+examples = ["add capability OpenSSH.Client~~~~0.0.1.0"]
+risk = "caution"
+warning = "This downloads the capability {name} from Windows Update and installs it. It needs an internet connection, can take several minutes, and some capabilities ask for a restart afterwards."
+admin = true
+changes = true
+behind = "Runs `Add-WindowsCapability -Online` in an administrator window. The name must be the full capability name, for example `OpenSSH.Client~~~~0.0.1.0`."
+run = "Add-WindowsCapability -Online -Name {name} | Format-List"
+via = "powershell"
+
+[[command]]
+id = "features.uninstall-capability"
+name = "uninstall capability"
+summary = "Removes one installed Windows capability, given by its exact name."
+usage = "uninstall capability <capability name>"
+patterns = ["uninstall capability {name}", "uninstall windows capability {name}", "uninstall feature on demand {name}", "drop capability {name}"]
+examples = ["uninstall capability OpenSSH.Client~~~~0.0.1.0"]
+risk = "caution"
+warning = "This removes the capability {name} from Windows. The tools that belong to it, for example an SSH client or a handwriting pack, are gone until the capability is downloaded and added again."
+admin = true
+changes = true
+behind = "Runs `Remove-WindowsCapability -Online` in an administrator window. The name must be the full capability name as `installed capabilities` shows it."
+run = "Remove-WindowsCapability -Online -Name {name} | Format-List"
+via = "powershell"
+
+[[command]]
+id = "features.store-app-details"
+name = "store app details"
+summary = "Shows the publisher, version and install folder of the Store apps whose name contains a word."
+usage = "store app details <name>"
+patterns = ["store app details {name}", "store app info {name}", "store app {name}", "details of store app {name}", "appx package {name}"]
+examples = ["store app details calculator"]
+behind = "Reads the matching packages of your account with `Get-AppxPackage -Name *<word>*`. Nothing is changed."
+run = "$p = @(Get-AppxPackage -Name ('*' + {name} + '*')); if ($p.Count -eq 0) { Write-Output 'No Store app of your account has that word in its package name.' } else { $p | Format-List Name, Publisher, Version, Architecture, InstallLocation, PackageFullName }"
+via = "powershell"
+
+[[command]]
+id = "features.installed-languages"
+name = "installed languages"
+summary = "Shows the display languages installed in Windows, the one in use and the languages of your account."
+usage = "installed languages"
+patterns = ["installed languages", "installed language packs", "language packs", "ui languages", "windows languages"]
+examples = ["installed languages"]
+behind = "Reads the installed display languages from `Win32_OperatingSystem` (MUILanguages), the current one with `Get-UICulture` and the language list of your account with `Get-WinUserLanguageList`. Nothing is changed."
+run = "Write-Output ('Installed display languages: ' + ((Get-CimInstance -ClassName Win32_OperatingSystem).MUILanguages -join ', ')); Write-Output ('Display language in use: ' + (Get-UICulture).Name); Get-WinUserLanguageList | Select-Object LanguageTag, LocalizedName, Autonym | Format-Table -AutoSize"
+via = "powershell"

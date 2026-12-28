@@ -1,0 +1,174 @@
+# Documents: drafted for the command list.
+
+[group]
+id = "documents"
+title = "Documents"
+summary = "Document statistics, properties, Word and PDF detail, markdown outlines."
+
+[[command]]
+id = "documents.statistics"
+name = "document statistics"
+summary = "Shows the paragraphs, sentences, average sentence length and reading time of a text or markdown file."
+usage = "document statistics of <file>"
+patterns = ["document statistics of {file}", "paragraph count of {file}", "count paragraphs in {file}", "reading time of {file}", "how long to read {file}", "document sentences in {file}"]
+examples = ["document statistics of essay.md", "reading time of notes.txt"]
+behind = "Reads the whole text file and counts paragraphs (blocks separated by blank lines), sentences (ending in a full stop, question mark or exclamation mark), words, the average words per sentence, the longest line and the reading time at 200 words per minute. Abbreviations such as `e.g.` count as sentence endings, so the sentence figures are a guide. The file is not changed."
+run = "$t = Get-Content -LiteralPath {file} -Raw; if (-not $t -or -not $t.Trim()) { 'The file is empty.' } else { $words = [regex]::Matches($t, '\\S+').Count; $paras = @($t -split '\\r?\\n\\s*\\r?\\n' | Where-Object { $_.Trim() }).Count; $sentences = [regex]::Matches($t, '[.!?]+(?=\\s|$)').Count; $longest = ($t -split '\\r?\\n' | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum; [pscustomobject]@{ Words = $words; Paragraphs = $paras; Sentences = $sentences; 'Words per sentence' = $(if ($sentences -gt 0) { [math]::Round($words / $sentences, 1) } else { 'No sentence endings found' }); 'Longest line (characters)' = $longest; 'Reading time (minutes)' = [math]::Max(1, [math]::Ceiling($words / 200)) } | Format-List }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "documents.properties"
+name = "document properties"
+summary = "Shows the author, title, subject, page count and other properties Windows holds for one document."
+usage = "document properties of <file>"
+patterns = ["document properties of {file}", "properties of document {file}", "author of document {file}", "document author of {file}", "document title of {file}"]
+examples = ["document properties of report.docx", "author of document thesis.pdf"]
+behind = "Asks the Windows shell (`Shell.Application`) for the same property values File Explorer shows in its Details pane, and prints the ones that are filled in: author, title, subject, category, pages, comments, word count and company among them. What is available depends on the file type and on the property handlers installed; a plain text file has few. Nothing is changed."
+run = "$f = Get-Item -LiteralPath {file}; $shell = New-Object -ComObject Shell.Application; $folder = $shell.NameSpace($f.DirectoryName); $item = $folder.ParseName($f.Name); $want = @('Name', 'Size', 'Item type', 'Date modified', 'Authors', 'Title', 'Subject', 'Category', 'Pages', 'Comments', 'Word count', 'Company', 'Content type', 'Language'); $rows = @(); for ($n = 0; $n -lt 320; $n++) { $heading = $folder.GetDetailsOf($null, $n); if ($want -contains $heading) { $value = $folder.GetDetailsOf($item, $n); if ($value) { $rows += [pscustomobject]@{ Property = $heading; Value = $value } } } }; [System.Runtime.InteropServices.Marshal]::ReleaseComObject($shell) | Out-Null; if ($rows.Count -eq 0) { 'Windows holds no document properties for that file.' } else { $rows | Format-Table -AutoSize -Wrap }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "documents.in-folder"
+name = "documents in folder"
+summary = "Lists the documents directly inside one folder, with type, size and date changed."
+usage = "documents in <folder>"
+patterns = ["documents in folder {folder}", "documents in {folder}", "document files in {folder}", "office documents in {folder}"]
+examples = ["documents in folder Reports"]
+behind = "Lists the document files directly inside the folder (sub-folders are not entered): PDF, Word, Excel, PowerPoint, text, markdown, rich text, OpenDocument and CSV files, sorted by name. Nothing is opened or changed."
+run = "$ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath {folder} -File | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Name | Select-Object Name, @{ n = 'Type'; e = { $_.Extension.TrimStart('.').ToUpper() } }, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, LastWriteTime); if ($rows.Count -eq 0) { 'No documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "documents.newest"
+name = "newest documents"
+summary = "Lists the fifteen most recently changed documents in a folder and its sub-folders."
+usage = "newest documents in <folder>"
+patterns = ["newest documents in {folder}", "latest documents in {folder}", "recent documents in {folder}", "documents newest first in {folder}"]
+examples = ["newest documents in Reports"]
+behind = "Searches the folder and its sub-folders for document files with `Get-ChildItem -Recurse` and sorts them by the time each file was last written, newest first. Nothing is opened or changed."
+run = "$ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object LastWriteTime -Descending | Select-Object -First 15 | Select-Object Name, LastWriteTime, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, DirectoryName); if ($rows.Count -eq 0) { 'No documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "documents.by-type"
+name = "documents by type"
+summary = "Counts the documents in a folder and its sub-folders by file type, with the total size of each type."
+usage = "documents by type in <folder>"
+patterns = ["documents by type in {folder}", "document types in {folder}", "documents per format in {folder}", "how many documents of each type in {folder}"]
+examples = ["documents by type in Reports"]
+behind = "Searches the folder and its sub-folders for document files and groups them by extension with `Group-Object`, showing how many there are of each type and how much space they take together. Nothing is opened or changed."
+run = "$ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Group-Object { $_.Extension.ToLower() } | Sort-Object Count -Descending | Select-Object @{ n = 'Type'; e = { $_.Name } }, Count, @{ n = 'Total (MB)'; e = { [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB, 2) } }); if ($rows.Count -eq 0) { 'No documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "documents.largest"
+name = "largest documents"
+summary = "Lists the fifteen largest document files in a folder and its sub-folders, by file size."
+usage = "largest documents in <folder>"
+patterns = ["largest documents in {folder}", "biggest documents in {folder}", "documents by size in {folder}", "heaviest documents in {folder}"]
+examples = ["largest documents in Reports"]
+behind = "Searches the folder and its sub-folders for document files with `Get-ChildItem -Recurse` and sorts them by file size, largest first, which helps find the scans and slide decks that fill a drive. Nothing is opened or changed."
+run = "$ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Length -Descending | Select-Object -First 15 | Select-Object Name, @{ n = 'Size (MB)'; e = { [math]::Round($_.Length / 1MB, 2) } }, LastWriteTime, DirectoryName); if ($rows.Count -eq 0) { 'No documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "documents.word-text"
+name = "word document text"
+summary = "Prints the plain text of a Word .docx document, one paragraph per line, without opening Word."
+usage = "word document text of <file>"
+patterns = ["word document text of {file}", "text of word document {file}", "read word document {file}", "docx text of {file}", "extract text from {file}"]
+examples = ["word document text of report.docx"]
+behind = "A .docx file is a zip archive, so this opens it with the .NET zip reader, reads `word/document.xml` inside and prints the text of each paragraph. Formatting, tables layout, headers, footers and footnotes are not shown, and tabs inside a paragraph are dropped. The document is only read; Word is not started."
+run = "Add-Type -AssemblyName System.IO.Compression.FileSystem; $p = {file}; $f = Get-Item -LiteralPath $p; if ($f.Extension.ToLower() -ne '.docx') { 'Choose a Word .docx file. Older .doc files cannot be read this way.' } else { $z = [System.IO.Compression.ZipFile]::OpenRead($p); try { $e = $z.GetEntry('word/document.xml'); if (-not $e) { 'That file does not look like a Word .docx document.' } else { $r = New-Object System.IO.StreamReader($e.Open()); $xml = [xml]$r.ReadToEnd(); $r.Close(); $lines = @($xml.SelectNodes('//*[local-name()=''p'']') | ForEach-Object { (($_.SelectNodes('.//*[local-name()=''t'']') | ForEach-Object { $_.InnerText }) -join '') } | Where-Object { $_.Trim() }); if ($lines.Count -eq 0) { 'No text was found in that document.' } else { $lines } } } finally { $z.Dispose() } }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "documents.word-count"
+name = "word document count"
+summary = "Counts the words, characters and paragraphs inside a Word .docx document."
+usage = "words in word document <file>"
+patterns = ["words in word document {file}", "word count of document {file}", "count words in document {file}", "docx word count of {file}"]
+examples = ["words in word document report.docx", "word count of document essay.docx"]
+behind = "Opens the .docx file as a zip archive, reads `word/document.xml` inside and counts the words, characters and paragraphs of the main text. Headers, footers, footnotes and text boxes are not counted, so the figure can differ a little from the count inside Word. The document is only read."
+run = "Add-Type -AssemblyName System.IO.Compression.FileSystem; $p = {file}; $f = Get-Item -LiteralPath $p; if ($f.Extension.ToLower() -ne '.docx') { 'Choose a Word .docx file. Older .doc files cannot be read this way.' } else { $z = [System.IO.Compression.ZipFile]::OpenRead($p); try { $e = $z.GetEntry('word/document.xml'); if (-not $e) { 'That file does not look like a Word .docx document.' } else { $r = New-Object System.IO.StreamReader($e.Open()); $xml = [xml]$r.ReadToEnd(); $r.Close(); $lines = @($xml.SelectNodes('//*[local-name()=''p'']') | ForEach-Object { (($_.SelectNodes('.//*[local-name()=''t'']') | ForEach-Object { $_.InnerText }) -join '') } | Where-Object { $_.Trim() }); $text = $lines -join ' '; [pscustomobject]@{ Words = [regex]::Matches($text, '\\S+').Count; Characters = $text.Length; Paragraphs = $lines.Count } | Format-List } } finally { $z.Dispose() } }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "documents.markdown-headings"
+name = "markdown headings"
+summary = "Lists the headings of a markdown file in order, so the outline can be checked at a glance."
+usage = "markdown headings of <file>"
+patterns = ["markdown headings of {file}", "headings in markdown {file}", "outline of markdown {file}", "markdown outline of {file}"]
+examples = ["markdown headings of README.md"]
+behind = "Reads the file and prints every line that starts with one to six `#` characters, in file order. Headings underlined with `===` or `---` and `#` lines inside code blocks are not recognised. The file is not changed."
+run = "$rows = @(Get-Content -LiteralPath {file} | Where-Object { $_ -match '^\\s{0,3}#{1,6}\\s+\\S' } | ForEach-Object { $_.Trim() }); if ($rows.Count -eq 0) { 'No markdown headings were found in that file.' } else { $rows }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "documents.markdown-links"
+name = "markdown links"
+summary = "Lists the link text and address of every inline link in a markdown file."
+usage = "links in markdown <file>"
+patterns = ["links in markdown {file}", "markdown links of {file}", "links of markdown file {file}", "urls in markdown {file}"]
+examples = ["links in markdown README.md"]
+behind = "Reads the file and finds inline markdown links of the form `[text](address)` with a pattern match, printing the text and the address of each one. Reference-style links defined at the bottom of the file and bare addresses without brackets are not listed. The file is not changed, and no address is opened."
+run = "$t = Get-Content -LiteralPath {file} -Raw; $rows = @([regex]::Matches($t, '\\[([^\\]]*)\\]\\(([^)\\s]+)[^)]*\\)') | ForEach-Object { [pscustomobject]@{ Text = $_.Groups[1].Value; Address = $_.Groups[2].Value } }); if ($rows.Count -eq 0) { 'No inline markdown links were found in that file.' } else { $rows | Format-Table -AutoSize -Wrap }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "documents.todo-comments"
+name = "todo comments"
+summary = "Finds TODO, FIXME and HACK comments in the text and code files of a folder and its sub-folders."
+usage = "todo comments in <folder>"
+patterns = ["todo comments in {folder}", "fixme comments in {folder}", "unfinished work in {folder}", "todo list in {folder}", "tasks in code folder {folder}"]
+examples = ["todo comments in Project"]
+behind = "Searches the text and code files under the folder with `Select-String` for the words TODO, FIXME and HACK, skipping the `.git` folder, and prints the file, line number and line of the first hundred matches. Binary files are not searched. Nothing is changed."
+run = "$ext = @('.txt', '.md', '.ps1', '.py', '.js', '.ts', '.cs', '.java', '.c', '.cpp', '.h', '.html', '.css', '.json', '.xml', '.toml', '.yml', '.yaml', '.rs', '.go', '.php', '.rb', '.sh', '.bat', '.cmd'); $rows = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.FullName -notmatch '\\\\\\.git\\\\' } | Select-String -Pattern 'TODO|FIXME|HACK' -ErrorAction SilentlyContinue | Select-Object -First 100 | Select-Object @{ n = 'File'; e = { $_.Path } }, LineNumber, @{ n = 'Line'; e = { $_.Line.Trim() } }); if ($rows.Count -eq 0) { 'No TODO, FIXME or HACK comments were found in that folder.' } else { $rows | Format-Table -AutoSize -Wrap }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "documents.pdf-details"
+name = "pdf details"
+summary = "Shows the PDF version, page count, title and author of a PDF file when they can be read directly."
+usage = "pdf details of <file>"
+patterns = ["pdf details of {file}", "pdf pages in {file}", "page count of pdf {file}", "how many pages in pdf {file}", "pdf info of {file}"]
+examples = ["pdf details of manual.pdf", "how many pages in pdf thesis.pdf"]
+behind = "Reads the PDF file itself and looks for the version marker, the page tree count and the title and author entries. Many modern PDFs compress that information, and for those the page count is reported as not readable this way rather than guessed; open the file in a PDF reader for the exact count. The file is only read."
+run = "$p = {file}; $f = Get-Item -LiteralPath $p; if ($f.Extension.ToLower() -ne '.pdf') { 'Choose a PDF file.' } else { $t = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($p)); $version = [regex]::Match($t, '%PDF-([0-9.]+)').Groups[1].Value; $counts = @([regex]::Matches($t, '/Type\\s*/Pages\\b[^>]*?/Count\\s+(\\d+)') | ForEach-Object { [int]$_.Groups[1].Value }); $pages = 'Not readable without a PDF reader (compressed file)'; if ($counts.Count -gt 0) { $pages = ($counts | Measure-Object -Maximum).Maximum }; $title = [regex]::Match($t, '/Title\\s*\\(([^)]*)\\)').Groups[1].Value; $author = [regex]::Match($t, '/Author\\s*\\(([^)]*)\\)').Groups[1].Value; if (-not $title) { $title = 'Not recorded' }; if (-not $author) { $author = 'Not recorded' }; [pscustomobject]@{ File = $f.Name; 'PDF version' = $version; Pages = $pages; Title = $title; Author = $author; 'Size (KB)' = [math]::Ceiling($f.Length / 1KB); Modified = $f.LastWriteTime } | Format-List }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "documents.empty"
+name = "empty documents"
+summary = "Lists the zero-byte document and text files in a folder and its sub-folders."
+usage = "empty documents in <folder>"
+patterns = ["empty documents in {folder}", "blank documents in {folder}", "zero byte documents in {folder}", "documents with no content in {folder}"]
+examples = ["empty documents in Reports"]
+behind = "Searches the folder and its sub-folders for document files whose size is exactly zero bytes, which usually means a download or save that never finished. The files are only listed; nothing is deleted or changed."
+run = "$ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.Length -eq 0 } | Sort-Object FullName | Select-Object Name, LastWriteTime, DirectoryName); if ($rows.Count -eq 0) { 'No empty documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "documents.changed-this-week"
+name = "documents changed this week"
+summary = "Lists the documents in a folder and its sub-folders that were changed in the last seven days."
+usage = "documents changed this week in <folder>"
+patterns = ["documents changed this week in {folder}", "documents edited this week in {folder}", "documents modified this week in {folder}", "documents from this week in {folder}"]
+examples = ["documents changed this week in Reports"]
+behind = "Searches the folder and its sub-folders for document files last written within the last seven days with `Get-ChildItem -Recurse`, newest first. Nothing is opened or changed."
+run = "$ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $since = (Get-Date).AddDays(-7); $rows = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.LastWriteTime -ge $since } | Sort-Object LastWriteTime -Descending | Select-Object -First 50 | Select-Object Name, LastWriteTime, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, DirectoryName); if ($rows.Count -eq 0) { 'No documents were changed in that folder in the last seven days.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }

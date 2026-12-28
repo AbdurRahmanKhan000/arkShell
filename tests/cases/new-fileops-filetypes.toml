@@ -1,0 +1,129 @@
+[[case]]
+type = "folder contents copy Photos into Backup"
+id = "fileops.copy-folder-contents"
+line = "ps: $s = 'C:\\Work\\Photos'; $d = 'C:\\Work\\Backup'; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; if ($d.Length -gt 3) { $d = $d.TrimEnd('\\') }; if (-not (Test-Path -LiteralPath $s -PathType Container) -or $s.Length -le 3) { 'The source must be an existing folder, not a whole drive. Nothing was copied.' } elseif ($s -ieq $d -or (($d.TrimEnd('\\') + '\\').StartsWith($s.TrimEnd('\\') + '\\', [System.StringComparison]::OrdinalIgnoreCase))) { 'The destination is the source folder or inside it. Choose a destination outside the source. Nothing was copied.' } else { robocopy $s $d /E /XJ /COPY:DAT /DCOPY:DAT /R:2 /W:1 /NP; if ($LASTEXITCODE -lt 8) { 'Finished. Robocopy exit code ' + $LASTEXITCODE + ' means the copy completed; codes below 8 are not errors.' } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied; check the lines above.' } }"
+
+[[case]]
+type = "mirror folder Photos to Backup"
+id = "fileops.mirror-folder"
+line = "ps: $s = 'C:\\Work\\Photos'; $d = 'C:\\Work\\Backup'; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; if ($d.Length -gt 3) { $d = $d.TrimEnd('\\') }; if (-not (Test-Path -LiteralPath $s -PathType Container)) { 'The source must be an existing folder. Nothing was changed.' } elseif ($s.Length -le 3 -or $d.Length -le 3) { 'A whole drive cannot be mirrored. Name a folder on each side. Nothing was changed.' } elseif ($s -ieq $d -or (($d + '\\').StartsWith($s + '\\', [System.StringComparison]::OrdinalIgnoreCase)) -or (($s + '\\').StartsWith($d + '\\', [System.StringComparison]::OrdinalIgnoreCase))) { 'One folder is the other, or inside the other. Choose two separate folders. Nothing was changed.' } else { robocopy $s $d /MIR /XJ /COPY:DAT /DCOPY:DAT /R:2 /W:1 /NP; if ($LASTEXITCODE -lt 8) { 'Finished. Robocopy exit code ' + $LASTEXITCODE + ' means the copy completed; codes below 8 are not errors.' } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied; check the lines above.' } }"
+
+[[case]]
+type = "newer files copy from Photos to Backup"
+id = "fileops.copy-newer-files"
+line = "ps: $s = 'C:\\Work\\Photos'; $d = 'C:\\Work\\Backup'; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; if ($d.Length -gt 3) { $d = $d.TrimEnd('\\') }; if (-not (Test-Path -LiteralPath $s -PathType Container) -or $s.Length -le 3) { 'The source must be an existing folder, not a whole drive. Nothing was copied.' } elseif ($s -ieq $d -or (($d.TrimEnd('\\') + '\\').StartsWith($s.TrimEnd('\\') + '\\', [System.StringComparison]::OrdinalIgnoreCase))) { 'The destination is the source folder or inside it. Choose a destination outside the source. Nothing was copied.' } else { robocopy $s $d /E /XO /XC /XJ /COPY:DAT /DCOPY:DAT /R:2 /W:1 /NP; if ($LASTEXITCODE -lt 8) { 'Finished. Robocopy exit code ' + $LASTEXITCODE + ' means the copy completed; codes below 8 are not errors.' } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied; check the lines above.' } }"
+
+[[case]]
+type = "archive old files from Downloads to Archive older than 90 days"
+id = "fileops.move-old-files"
+line = "ps: $s = 'C:\\Work\\Downloads'; $d = 'C:\\Work\\Archive'; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; if ($d.Length -gt 3) { $d = $d.TrimEnd('\\') }; if (-not (Test-Path -LiteralPath $s -PathType Container)) { 'The source must be an existing folder. Nothing was moved.' } elseif ($s -ieq $d -or (($d + '\\').StartsWith($s + '\\', [System.StringComparison]::OrdinalIgnoreCase))) { 'The destination is the source folder or inside it. Choose a destination outside the source. Nothing was moved.' } else { $cut = (Get-Date).AddDays(-90); $moved = 0; $skipped = 0; Get-ChildItem -LiteralPath $s -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt $cut } | ForEach-Object { $rel = $_.FullName.Substring($s.Length).TrimStart('\\'); $target = Join-Path $d $rel; if (Test-Path -LiteralPath $target) { $skipped++ } else { $parent = Split-Path $target -Parent; if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }; Move-Item -LiteralPath $_.FullName -Destination $target; $moved++ } }; 'Moved ' + $moved + ' file(s) older than 90 days to ' + $d + '. Skipped ' + $skipped + ' because the destination already had that name.' }"
+
+[[case]]
+type = "bulk rename apply IMG to Photo in Pictures"
+id = "fileops.rename-files-apply"
+line = "ps: $o = 'IMG'; $n = 'Photo'; if ($n.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { 'The new text contains a character that cannot be used in a file name. Nothing was renamed.' } else { $done = 0; $skipped = 0; Get-ChildItem -LiteralPath 'C:\\Work\\Pictures' -File | Where-Object { $_.Name.Contains($o) } | ForEach-Object { $newName = $_.Name.Replace($o, $n); if (Test-Path -LiteralPath (Join-Path $_.DirectoryName $newName)) { $skipped++ } else { Rename-Item -LiteralPath $_.FullName -NewName $newName; $done++ } }; 'Renamed ' + $done + ' file(s). Skipped ' + $skipped + ' because the new name was already taken.' }"
+
+[[case]]
+type = "flatten folder preview Downloads"
+id = "fileops.flatten-preview"
+line = "ps: $s = 'C:\\Work\\Downloads'; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; $files = @(Get-ChildItem -LiteralPath $s -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.DirectoryName -ine $s }); if ($files.Count -eq 0) { 'No files sit in subfolders of this folder, so flattening would move nothing.' } else { $dupes = $files | Group-Object Name | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name }; $files | Sort-Object Name | Select-Object Name, @{ n = 'In subfolder'; e = { $_.DirectoryName.Substring($s.Length).TrimStart('\\') } }, @{ n = 'Name clash'; e = { if (Test-Path -LiteralPath (Join-Path $s $_.Name)) { 'Already at the top level' } elseif ($dupes -contains $_.Name) { 'Same name in another subfolder' } else { 'None' } } } | Format-Table -AutoSize; 'Preview only. Nothing was moved.' }"
+
+[[case]]
+type = "desktop shortcut to report.pdf"
+id = "fileops.shortcut-on-desktop"
+line = "ps: $item = Get-Item -LiteralPath 'C:\\Work\\report.pdf' -Force; $name = if ($item.PSIsContainer) { $item.Name } else { $item.BaseName }; $link = Join-Path ([Environment]::GetFolderPath('Desktop')) ($name + '.lnk'); if (Test-Path -LiteralPath $link) { 'A shortcut or file named ' + $name + '.lnk already exists on the desktop. Nothing was changed.' } else { $shell = New-Object -ComObject WScript.Shell; $sc = $shell.CreateShortcut($link); $sc.TargetPath = $item.FullName; $sc.WorkingDirectory = if ($item.PSIsContainer) { $item.FullName } else { $item.DirectoryName }; $sc.Save(); 'Created ' + $link + ' pointing to ' + $item.FullName }"
+
+[[case]]
+type = "shortcut to report.pdf in folder Documents"
+id = "fileops.shortcut-in-folder"
+line = "ps: $item = Get-Item -LiteralPath 'C:\\Work\\report.pdf' -Force; if (-not (Test-Path -LiteralPath 'C:\\Work\\Documents' -PathType Container)) { 'The destination must be an existing folder. Nothing was created.' } else { $name = if ($item.PSIsContainer) { $item.Name } else { $item.BaseName }; $link = Join-Path 'C:\\Work\\Documents' ($name + '.lnk'); if (Test-Path -LiteralPath $link) { 'A shortcut or file named ' + $name + '.lnk already exists in that folder. Nothing was changed.' } else { $shell = New-Object -ComObject WScript.Shell; $sc = $shell.CreateShortcut($link); $sc.TargetPath = $item.FullName; $sc.WorkingDirectory = if ($item.PSIsContainer) { $item.FullName } else { $item.DirectoryName }; $sc.Save(); 'Created ' + $link + ' pointing to ' + $item.FullName } }"
+
+[[case]]
+type = "shortcut target of Report.lnk"
+id = "fileops.shortcut-target"
+line = "ps: $item = Get-Item -LiteralPath 'C:\\Work\\Report.lnk' -Force; if ($item.Extension -ine '.lnk') { 'That is not a shortcut file. Shortcuts end in .lnk.' } else { $shell = New-Object -ComObject WScript.Shell; $sc = $shell.CreateShortcut($item.FullName); [PSCustomObject]@{ Shortcut = $item.FullName; Target = $sc.TargetPath; Arguments = $sc.Arguments; 'Working folder' = $sc.WorkingDirectory; Description = $sc.Description; 'Target exists' = [bool]($sc.TargetPath -and (Test-Path -LiteralPath $sc.TargetPath)) } | Format-List }"
+
+[[case]]
+type = "split file archive.zip into 100 mb parts"
+id = "fileops.split-file"
+line = "ps: $item = Get-Item -LiteralPath 'C:\\Work\\archive.zip' -Force; if ($item.PSIsContainer) { 'That is a folder, not a file. Nothing was split.' } elseif (Get-ChildItem -LiteralPath $item.DirectoryName -Filter ($item.Name + '.part*') -File -ErrorAction SilentlyContinue) { 'Part files for this name already exist beside it. Nothing was split, so they are not overwritten.' } else { $chunk = [int64]100 * 1MB; $buffer = New-Object byte[] 1MB; $input = [IO.File]::OpenRead($item.FullName); $part = 0; try { while ($input.Position -lt $input.Length) { $part++; $outPath = $item.FullName + ('.part{0:D3}' -f $part); $output = [IO.File]::Create($outPath); try { $left = $chunk; while ($left -gt 0) { $read = $input.Read($buffer, 0, [int][Math]::Min($buffer.Length, $left)); if ($read -le 0) { break }; $output.Write($buffer, 0, $read); $left -= $read } } finally { $output.Dispose() } } } finally { $input.Dispose() }; 'Split into ' + $part + ' part file(s) beside ' + $item.Name + '. Keep all parts together and join them from the first part.' }"
+
+[[case]]
+type = "join parts starting at archive.zip.part001"
+id = "fileops.join-file-parts"
+line = "ps: $item = Get-Item -LiteralPath 'C:\\Work\\archive.zip.part001' -Force; if ($item.Name -notmatch '\\.part\\d{3}$') { 'Name the first part file, ending in .part001. Nothing was joined.' } else { $base = $item.FullName -replace '\\.part\\d{3}$', ''; if (Test-Path -LiteralPath $base) { 'The rejoined file already exists: ' + $base + '. Nothing was joined, so it is not overwritten.' } else { $parts = @(); $n = 1; while (Test-Path -LiteralPath ($base + ('.part{0:D3}' -f $n))) { $parts += $base + ('.part{0:D3}' -f $n); $n++ }; if ($parts.Count -lt 2) { 'Only one part file was found, so there is nothing to join. Nothing was written.' } else { $output = [IO.File]::Create($base); try { foreach ($p in $parts) { $input = [IO.File]::OpenRead($p); try { $input.CopyTo($output) } finally { $input.Dispose() } } } finally { $output.Dispose() }; 'Joined ' + $parts.Count + ' part file(s) into ' + $base + '. The part files were kept.' } } }"
+
+[[case]]
+type = "empty files in Downloads"
+id = "fileops.empty-files"
+line = "ps: $files = @(Get-ChildItem -LiteralPath 'C:\\Work\\Downloads' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Length -eq 0 }); if ($files.Count -eq 0) { 'No empty files were found in that folder.' } else { $files | Sort-Object FullName | Select-Object FullName, LastWriteTime | Format-Table -AutoSize; $files.Count.ToString() + ' empty file(s) found. Nothing was deleted.' }"
+
+[[case]]
+type = "files changed today in Documents"
+id = "fileops.changed-today"
+line = "ps: $start = (Get-Date).Date; $files = @(Get-ChildItem -LiteralPath 'C:\\Work\\Documents' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $start }); if ($files.Count -eq 0) { 'No files in that folder were changed today.' } else { $files | Sort-Object LastWriteTime -Descending | Select-Object FullName, LastWriteTime, Length | Format-Table -AutoSize }"
+
+[[case]]
+type = "files changed this week in Documents"
+id = "fileops.changed-this-week"
+line = "ps: $start = (Get-Date).AddDays(-7); $files = @(Get-ChildItem -LiteralPath 'C:\\Work\\Documents' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $start }); if ($files.Count -eq 0) { 'No files in that folder were changed in the last seven days.' } else { $files | Sort-Object LastWriteTime -Descending | Select-Object FullName, LastWriteTime, Length | Format-Table -AutoSize }"
+
+[[case]]
+type = "checksum verify setup.exe against e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+id = "fileops.verify-checksum"
+line = "ps: $e = ('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855').Trim().ToLowerInvariant(); $algo = switch ($e.Length) { 32 { 'MD5' } 40 { 'SHA1' } 64 { 'SHA256' } 128 { 'SHA512' } default { $null } }; if (-not $algo -or $e -notmatch '^[0-9a-f]+$') { 'That hash value is not a recognised MD5, SHA1, SHA256 or SHA512 value in hexadecimal. Nothing was checked.' } else { $actual = (Get-FileHash -Algorithm $algo -LiteralPath 'C:\\Work\\setup.exe').Hash.ToLowerInvariant(); 'Method: ' + $algo; 'Expected: ' + $e; 'Actual:   ' + $actual; if ($actual -eq $e) { 'MATCH. The file agrees with the hash value.' } else { 'NO MATCH. The file differs from the hash value; do not trust it until you know why.' } }"
+
+[[case]]
+type = "file date set report.pdf to 2026-01-15"
+id = "fileops.set-file-date"
+line = "ps: $dt = [datetime]::MinValue; $ok = [datetime]::TryParseExact('2026-01-15', 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$dt); if (-not $ok) { 'Write the date as year-month-day, for example 2026-01-15. Nothing was changed.' } else { $item = Get-Item -LiteralPath 'C:\\Work\\report.pdf' -Force; if ($item.PSIsContainer) { 'That is a folder, not a file. Nothing was changed.' } else { $item.LastWriteTime = $dt; $item | Format-List FullName, LastWriteTime } }"
+
+[[case]]
+type = "what opens pdf files"
+id = "filetypes.what-opens-extension"
+line = "ps: function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; $e = ('pdf').Trim().TrimStart('.').ToLowerInvariant(); if ($e -notmatch '^[a-z0-9][a-z0-9+_-]*$') { 'Write one extension such as pdf or .pdf. Nothing was looked up.' } else { $info = Get-AssocInfo $e; if (-not $info.ProgId) { 'No program is registered for .' + $e + ' files on this PC.' } else { $info | Format-List; if (-not $info.'Opens with') { 'Windows names the program above but stores no plain open command for it, as happens with some Store apps.' } } }"
+
+[[case]]
+type = "default program for file report.pdf"
+id = "filetypes.default-program-for-file"
+line = "ps: function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; $item = Get-Item -LiteralPath 'C:\\Work\\report.pdf' -Force; $e = $item.Extension.TrimStart('.').ToLowerInvariant(); if (-not $e) { 'That file has no extension, so Windows has no default program for it by type.' } else { $info = Get-AssocInfo $e; if (-not $info.ProgId) { 'No program is registered for .' + $e + ' files on this PC.' } else { $info | Format-List } }"
+
+[[case]]
+type = "common file associations"
+id = "filetypes.common-associations"
+line = "ps: function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; 'pdf','docx','xlsx','pptx','txt','md','csv','json','jpg','png','gif','mp3','mp4','zip','html' | ForEach-Object { Get-AssocInfo $_ } | Select-Object Extension, 'File type', ProgId | Format-Table -AutoSize"
+
+[[case]]
+type = "change default app for pdf files"
+id = "filetypes.change-default-extension"
+line = "cmd: start ms-settings:defaultapps"
+
+[[case]]
+type = "extension of file report.pdf"
+id = "filetypes.extension-of-file"
+line = "ps: $item = Get-Item -LiteralPath 'C:\\Work\\report.pdf' -Force; [PSCustomObject]@{ Name = $item.Name; 'Name without extension' = $item.BaseName; Extension = if ($item.Extension) { $item.Extension } else { '(none)' } } | Format-List"
+
+[[case]]
+type = "mime type of extension pdf"
+id = "filetypes.mime-type"
+line = "ps: $e = ('pdf').Trim().TrimStart('.').ToLowerInvariant(); if ($e -notmatch '^[a-z0-9][a-z0-9+_-]*$') { 'Write one extension such as pdf or .pdf. Nothing was looked up.' } else { $mime = $null; try { $mime = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('Content Type') } catch { }; if ($mime) { '.' + $e + ' is registered as ' + $mime } else { 'No MIME content type is registered in Windows for .' + $e + ' files.' } }"
+
+[[case]]
+type = "registered protocols"
+id = "filetypes.registered-protocols"
+line = "ps: Get-ChildItem -LiteralPath 'Registry::HKEY_CLASSES_ROOT' -ErrorAction SilentlyContinue | Where-Object { try { $null -ne $_.GetValue('URL Protocol') } catch { $false } } | Sort-Object PSChildName | ForEach-Object { $cmd = $null; try { $cmd = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $_.PSChildName + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; [PSCustomObject]@{ Protocol = $_.PSChildName; Handler = $cmd } } | Format-Table -AutoSize"
+
+[[case]]
+type = "handler for protocol mailto"
+id = "filetypes.protocol-handler"
+line = "ps: $p = ('mailto').Trim().TrimEnd(':').ToLowerInvariant(); if ($p -notmatch '^[a-z][a-z0-9+.-]*$') { 'Write one protocol name such as https or mailto. Nothing was looked up.' } else { $key = $null; try { $key = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $p) -ErrorAction Stop } catch { }; if (-not $key -or $null -eq $key.GetValue('URL Protocol')) { 'No handler is registered for ' + $p + ' links on this PC.' } else { $cmd = $null; try { $cmd = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $p + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; [PSCustomObject]@{ Protocol = $p; Name = $key.GetValue(''); Handler = $cmd } | Format-List } }"
+
+[[case]]
+type = "file type description for pdf"
+id = "filetypes.type-description"
+line = "ps: function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; $e = ('pdf').Trim().TrimStart('.').ToLowerInvariant(); if ($e -notmatch '^[a-z0-9][a-z0-9+_-]*$') { 'Write one extension such as pdf or .pdf. Nothing was looked up.' } else { $info = Get-AssocInfo $e; if (-not $info.ProgId) { 'No file type is registered for .' + $e + ' files on this PC.' } elseif ($info.'File type') { '.' + $e + ' files are described as: ' + $info.'File type' } else { 'Windows registers .' + $e + ' files under ' + $info.ProgId + ' but stores no friendly description for them.' } }"
+
+[[case]]
+type = "icon for extension pdf"
+id = "filetypes.extension-icon"
+line = "ps: function Get-ProgId { param($e) $uc = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.' + $e + '\\UserChoice'; try { $p = (Get-Item -LiteralPath $uc -ErrorAction Stop).GetValue('ProgId'); if ($p) { return $p } } catch { }; try { return (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\.' + $e) -ErrorAction Stop).GetValue('') } catch { return $null } }; function Get-AssocInfo { param($e) $progId = Get-ProgId $e; $friendly = $null; $command = $null; $icon = $null; if ($progId) { try { $k = Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId) -ErrorAction Stop; $friendly = $k.GetValue('FriendlyTypeName'); if (-not $friendly) { $friendly = $k.GetValue('') } } catch { }; try { $command = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\shell\\open\\command') -ErrorAction Stop).GetValue('') } catch { }; try { $icon = (Get-Item -LiteralPath ('Registry::HKEY_CLASSES_ROOT\\' + $progId + '\\DefaultIcon') -ErrorAction Stop).GetValue('') } catch { } }; [PSCustomObject]@{ Extension = '.' + $e; 'File type' = $friendly; ProgId = $progId; 'Opens with' = $command; Icon = $icon } }; $e = ('pdf').Trim().TrimStart('.').ToLowerInvariant(); if ($e -notmatch '^[a-z0-9][a-z0-9+_-]*$') { 'Write one extension such as pdf or .pdf. Nothing was looked up.' } else { $info = Get-AssocInfo $e; if (-not $info.ProgId) { 'No file type is registered for .' + $e + ' files on this PC.' } elseif ($info.Icon) { 'The icon for .' + $e + ' files is stored at: ' + $info.Icon } else { 'Windows stores no separate icon location for .' + $e + ' files; the opening program supplies the icon.' } }"

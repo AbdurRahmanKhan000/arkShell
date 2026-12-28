@@ -97,3 +97,69 @@ behind = "Runs `pip check`. It only reports; nothing is installed or removed."
 run = "pip check"
 needs = "pip"
 needs_message = "pip is not installed on this PC. It comes with Python: install Python from python.org with the option that adds it to PATH, open a new window and try again."
+
+[[command]]
+id = "runtimes.project-audit"
+name = "project security audit"
+summary = "Checks the packages of the Node.js project in the current folder against the list of known security problems."
+usage = "project security audit"
+patterns = ["project security audit", "audit project packages", "audit project dependencies", "security problems in project packages", "vulnerable project packages", "vulnerabilities in project"]
+examples = ["project security audit"]
+behind = "Runs `npm audit`, which sends the package names and versions from the lock file to the package registry and prints the report. Nothing is changed."
+run = "npm audit"
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+
+[[command]]
+id = "runtimes.npm-cache"
+name = "package cache of node"
+summary = "Shows where npm keeps its download cache and how much disk space the cache uses."
+usage = "package cache of node"
+patterns = ["package cache of node", "cache of npm", "size of npm cache", "cache size of npm", "how big is npm cache", "cache size of node packages"]
+examples = ["package cache of node"]
+behind = "Asks npm for its cache folder with `npm config get cache` and adds up the size of the files in it. Nothing is deleted. A large cache can take a minute to measure."
+run = "$c = npm.cmd config get cache; $m = Get-ChildItem -LiteralPath $c -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum; [pscustomobject]@{ Folder = $c; Files = $m.Count; SizeMB = [math]::Round($m.Sum / 1MB, 1) } | Format-List"
+via = "powershell"
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+
+[[command]]
+id = "runtimes.pythons"
+name = "installed pythons"
+summary = "Shows the Python version in use and every Python program found on this PC, in the order Windows searches them."
+usage = "installed pythons"
+patterns = ["installed pythons", "installed python versions", "installations of python", "version and location of python", "location of python", "all python versions"]
+examples = ["installed pythons"]
+behind = "Runs `python --version`, lists every python, python3 and py program in PATH with its folder, and asks the Python launcher (`py -0p`) for the versions it knows when the launcher is installed."
+run = "python --version; Get-Command python, python3, py -CommandType Application -All -ErrorAction SilentlyContinue | Select-Object Name, Version, Source | Format-Table -AutoSize; if (Get-Command py -CommandType Application -ErrorAction SilentlyContinue) { 'Versions known to the Python launcher:'; py -0p }"
+via = "powershell"
+needs = "python"
+needs_message = "Python is not installed on this PC. Install it from python.org with the option that adds it to PATH, open a new window and try again."
+
+[[command]]
+id = "runtimes.pip-cache"
+name = "package cache of python"
+summary = "Shows where pip keeps its download cache, how many files it holds and how much disk space it uses."
+usage = "package cache of python"
+patterns = ["package cache of python", "cache of pip", "size of pip cache", "cache size of pip", "how big is pip cache", "cache size of python packages"]
+examples = ["package cache of python"]
+behind = "Runs `pip cache info` (pip 20.1 or newer). Nothing is deleted."
+run = "pip cache info"
+needs = "pip"
+needs_message = "pip is not installed on this PC. It comes with Python: install Python from python.org with the option that adds it to PATH, open a new window and try again."
+
+[[command]]
+id = "runtimes.web-server"
+name = "serve folder on port"
+summary = "Starts a simple web server that offers the files of the current folder on the port you choose."
+usage = "serve folder on port <port>"
+patterns = ["serve folder on port {port}", "serve this folder on port {port}", "web server on port {port}", "local web server on port {port}", "host this folder on port {port}", "share folder over http on port {port}"]
+examples = ["serve folder on port 8000"]
+risk = "caution"
+warning = "This offers every file in the current folder, unencrypted and without a password, on port {port} to this PC and to other devices on your network if the firewall allows it. Press Ctrl+C to stop it."
+changes = true
+behind = "Runs `python -m http.server` with the port. The address on this PC is http://localhost:<port>. Windows Firewall may ask whether to allow Python."
+run = "python -m http.server {port}"
+slots = { port = "port" }
+needs = "python"
+needs_message = "Python is not installed on this PC. Install it from python.org with the option that adds it to PATH, open a new window and try again."

@@ -1,0 +1,178 @@
+# PowerShell helpers: find commands, modules and aliases, export lists, and inspect paths.
+
+[group]
+id = "objects"
+title = "PowerShell helpers"
+summary = "PowerShell commands, modules and aliases, exports, paths and settings."
+
+[[command]]
+id = "objects.commands-matching"
+name = "commands matching"
+summary = "Lists PowerShell commands whose names contain a word, with their type and source."
+usage = "commands matching <word> in powershell"
+patterns = ["commands matching {word} in powershell", "search powershell commands for {word}", "command search in powershell {word}", "matching commands for {word}"]
+examples = ["commands matching service in powershell"]
+behind = "Runs `Get-Command` with the word wrapped in wildcards, so any command name containing it is listed."
+run = "Get-Command -Name ('*' + {word} + '*') | Select-Object Name, CommandType, Source | Sort-Object Name | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "objects.command-help"
+name = "command help summary"
+summary = "Shows the name, category and one-line summary of a PowerShell command."
+usage = "command help summary <name>"
+patterns = ["command help summary {name}", "summary help for command {name}", "command help for {name}", "summary of command {name}"]
+examples = ["command help summary Get-Service"]
+behind = "Runs `Get-Help -Name` and shows only the name, category and synopsis. When the full help files are not installed on the PC, Windows may show a generated synopsis instead."
+run = "Get-Help -Name {name} | Select-Object Name, Category, Synopsis | Format-List"
+via = "powershell"
+
+[[command]]
+id = "objects.modules"
+name = "installed modules"
+summary = "Lists the PowerShell modules installed on this PC, one line per version found."
+usage = "installed powershell modules"
+patterns = ["installed powershell modules", "modules installed for powershell", "module list for powershell", "available powershell modules"]
+examples = ["installed powershell modules"]
+behind = "Runs `Get-Module -ListAvailable`, which reads the module folders on disk. A module installed in several versions appears once per version."
+run = "Get-Module -ListAvailable | Select-Object Name, Version, ModuleType | Sort-Object Name, Version | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "objects.module-details"
+name = "module details"
+summary = "Shows the version, author, description and folder of an installed PowerShell module."
+usage = "module details <module>"
+patterns = ["module details {module}", "module in powershell {module}", "details of module {module}", "module information {module}"]
+examples = ["module details Microsoft.PowerShell.Management"]
+behind = "Runs `Get-Module -ListAvailable -Name` for that module. If several versions are installed, each one is shown."
+run = "Get-Module -ListAvailable -Name {module} | Select-Object Name, Version, Author, Description, Path | Format-List"
+via = "powershell"
+
+[[command]]
+id = "objects.aliases"
+name = "alias list"
+summary = "Lists the built-in PowerShell aliases and the command each one stands for."
+usage = "alias list"
+patterns = ["alias list", "built in aliases", "alias list for powershell", "command aliases", "aliases in powershell"]
+examples = ["alias list"]
+behind = "Runs `Get-Alias` in a fresh PowerShell process with no profile loaded, so aliases defined in your profile are not shown."
+run = "Get-Alias | Select-Object Name, Definition | Sort-Object Name | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "objects.alias-meaning"
+name = "alias meaning"
+summary = "Shows which command a PowerShell alias stands for."
+usage = "alias meaning <alias>"
+patterns = ["alias meaning {alias}", "meaning of alias {alias}", "alias in powershell {alias}", "alias {alias} stands for"]
+examples = ["alias meaning ls"]
+behind = "Runs `Get-Alias -Name` for that alias in a fresh PowerShell process with no profile loaded, so an alias from your profile is not found."
+run = "Get-Alias -Name {alias} | Select-Object Name, Definition, Options | Format-List"
+via = "powershell"
+
+[[command]]
+id = "objects.version-profile"
+name = "version and profile"
+summary = "Shows the PowerShell version and edition, and where your profile file belongs."
+usage = "version of powershell"
+patterns = ["version and profile of powershell", "version of powershell", "profile path for powershell", "profile file path"]
+examples = ["version of powershell"]
+behind = "Reads `$PSVersionTable` and `$PROFILE`. The profile path is reported whether or not the file exists, and the profile itself is not loaded for this command."
+run = "[pscustomobject]@{ Version = $PSVersionTable.PSVersion.ToString(); Edition = $PSVersionTable.PSEdition; Profile = $PROFILE; ProfileExists = Test-Path -LiteralPath $PROFILE } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "objects.culture"
+name = "culture settings"
+summary = "Shows the Windows culture and user interface culture that PowerShell is using."
+usage = "culture settings"
+patterns = ["culture settings", "region settings for powershell", "culture of powershell", "current culture"]
+examples = ["culture settings"]
+behind = "Runs `Get-Culture` and `Get-UICulture`. The culture governs number and date formats; the user interface culture governs the language of messages."
+run = "@([pscustomobject]@{ Kind = 'Culture'; Name = (Get-Culture).Name; DisplayName = (Get-Culture).DisplayName }, [pscustomobject]@{ Kind = 'UI culture'; Name = (Get-UICulture).Name; DisplayName = (Get-UICulture).DisplayName }) | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "objects.export-apps-csv"
+name = "export running apps to csv"
+summary = "Saves the running apps and processes, with processor time and memory, to a new CSV file."
+usage = "export running apps to csv <file>"
+patterns = ["export running apps to csv {file}", "running apps to csv {file}", "save running apps as csv {file}", "processes to csv file {file}"]
+examples = ["export running apps to csv apps.csv"]
+changes = true
+behind = "Reads the processes with `Get-Process` and writes them with `Export-Csv` in UTF-8. If the file name is already taken, nothing is written."
+run = "$f = {file}; if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Choose another name.' } else { Get-Process | Select-Object Id, ProcessName, CPU, @{ n = 'MemoryMB'; e = { [math]::Round($_.WorkingSet64 / 1MB, 1) } } | Sort-Object ProcessName, Id | Export-Csv -LiteralPath $f -NoTypeInformation -Encoding UTF8; 'Saved: ' + $f }"
+via = "powershell"
+slots = { file = "path" }
+
+[[command]]
+id = "objects.export-services-csv"
+name = "export services to csv"
+summary = "Saves every Windows service, with its state and start type, to a new CSV file."
+usage = "export services to csv <file>"
+patterns = ["export services to csv {file}", "all services to csv {file}", "save services as csv {file}", "service list to csv {file}"]
+examples = ["export services to csv services.csv"]
+changes = true
+behind = "Reads the services with `Get-Service`, writing the state and start type as words rather than numbers, and saves them with `Export-Csv` in UTF-8. If the file name is already taken, nothing is written."
+run = "$f = {file}; if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Choose another name.' } else { Get-Service | Select-Object Name, DisplayName, @{ n = 'Status'; e = { $_.Status.ToString() } }, @{ n = 'StartType'; e = { $_.StartType.ToString() } } | Sort-Object DisplayName | Export-Csv -LiteralPath $f -NoTypeInformation -Encoding UTF8; 'Saved: ' + $f }"
+via = "powershell"
+slots = { file = "path" }
+
+[[command]]
+id = "objects.services-json"
+name = "export services to json"
+summary = "Saves every Windows service, with its state and start type, to a new JSON file."
+usage = "export services to json <file>"
+patterns = ["export services to json {file}", "all services to json {file}", "save services as json {file}", "service list to json {file}"]
+examples = ["export services to json services.json"]
+changes = true
+behind = "Reads the services with `Get-Service`, writing the state and start type as words rather than numbers, and saves them with `ConvertTo-Json` in UTF-8. If the file name is already taken, nothing is written."
+run = "$f = {file}; if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Choose another name.' } else { Get-Service | Select-Object Name, DisplayName, @{ n = 'Status'; e = { $_.Status.ToString() } }, @{ n = 'StartType'; e = { $_.StartType.ToString() } } | Sort-Object DisplayName | ConvertTo-Json | Set-Content -LiteralPath $f -Encoding UTF8; 'Saved: ' + $f }"
+via = "powershell"
+slots = { file = "path" }
+
+[[command]]
+id = "objects.path-exists"
+name = "check path exists"
+summary = "Says whether a file or folder path exists on this PC."
+usage = "check path exists <path>"
+patterns = ["check path exists {target}", "exists check for path {target}", "does path {target} exist", "is path {target} there"]
+examples = ["check path exists report.txt"]
+behind = "Runs `Test-Path -LiteralPath` and prints the answer with the full path that was checked."
+run = "$p = {target}; if (Test-Path -LiteralPath $p) { 'Exists: ' + $p } else { 'Does not exist: ' + $p }"
+via = "powershell"
+slots = { target = "path" }
+
+[[command]]
+id = "objects.path-parts"
+name = "parts of path"
+summary = "Breaks a path into its full path, folder, file name, name without extension and extension."
+usage = "parts of path <path>"
+patterns = ["parts of path {target}", "breakdown of path {target}", "full path and parts of {target}", "name and extension of {target}", "parent folder and name of {target}"]
+examples = ["parts of path report.txt"]
+behind = "Uses the .NET path methods to split the path as typed, resolving it against the current folder. Nothing needs to exist at that path, and no file is touched."
+run = "$p = [IO.Path]::GetFullPath({target}); [pscustomobject]@{ FullPath = $p; Folder = [IO.Path]::GetDirectoryName($p); Name = [IO.Path]::GetFileName($p); NameWithoutExtension = [IO.Path]::GetFileNameWithoutExtension($p); Extension = [IO.Path]::GetExtension($p) } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "objects.random-item"
+name = "random item from"
+summary = "Picks one item at random from a list separated by commas."
+usage = "random item from <items>"
+patterns = ["random item from {items}", "pick random item from {items}", "choose one of {items}", "random choice from {items}"]
+examples = ["random item from red, green, blue"]
+behind = "Splits the typed list on commas, trims each item, and picks one with `Get-Random`."
+run = "$i = @({items} -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }); if ($i.Count -eq 0) { 'Type at least one item, separated by commas.' } else { Get-Random -InputObject $i }"
+via = "powershell"
+
+[[command]]
+id = "objects.verbs"
+name = "approved verbs"
+summary = "Lists the approved PowerShell verbs, grouped by kind, for naming your own commands."
+usage = "approved verbs"
+patterns = ["approved verbs", "approved powershell verbs", "verb list for powershell", "verbs for powershell commands"]
+examples = ["approved verbs"]
+behind = "Runs `Get-Verb`, which lists the verbs Microsoft approves for command names, such as Get, Set and Export."
+run = "Get-Verb | Select-Object Verb, Group | Sort-Object Group, Verb | Format-Table -AutoSize"
+via = "powershell"

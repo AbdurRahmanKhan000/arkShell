@@ -1,0 +1,164 @@
+[[case]]
+type = "temp files size"
+id = "maintenance.temp-files-size"
+line = '''ps: $paths = @($env:TEMP, 'C:\Windows\Temp'); foreach ($p in $paths) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeMB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Format-Table -AutoSize'''
+
+[[case]]
+type = "recycle bin size"
+id = "maintenance.recycle-bin-size"
+line = '''ps: $f = @(foreach ($d in Get-PSDrive -PSProvider FileSystem) { Get-ChildItem -LiteralPath (Join-Path $d.Root '$Recycle.Bin') -Recurse -File -Force -ErrorAction SilentlyContinue }); [pscustomobject]@{ Files = $f.Count; SizeMB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) } | Format-List'''
+
+[[case]]
+type = "windows update cache size"
+id = "maintenance.update-cache-size"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$p = 'C:\Windows\SoftwareDistribution\Download'; if (Test-Path -LiteralPath $p) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeMB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) } | Format-List } else { 'The Windows Update download folder was not found.' }"'''
+
+[[case]]
+type = "delivery optimisation cache size"
+id = "maintenance.delivery-optimisation-size"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$paths = @('C:\Windows\SoftwareDistribution\DeliveryOptimization', 'C:\Windows\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache'); foreach ($p in $paths) { if (Test-Path -LiteralPath $p) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeMB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) } } else { [pscustomobject]@{ Folder = $p; Files = 0; SizeMB = 0 } } } | Format-Table -AutoSize"'''
+
+[[case]]
+type = "component store analysis"
+id = "maintenance.component-store-analysis"
+line = '''admin: dism /Online /Cleanup-Image /AnalyzeComponentStore'''
+
+[[case]]
+type = "clear update cache"
+id = "maintenance.clear-update-cache"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$was = (Get-Service -Name wuauserv).Status; try { Stop-Service -Name wuauserv -Force -ErrorAction Stop; Get-ChildItem -LiteralPath 'C:\Windows\SoftwareDistribution\Download' -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue; 'The Windows Update download cache was cleared. Locked files, if any, were left behind.' } finally { if ($was -eq 'Running') { Start-Service -Name wuauserv -ErrorAction SilentlyContinue } }"'''
+
+[[case]]
+type = "clear thumbnail cache"
+id = "maintenance.clear-thumbnail-cache"
+line = '''ps: Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer') -Filter 'thumbcache_*.db' -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; 'Thumbnail cache files that were not in use were deleted. Explorer rebuilds them as folders are opened.';'''
+
+[[case]]
+type = "rebuild icon cache"
+id = "maintenance.rebuild-icon-cache"
+line = '''ps: try { Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer') -Filter 'iconcache_*.db' -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'IconCache.db') -Force -ErrorAction SilentlyContinue; 'The icon cache was cleared. Icons may take a moment to reappear.' } finally { if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe } }'''
+
+[[case]]
+type = "crash dumps"
+id = "maintenance.crash-dumps"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$files = @(); $files += @(Get-ChildItem -LiteralPath 'C:\Windows\Minidump' -Filter '*.dmp' -File -ErrorAction SilentlyContinue); $files += @(Get-ChildItem -LiteralPath 'C:\Windows\MEMORY.DMP' -File -ErrorAction SilentlyContinue); $files += @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'CrashDumps') -Filter '*.dmp' -File -ErrorAction SilentlyContinue); if ($files.Count) { $files | Sort-Object LastWriteTime -Descending | Select-Object FullName, @{ Name = 'SizeMB'; Expression = { [math]::Round($_.Length / 1MB, 1) } }, LastWriteTime | Format-Table -AutoSize } else { 'No crash dump files were found.' }"'''
+
+[[case]]
+type = "clear crash dumps"
+id = "maintenance.clear-crash-dumps"
+line = '''admin: powershell -NoLogo -NoProfile -Command "Get-ChildItem -LiteralPath 'C:\Windows\Minidump' -Filter '*.dmp' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath 'C:\Windows\MEMORY.DMP' -Force -ErrorAction SilentlyContinue; Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'CrashDumps') -Filter '*.dmp' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; 'Crash dump files were deleted. Files in use, if any, were left behind.';"'''
+
+[[case]]
+type = "memory dump settings"
+id = "maintenance.memory-dump-settings"
+line = '''ps: $p = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'; $p | Select-Object CrashDumpEnabled, DumpFile, MinidumpDir, AutoReboot, Overwrite | Format-List; 'CrashDumpEnabled: 0 = none, 1 = complete, 2 = kernel, 3 = small (minidump), 7 = automatic.';'''
+
+[[case]]
+type = "search index status"
+id = "maintenance.search-index-status"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$s = Get-Service -Name WSearch -ErrorAction SilentlyContinue; $f = Get-Item -LiteralPath 'C:\ProgramData\Microsoft\Search\Data\Applications\Windows\Windows.edb' -ErrorAction SilentlyContinue; [pscustomobject]@{ Service = if ($s) { $s.Status } else { 'Not found' }; StartType = if ($s) { $s.StartType } else { 'Not found' }; IndexSizeMB = if ($f) { [math]::Round($f.Length / 1MB, 1) } else { 'Not found in the default location' }; IndexModified = if ($f) { $f.LastWriteTime } else { 'Not found' } } | Format-List"'''
+
+[[case]]
+type = "rebuild search index"
+id = "maintenance.rebuild-search-index"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$was = (Get-Service -Name WSearch).Status; try { if ($was -eq 'Running') { Stop-Service -Name WSearch -Force -ErrorAction Stop }; if (Test-Path -LiteralPath 'C:\ProgramData\Microsoft\Search\Data\Applications\Windows\Windows.edb') { Remove-Item -LiteralPath 'C:\ProgramData\Microsoft\Search\Data\Applications\Windows\Windows.edb' -Force -ErrorAction Stop; 'The search index file was deleted. Windows will rebuild the index in the background.' } else { 'No search index file was found in the default location, so nothing was deleted.' } } finally { if ($was -eq 'Running') { Start-Service -Name WSearch -ErrorAction SilentlyContinue } }"'''
+
+[[case]]
+type = "windows.old size"
+id = "maintenance.windows-old-size"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$p = 'C:\Windows.old'; if (Test-Path -LiteralPath $p) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeGB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1GB, 2) } | Format-List } else { 'There is no Windows.old folder on drive C.' }"'''
+
+[[case]]
+type = "windows.old removal"
+id = "maintenance.remove-windows-old"
+line = '''admin: if not exist C:\Windows.old echo No Windows.old folder was found on drive C. & if exist C:\Windows.old takeown /F C:\Windows.old /R /A /D Y >nul & if exist C:\Windows.old icacls C:\Windows.old /grant administrators:F /T /C /Q >nul & if exist C:\Windows.old rd /S /Q C:\Windows.old & if exist C:\Windows.old echo Some of Windows.old could not be removed. Restart the PC and try again, or use Storage settings.'''
+
+[[case]]
+type = "hyper-v status"
+id = "virtual.hyper-v-status"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$f = Get-WindowsOptionalFeature -Online -FeatureName 'Microsoft-Hyper-V-All' -ErrorAction SilentlyContinue; $s = Get-Service -Name vmms -ErrorAction SilentlyContinue; if (-not $f) { 'Hyper-V is not available on this PC. It needs Windows Pro, Enterprise or Education.' } else { [pscustomobject]@{ HyperVFeature = $f.State; ManagementService = if ($s) { $s.Status } else { 'Not installed' } } | Format-List }"'''
+
+[[case]]
+type = "virtual machines"
+id = "virtual.virtual-machines"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$v = @(Get-VM -ErrorAction Stop); if ($v.Count) { $v | Sort-Object Name | Select-Object Name, State, @{ Name = 'MemoryGB'; Expression = { [math]::Round($_.MemoryAssigned / 1GB, 1) } }, Uptime | Format-Table -AutoSize } else { 'No virtual machines exist on this PC yet.' }"'''
+
+[[case]]
+type = "running virtual machines"
+id = "virtual.running-virtual-machines"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$v = @(Get-VM -ErrorAction Stop | Where-Object { $_.State -eq 'Running' }); if ($v.Count) { $v | Sort-Object Name | Select-Object Name, State, @{ Name = 'MemoryGB'; Expression = { [math]::Round($_.MemoryAssigned / 1GB, 1) } }, Uptime | Format-Table -AutoSize } else { 'No virtual machine is running at the moment.' }"'''
+
+[[case]]
+type = "power on virtual machine Ubuntu"
+id = "virtual.power-on-virtual-machine"
+line = '''admin: powershell -NoLogo -NoProfile -Command "Start-VM -Name 'Ubuntu' -ErrorAction Stop"'''
+
+[[case]]
+type = "power on virtual machine Ubuntu Server 24"
+id = "virtual.power-on-virtual-machine"
+line = '''admin: powershell -NoLogo -NoProfile -Command "Start-VM -Name 'Ubuntu Server 24' -ErrorAction Stop"'''
+
+[[case]]
+type = "power off virtual machine Ubuntu"
+id = "virtual.power-off-virtual-machine"
+line = '''admin: powershell -NoLogo -NoProfile -Command "Stop-VM -Name 'Ubuntu' -ErrorAction Stop"'''
+
+[[case]]
+type = "power off virtual machine Ubuntu Server 24"
+id = "virtual.power-off-virtual-machine"
+line = '''admin: powershell -NoLogo -NoProfile -Command "Stop-VM -Name 'Ubuntu Server 24' -ErrorAction Stop"'''
+
+[[case]]
+type = "checkpoints of Ubuntu"
+id = "virtual.checkpoints"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$c = @(Get-VMSnapshot -VMName 'Ubuntu' -ErrorAction Stop); if ($c.Count) { $c | Sort-Object CreationTime | Select-Object Name, CreationTime, SnapshotType | Format-Table -AutoSize } else { 'That virtual machine has no checkpoints.' }"'''
+
+[[case]]
+type = "checkpoints of Ubuntu Server 24"
+id = "virtual.checkpoints"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$c = @(Get-VMSnapshot -VMName 'Ubuntu Server 24' -ErrorAction Stop); if ($c.Count) { $c | Sort-Object CreationTime | Select-Object Name, CreationTime, SnapshotType | Format-Table -AutoSize } else { 'That virtual machine has no checkpoints.' }"'''
+
+[[case]]
+type = "checkpoint virtual machine Ubuntu"
+id = "virtual.create-checkpoint"
+line = '''admin: powershell -NoLogo -NoProfile -Command "Checkpoint-VM -Name 'Ubuntu' -SnapshotName ('Checkpoint ' + (Get-Date -Format 'yyyy-MM-dd HH:mm')) -ErrorAction Stop"'''
+
+[[case]]
+type = "checkpoint virtual machine Ubuntu Server 24"
+id = "virtual.create-checkpoint"
+line = '''admin: powershell -NoLogo -NoProfile -Command "Checkpoint-VM -Name 'Ubuntu Server 24' -SnapshotName ('Checkpoint ' + (Get-Date -Format 'yyyy-MM-dd HH:mm')) -ErrorAction Stop"'''
+
+[[case]]
+type = "virtual machine memory Ubuntu"
+id = "virtual.virtual-machine-memory"
+line = '''admin: powershell -NoLogo -NoProfile -Command "Get-VM -Name 'Ubuntu' -ErrorAction Stop | Select-Object Name, State, @{ Name = 'AssignedGB'; Expression = { [math]::Round($_.MemoryAssigned / 1GB, 1) } }, @{ Name = 'DemandGB'; Expression = { [math]::Round($_.MemoryDemand / 1GB, 1) } }, DynamicMemoryEnabled, @{ Name = 'MinimumGB'; Expression = { [math]::Round($_.MemoryMinimum / 1GB, 1) } }, @{ Name = 'MaximumGB'; Expression = { [math]::Round($_.MemoryMaximum / 1GB, 1) } } | Format-List"'''
+
+[[case]]
+type = "virtual machine memory Ubuntu Server 24"
+id = "virtual.virtual-machine-memory"
+line = '''admin: powershell -NoLogo -NoProfile -Command "Get-VM -Name 'Ubuntu Server 24' -ErrorAction Stop | Select-Object Name, State, @{ Name = 'AssignedGB'; Expression = { [math]::Round($_.MemoryAssigned / 1GB, 1) } }, @{ Name = 'DemandGB'; Expression = { [math]::Round($_.MemoryDemand / 1GB, 1) } }, DynamicMemoryEnabled, @{ Name = 'MinimumGB'; Expression = { [math]::Round($_.MemoryMinimum / 1GB, 1) } }, @{ Name = 'MaximumGB'; Expression = { [math]::Round($_.MemoryMaximum / 1GB, 1) } } | Format-List"'''
+
+[[case]]
+type = "virtual switches"
+id = "virtual.virtual-switches"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$s = @(Get-VMSwitch -ErrorAction Stop); if ($s.Count) { $s | Sort-Object Name | Select-Object Name, SwitchType, NetAdapterInterfaceDescription | Format-Table -AutoSize } else { 'No virtual switches exist on this PC yet.' }"'''
+
+[[case]]
+type = "windows sandbox status"
+id = "virtual.sandbox-status"
+line = '''admin: powershell -NoLogo -NoProfile -Command "$f = Get-WindowsOptionalFeature -Online -FeatureName 'Containers-DisposableClientVM' -ErrorAction SilentlyContinue; if (-not $f) { 'Windows Sandbox is not available on this PC. It needs Windows Pro, Enterprise or Education.' } else { [pscustomobject]@{ SandboxFeature = $f.State; SandboxRunning = [bool](Get-Process -Name WindowsSandbox -ErrorAction SilentlyContinue) } | Format-List }"'''
+
+[[case]]
+type = "launch windows sandbox"
+id = "virtual.launch-sandbox"
+line = '''ps: $p = Join-Path $env:SystemRoot 'System32\WindowsSandbox.exe'; if (Test-Path -LiteralPath $p) { Start-Process -FilePath $p; 'Windows Sandbox is starting. Everything inside it is deleted when it closes.' } else { 'Windows Sandbox is not turned on. It needs Windows Pro, Enterprise or Education, with the Windows Sandbox feature enabled.' }'''
+
+[[case]]
+type = "virtualisation status"
+id = "virtual.virtualisation-status"
+line = '''ps: $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1; $cs = Get-CimInstance Win32_ComputerSystem; [pscustomobject]@{ Processor = $cpu.Name; VirtualisationInFirmware = $cpu.VirtualizationFirmwareEnabled; SecondLevelAddressTranslation = $cpu.SecondLevelAddressTranslationExtensions; HypervisorPresent = $cs.HypervisorPresent } | Format-List'''
+
+[[case]]
+type = "memory integrity status"
+id = "virtual.memory-integrity-status"
+line = '''ps: $p = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' -ErrorAction SilentlyContinue; if ($null -eq $p) { 'Memory integrity is not configured in the registry on this PC.' } elseif ($p.Enabled -eq 1) { 'Memory integrity is configured on. A restart may be needed before it runs.' } else { 'Memory integrity is configured off.' }'''

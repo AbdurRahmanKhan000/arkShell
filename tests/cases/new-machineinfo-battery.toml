@@ -1,0 +1,149 @@
+[[case]]
+type = "windows edition"
+id = "machineinfo.windows-edition"
+line = "ps: Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' | Select-Object ProductName, EditionID, DisplayVersion, CurrentBuild, UBR | Format-List"
+
+[[case]]
+type = "last boot time"
+id = "machineinfo.last-boot-time"
+line = "ps: (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToString('dddd, d MMMM yyyy, HH:mm:ss')"
+
+[[case]]
+type = "current display language"
+id = "machineinfo.display-language"
+line = "ps: $o = Get-WinUILanguageOverride; [pscustomobject]@{ 'Display language in use' = (Get-UICulture).Name; 'Name' = (Get-UICulture).DisplayName; 'Override' = if ($o) { $o } else { '(none set)' } } | Format-List"
+
+[[case]]
+type = "keyboard layouts"
+id = "machineinfo.keyboard-layouts"
+line = "ps: Get-WinUserLanguageList | Format-List LanguageTag, LocalizedName, InputMethodTips"
+
+[[case]]
+type = "add keyboard layout ur-PK"
+id = "machineinfo.add-keyboard-layout"
+line = "ps: $list = Get-WinUserLanguageList; $list.Add('ur-PK'); Set-WinUserLanguageList $list -Force; Get-WinUserLanguageList | Select-Object LanguageTag, LocalizedName | Format-Table -AutoSize"
+
+[[case]]
+type = "add keyboard layout en-GB"
+id = "machineinfo.add-keyboard-layout"
+line = "ps: $list = Get-WinUserLanguageList; $list.Add('en-GB'); Set-WinUserLanguageList $list -Force; Get-WinUserLanguageList | Select-Object LanguageTag, LocalizedName | Format-Table -AutoSize"
+
+[[case]]
+type = "all time zones"
+id = "machineinfo.time-zone-list"
+line = "cmd: tzutil /l"
+
+[[case]]
+type = "change time zone to Pakistan Standard Time"
+id = "machineinfo.change-time-zone"
+line = "admin: tzutil /s \"Pakistan Standard Time\""
+
+[[case]]
+type = "change time zone to GMT Standard Time"
+id = "machineinfo.change-time-zone"
+line = "admin: tzutil /s \"GMT Standard Time\""
+
+[[case]]
+type = "region and format"
+id = "machineinfo.region-format"
+line = "ps: $c = Get-Culture; $h = Get-WinHomeLocation; [pscustomobject]@{ 'Format' = $c.Name; 'Format name' = $c.DisplayName; 'Short date' = $c.DateTimeFormat.ShortDatePattern; 'Home location' = $h.HomeLocation; 'GeoId' = $h.GeoId } | Format-List"
+
+[[case]]
+type = "system locale"
+id = "machineinfo.system-locale"
+line = "ps: Get-WinSystemLocale | Format-List Name, DisplayName, LCID"
+
+[[case]]
+type = "device name"
+id = "machineinfo.device-name"
+line = "ps: $env:COMPUTERNAME"
+
+[[case]]
+type = "change pc name to ARK-LAPTOP"
+id = "machineinfo.rename-pc"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Rename-Computer -NewName ARK-LAPTOP -Force; Write-Output 'The new name applies after the next restart.'\""
+
+[[case]]
+type = "change pc name to OFFICE-PC2"
+id = "machineinfo.rename-pc"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Rename-Computer -NewName OFFICE-PC2 -Force; Write-Output 'The new name applies after the next restart.'\""
+
+[[case]]
+type = "workgroup name"
+id = "machineinfo.workgroup-domain"
+line = "ps: Get-CimInstance Win32_ComputerSystem | Format-List Domain, Workgroup, PartOfDomain"
+
+[[case]]
+type = "cpu cores and threads"
+id = "machineinfo.cpu-cores"
+line = "ps: Get-CimInstance Win32_Processor | Format-List Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, L2CacheSize, L3CacheSize"
+
+[[case]]
+type = "ram slots"
+id = "machineinfo.ram-slots"
+line = "ps: $a = Get-CimInstance Win32_PhysicalMemoryArray | Select-Object -First 1; Write-Output ('Memory slots reported: ' + $a.MemoryDevices); Get-CimInstance Win32_PhysicalMemory | Select-Object DeviceLocator, BankLabel, @{ Name = 'CapacityGB'; Expression = { [math]::Round($_.Capacity / 1GB, 2) } }, Speed, ConfiguredClockSpeed, Manufacturer | Format-Table -AutoSize"
+
+[[case]]
+type = "graphics memory"
+id = "machineinfo.graphics-memory"
+line = "ps: Get-CimInstance Win32_VideoController | Select-Object Name, @{ Name = 'AdapterRAM_GB'; Expression = { if ($_.AdapterRAM) { [math]::Round($_.AdapterRAM / 1GB, 2) } } }, VideoProcessor | Format-List"
+
+[[case]]
+type = "battery capacity health"
+id = "battery.capacity-health"
+line = "ps: $s = @(Get-CimInstance -Namespace root\\wmi -ClassName BatteryStaticData -ErrorAction SilentlyContinue); $f = @(Get-CimInstance -Namespace root\\wmi -ClassName BatteryFullChargedCapacity -ErrorAction SilentlyContinue); if ($s.Count -eq 0 -or $f.Count -eq 0) { 'This PC does not report battery capacity figures. It may have no battery, or the battery driver does not provide them.' } else { [pscustomobject]@{ 'Design capacity (mWh)' = $s[0].DesignedCapacity; 'Full charge capacity now (mWh)' = $f[0].FullChargedCapacity; 'Health percent' = [math]::Round(100 * $f[0].FullChargedCapacity / $s[0].DesignedCapacity, 1) } | Format-List }"
+
+[[case]]
+type = "battery cycles"
+id = "battery.cycles"
+line = "ps: $c = @(Get-CimInstance -Namespace root\\wmi -ClassName BatteryCycleCount -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { 'This PC does not report a battery cycle count.' } else { $c | Select-Object CycleCount | Format-List }"
+
+[[case]]
+type = "charging rate"
+id = "battery.charging-rate"
+line = "ps: $b = @(Get-CimInstance -Namespace root\\wmi -ClassName BatteryStatus -ErrorAction SilentlyContinue); if ($b.Count -eq 0) { 'This PC does not report live battery charging figures.' } else { $b | Select-Object Charging, Discharging, ChargeRate, DischargeRate, RemainingCapacity, Voltage | Format-List }"
+
+[[case]]
+type = "power requests"
+id = "battery.power-requests"
+line = "admin: powercfg /requests"
+
+[[case]]
+type = "wake timers"
+id = "battery.wake-timers"
+line = "admin: powercfg /waketimers"
+
+[[case]]
+type = "hibernation file size"
+id = "battery.hibernation-file-size"
+line = "ps: $f = Get-Item -LiteralPath 'C:\\hiberfil.sys' -Force -ErrorAction SilentlyContinue; if (-not $f) { 'There is no hibernation file on the Windows drive, so hibernation is switched off.' } else { [pscustomobject]@{ 'File' = $f.FullName; 'Size (GB)' = [math]::Round($f.Length / 1GB, 2) } | Format-List }"
+
+[[case]]
+type = "enable fast startup"
+id = "battery.enable-fast-startup"
+line = "admin: reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled /t REG_DWORD /d 1 /f"
+
+[[case]]
+type = "disable fast startup"
+id = "battery.disable-fast-startup"
+line = "admin: reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\" /v HiberbootEnabled /t REG_DWORD /d 0 /f"
+
+[[case]]
+type = "battery saver threshold"
+id = "battery.saver-threshold"
+line = "ps: $o = @(powercfg /query SCHEME_CURRENT SUB_ENERGYSAVER ESBATTTHRESHOLD); $v = @($o | Select-String 'Power Setting Index' | ForEach-Object { if ($_.Line -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1], 16) } }); if ($v.Count -ge 2) { 'Battery saver starts at ' + $v[0] + ' percent when plugged in.'; 'Battery saver starts at ' + $v[1] + ' percent on battery.' } else { $o }"
+
+[[case]]
+type = "lid close action"
+id = "battery.lid-close-action"
+line = "ps: $o = @(powercfg /query SCHEME_CURRENT SUB_BUTTONS LIDACTION); $v = @($o | Select-String 'Power Setting Index' | ForEach-Object { if ($_.Line -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1], 16) } }); $names = @('Do nothing', 'Sleep', 'Hibernate', 'Shut down'); if ($v.Count -ge 2 -and $v[0] -le 3 -and $v[1] -le 3) { 'When plugged in, closing the lid: ' + $names[$v[0]]; 'On battery, closing the lid: ' + $names[$v[1]] } else { $o }"
+
+[[case]]
+type = "power button action"
+id = "battery.power-button-action"
+line = "ps: $o = @(powercfg /query SCHEME_CURRENT SUB_BUTTONS PBUTTONACTION); $v = @($o | Select-String 'Power Setting Index' | ForEach-Object { if ($_.Line -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1], 16) } }); $names = @('Do nothing', 'Sleep', 'Hibernate', 'Shut down', 'Turn off the display'); if ($v.Count -ge 2 -and $v[0] -le 4 -and $v[1] -le 4) { 'When plugged in, the power button: ' + $names[$v[0]]; 'On battery, the power button: ' + $names[$v[1]] } else { $o }"
+
+[[case]]
+type = "critical battery level"
+id = "battery.critical-level"
+line = "ps: $o = @(powercfg /query SCHEME_CURRENT SUB_BATTERY BATLEVELCRIT); $v = @($o | Select-String 'Power Setting Index' | ForEach-Object { if ($_.Line -match '0x([0-9a-fA-F]+)') { [Convert]::ToInt32($Matches[1], 16) } }); if ($v.Count -ge 2) { 'Critical battery level when plugged in: ' + $v[0] + ' percent.'; 'Critical battery level on battery: ' + $v[1] + ' percent.' } else { $o }"

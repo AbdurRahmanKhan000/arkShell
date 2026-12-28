@@ -1,0 +1,191 @@
+# Machine details: edition, language, region, name and core hardware facts of this PC.
+
+[group]
+id = "machineinfo"
+title = "Machine details"
+summary = "Edition, language, region, time zone, device name and core hardware details of this PC."
+
+[[command]]
+id = "machineinfo.windows-edition"
+name = "windows edition"
+summary = "Shows the Windows edition in full, such as Home or Pro, with its edition code and build."
+usage = "windows edition"
+patterns = ["windows edition", "edition of windows", "home or pro", "is windows home or pro", "windows edition details", "which edition of windows"]
+examples = ["windows edition"]
+behind = "Reads ProductName, EditionID, DisplayVersion, CurrentBuild and UBR from the Windows NT CurrentVersion registry key. No product key is shown."
+run = "Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' | Select-Object ProductName, EditionID, DisplayVersion, CurrentBuild, UBR | Format-List"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.last-boot-time"
+name = "last boot time"
+summary = "Shows the exact date and time this PC last started, rather than only how long it has been running."
+usage = "last boot time"
+patterns = ["last boot time", "exact last boot time", "boot up time", "last start time", "when exactly did pc start", "pc start time"]
+examples = ["last boot time"]
+behind = "Reads LastBootUpTime from `Win32_OperatingSystem`. With fast startup the recorded time can be the last full restart rather than the last power-on."
+run = "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToString('dddd, d MMMM yyyy, HH:mm:ss')"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.display-language"
+name = "display language"
+summary = "Shows the language Windows itself is displayed in for your account."
+usage = "current display language"
+patterns = ["current display language", "windows display language", "language windows is in", "ui language in use", "language of windows display"]
+examples = ["current display language"]
+behind = "Reads the user interface culture with `Get-UICulture` and any override set with `Get-WinUILanguageOverride`. An empty override means Windows follows the first language in your language list."
+run = "$o = Get-WinUILanguageOverride; [pscustomobject]@{ 'Display language in use' = (Get-UICulture).Name; 'Name' = (Get-UICulture).DisplayName; 'Override' = if ($o) { $o } else { '(none set)' } } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.keyboard-layouts"
+name = "keyboard layouts"
+summary = "Lists the languages of your account and the keyboard layout code attached to each one."
+usage = "keyboard layouts"
+patterns = ["keyboard layouts", "keyboard layout list", "installed keyboard layouts", "input languages", "typing languages", "keyboard languages"]
+examples = ["keyboard layouts"]
+behind = "Reads your language list with `Get-WinUserLanguageList`. Each InputMethodTips code names a keyboard layout, for example 0409:00000409 is US English."
+run = "Get-WinUserLanguageList | Format-List LanguageTag, LocalizedName, InputMethodTips"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.add-keyboard-layout"
+name = "add keyboard layout"
+summary = "Adds one language, with its default keyboard layout, to the language list of your account."
+usage = "add keyboard layout <language>"
+patterns = ["add keyboard layout {language}", "add keyboard language {language}", "add input language {language}", "add typing language {language}"]
+examples = ["add keyboard layout ur-PK", "add keyboard layout en-GB"]
+risk = "caution"
+warning = "This adds the language {language} to your account, so it appears in the language switcher and its keyboard layout can be selected while typing. It can be removed again in Settings."
+changes = true
+behind = "Appends the language tag to the list from `Get-WinUserLanguageList` and writes the whole list back with `Set-WinUserLanguageList`, so languages already present are kept. The tag must be a valid one such as ur-PK or en-GB, and the language pack may still need to download in Settings before every feature works."
+run = "$list = Get-WinUserLanguageList; $list.Add({language}); Set-WinUserLanguageList $list -Force; Get-WinUserLanguageList | Select-Object LanguageTag, LocalizedName | Format-Table -AutoSize"
+via = "powershell"
+slots = { language = "text" }
+done = "The language {language} was added to your language list."
+fail = "That language could not be added. Check the tag is a valid one such as ur-PK or en-GB, and that it is not already in your list."
+
+[[command]]
+id = "machineinfo.time-zone-list"
+name = "time zone list"
+summary = "Lists every time zone Windows knows, with the exact name needed to switch to one."
+usage = "all time zones"
+patterns = ["all time zones", "available time zones", "world time zones", "every time zone", "zone names list"]
+examples = ["all time zones"]
+behind = "Runs `tzutil /l`. The name in brackets on each pair of lines is the exact name to type after `change time zone to`."
+run = "tzutil /l"
+via = "cmd"
+
+[[command]]
+id = "machineinfo.change-time-zone"
+name = "change time zone"
+summary = "Switches this PC to another time zone, named exactly as in the time zone list."
+usage = "change time zone to <zone>"
+patterns = ["change time zone to {zone}", "switch time zone to {zone}", "use time zone {zone}", "apply time zone {zone}"]
+examples = ["change time zone to Pakistan Standard Time", "change time zone to GMT Standard Time"]
+risk = "caution"
+warning = "This changes the time zone of this PC to {zone} for every user. Clocks, calendar reminders and scheduled tasks shift to the new zone at once."
+admin = true
+changes = true
+behind = "Runs `tzutil /s` with the zone name in an administrator window. Type `all time zones` first to see the exact names Windows accepts."
+run = "tzutil /s {zone}"
+via = "cmd"
+slots = { zone = "text" }
+done = "The time zone was changed to {zone}."
+fail = "Windows did not accept that time zone name. Type `all time zones` and type a name exactly as it appears there."
+
+[[command]]
+id = "machineinfo.region-format"
+name = "region and format"
+summary = "Shows the region and the date, time and number format your account is set to."
+usage = "region and format"
+patterns = ["region and format", "region format", "regional format", "number and date format", "home location", "country region setting"]
+examples = ["region and format"]
+behind = "Reads your culture with `Get-Culture`, which decides date, time and number formats, and your home location with `Get-WinHomeLocation`."
+run = "$c = Get-Culture; $h = Get-WinHomeLocation; [pscustomobject]@{ 'Format' = $c.Name; 'Format name' = $c.DisplayName; 'Short date' = $c.DateTimeFormat.ShortDatePattern; 'Home location' = $h.HomeLocation; 'GeoId' = $h.GeoId } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.system-locale"
+name = "system locale"
+summary = "Shows the system locale, the language older programs without Unicode support fall back to."
+usage = "system locale"
+patterns = ["system locale", "locale for older programs", "non unicode language", "language for non unicode programs", "ansi code page language"]
+examples = ["system locale"]
+behind = "Reads the system locale with `Get-WinSystemLocale`. This is separate from your display language and region format, and changing it needs a restart."
+run = "Get-WinSystemLocale | Format-List Name, DisplayName, LCID"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.device-name"
+name = "device name"
+summary = "Shows the name of this PC, the name other devices on the network see."
+usage = "device name"
+patterns = ["device name", "computer name", "pc name", "name of this pc", "name of this computer"]
+examples = ["device name"]
+behind = "Prints the COMPUTERNAME environment variable, the same name Settings shows under System, About."
+run = "$env:COMPUTERNAME"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.rename-pc"
+name = "change pc name"
+summary = "Renames this PC; the new name takes effect after a restart."
+usage = "change pc name to <name>"
+patterns = ["change pc name to {name}", "change computer name to {name}", "change device name to {name}", "new pc name {name}", "pc rename to {name}"]
+examples = ["change pc name to ARK-LAPTOP", "change pc name to OFFICE-PC2"]
+risk = "caution"
+warning = "This renames this PC to {name}. The new name applies after a restart, and network shares, remote connections and saved links that use the old name will stop finding this PC."
+admin = true
+changes = true
+behind = "Runs `Rename-Computer` in an administrator window without restarting, so you choose when to restart. Names may use letters, digits and hyphens, up to 15 characters."
+run = "Rename-Computer -NewName {name} -Force; Write-Output 'The new name applies after the next restart.'"
+via = "powershell"
+slots = { name = "word" }
+done = "This PC will be called {name} after the next restart."
+fail = "Windows did not accept that name. Use letters, digits and hyphens only, up to 15 characters, and not only digits."
+
+[[command]]
+id = "machineinfo.workgroup-domain"
+name = "workgroup name"
+summary = "Shows whether this PC belongs to a workgroup or a domain, and the name of either one."
+usage = "workgroup name"
+patterns = ["workgroup name", "domain status", "is pc on a domain", "joined domain", "pc workgroup", "domain membership details"]
+examples = ["workgroup name"]
+behind = "Reads Domain, Workgroup and PartOfDomain from `Win32_ComputerSystem`. On a home PC PartOfDomain is False and the workgroup is usually WORKGROUP."
+run = "Get-CimInstance Win32_ComputerSystem | Format-List Domain, Workgroup, PartOfDomain"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.cpu-cores"
+name = "cpu cores and threads"
+summary = "Shows the physical cores and logical processors (threads) of the processor, with its cache sizes."
+usage = "cpu cores and threads"
+patterns = ["cpu cores and threads", "cpu cores", "processor cores", "how many cores", "how many threads", "cores and threads"]
+examples = ["cpu cores and threads"]
+behind = "Reads `Win32_Processor`. NumberOfCores is the physical core count and NumberOfLogicalProcessors is the thread count Windows schedules work on."
+run = "Get-CimInstance Win32_Processor | Format-List Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, L2CacheSize, L3CacheSize"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.ram-slots"
+name = "ram slots"
+summary = "Shows how many memory slots this PC has and the module fitted in each occupied slot."
+usage = "ram slots"
+patterns = ["ram slots", "memory slots", "ram slot details", "which ram slots are used", "installed ram sticks", "free ram slots"]
+examples = ["ram slots"]
+behind = "Reads the slot count from `Win32_PhysicalMemoryArray` and each fitted module from `Win32_PhysicalMemory`, without module serial numbers. Some laptops report the slot count inaccurately, and empty slots are not listed one by one."
+run = "$a = Get-CimInstance Win32_PhysicalMemoryArray | Select-Object -First 1; Write-Output ('Memory slots reported: ' + $a.MemoryDevices); Get-CimInstance Win32_PhysicalMemory | Select-Object DeviceLocator, BankLabel, @{ Name = 'CapacityGB'; Expression = { [math]::Round($_.Capacity / 1GB, 2) } }, Speed, ConfiguredClockSpeed, Manufacturer | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "machineinfo.graphics-memory"
+name = "graphics memory"
+summary = "Shows each graphics adapter and the amount of its own video memory Windows reports."
+usage = "graphics memory"
+patterns = ["graphics memory", "video memory", "gpu memory", "vram", "how much vram", "dedicated graphics memory"]
+examples = ["graphics memory"]
+behind = "Reads AdapterRAM from `Win32_VideoController`. This value is capped near 4 GB on many adapters, so a card with more memory can be under-reported here; Task Manager shows the fuller figure."
+run = "Get-CimInstance Win32_VideoController | Select-Object Name, @{ Name = 'AdapterRAM_GB'; Expression = { if ($_.AdapterRAM) { [math]::Round($_.AdapterRAM / 1GB, 2) } } }, VideoProcessor | Format-List"
+via = "powershell"

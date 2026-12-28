@@ -118,3 +118,41 @@ behind = "Runs `Dismount-DiskImage -ImagePath`, the same as Eject on the virtual
 run = "Dismount-DiskImage -ImagePath {file} -ErrorAction Stop | Out-Null; 'The disk image was dismounted and its drive letter is free again.'"
 via = "powershell"
 slots = { file = "existing" }
+
+[[command]]
+id = "storage.disk-reliability"
+name = "disk reliability"
+summary = "Shows the reliability data each disk reports: temperature, wear, hours in use and read and write errors."
+usage = "disk reliability"
+patterns = ["disk reliability", "drive reliability", "smart data", "smart status", "disk smart", "disk temperature", "disk wear", "power on hours"]
+examples = ["disk reliability"]
+risk = "caution"
+warning = "This only reads the reliability counters of the disks, but Windows releases them to administrators alone, so a permission prompt appears. Empty columns mean the disk does not report that value."
+admin = true
+behind = "Runs `Get-PhysicalDisk | Get-StorageReliabilityCounter` in an administrator window. Nothing on a disk is changed. Disks behind some USB adapters and RAID controllers report little or nothing."
+run = "Get-PhysicalDisk | ForEach-Object { $d = $_; $r = $d | Get-StorageReliabilityCounter; [pscustomobject]@{ Disk = $d.FriendlyName; TemperatureC = $r.Temperature; WearPercent = $r.Wear; PowerOnHours = $r.PowerOnHours; ReadErrors = $r.ReadErrorsTotal; WriteErrors = $r.WriteErrorsTotal } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "storage.analyse-drive"
+name = "analyse drive"
+summary = "Measures how fragmented one drive is, without changing it."
+usage = "analyse drive <drive>"
+patterns = ["analyse drive {drive}", "analyze drive {drive}", "fragmentation of {drive}", "check fragmentation of {drive}", "how fragmented is {drive}"]
+examples = ["analyse drive c"]
+risk = "caution"
+warning = "This only measures the fragmentation of drive {drive} and moves no data, but the Windows tool runs for administrators alone, so a permission prompt appears first."
+admin = true
+behind = "Runs `defrag <drive> /A` in an administrator window. The report says whether the drive needs optimising."
+run = "defrag {drive} /A"
+slots = { drive = "drive" }
+
+[[command]]
+id = "storage.drive-optimisation"
+name = "drive optimisation"
+summary = "Opens the Optimise Drives window, which shows when each drive was last optimised and the weekly schedule."
+usage = "drive optimisation"
+patterns = ["drive optimisation", "drive optimization", "optimise drives window", "optimize drives window", "optimisation schedule", "optimization schedule", "launch optimise drives"]
+examples = ["drive optimisation"]
+behind = "Starts `dfrgui.exe`. Nothing changes unless you press a button in that window."
+run = "start dfrgui"

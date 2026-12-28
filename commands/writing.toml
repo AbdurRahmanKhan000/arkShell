@@ -1,0 +1,187 @@
+# Writing tools: counts, tidying and extraction for typed text and text files.
+
+[group]
+id = "writing"
+title = "Writing tools"
+summary = "Word counts, case and slug conversion, extraction, placeholder text."
+
+[[command]]
+id = "writing.words-in-file"
+name = "words in file"
+summary = "Counts the words, characters and sentences in a text file."
+usage = "words in file <file>"
+patterns = ["words in file {file}", "word count of file {file}", "count words in file {file}", "how many words in file {file}", "words characters and sentences in file {file}"]
+examples = ["words in file notes.txt", "word count of file report final.txt"]
+changes = false
+behind = "Reads the whole file with `Get-Content -Raw`, counts words by splitting at whitespace, and counts sentences by their ending full stops, question marks and exclamation marks. The file is not changed."
+run = "$t = Get-Content -Raw -LiteralPath {file}; if ($null -eq $t) { $t = '' }; [pscustomobject]@{ Words = @($t -split '\\s+' | Where-Object { $_ }).Count; Characters = $t.Length; Sentences = @([regex]::Matches($t, '[.!?]+')).Count } | Format-List"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "writing.sentences-in-text"
+name = "sentences in text"
+summary = "Counts the sentences and words in a piece of text you type."
+usage = "sentences in text <text>"
+patterns = ["sentences in text {text}", "sentence count of {text}", "count sentences in {text}", "how many sentences in {text}"]
+examples = ["sentences in text Meeting ended early. Everyone went home."]
+changes = false
+behind = "Counts groups of full stops, question marks and exclamation marks as sentence endings, and counts words by splitting at spaces. Text with no ending punctuation counts as no complete sentence."
+run = "$t = {text}; [pscustomobject]@{ Sentences = @([regex]::Matches($t, '[.!?]+')).Count; Words = @($t -split ' +' | Where-Object { $_ }).Count } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "writing.proper-case"
+name = "proper case"
+summary = "Prints text in title case, with the first letter of each word in capitals."
+usage = "proper case <text>"
+patterns = ["proper case {text}", "heading case {text}", "capitalise words in {text}", "words capitalised in {text}", "headline case {text}"]
+examples = ["proper case quarterly sales report"]
+changes = false
+behind = "Lower-cases the text first, then applies the title-case rule of your Windows language with `TextInfo.ToTitleCase`, so every word starts with a capital letter."
+run = "(Get-Culture).TextInfo.ToTitleCase(({text}).ToLower())"
+via = "powershell"
+
+[[command]]
+id = "writing.slug"
+name = "slug"
+summary = "Turns text into a web-address slug of lower-case letters, digits and hyphens."
+usage = "slug <text>"
+patterns = ["slug {text}", "slug from {text}", "create slug from {text}", "url slug {text}", "web address slug {text}"]
+examples = ["slug My New Product Launch!"]
+changes = false
+behind = "Lower-cases the text and replaces every run of characters other than English letters and digits with one hyphen, then removes hyphens at both ends. Letters outside the English alphabet are dropped."
+run = "(({text}).ToLower() -replace '[^a-z0-9]+', '-').Trim('-')"
+via = "powershell"
+
+[[command]]
+id = "writing.reverse-text"
+name = "reverse text"
+summary = "Prints a piece of text backwards, character by character."
+usage = "reverse text <text>"
+patterns = ["reverse text {text}", "text reversed {text}", "backwards text {text}", "reverse characters of {text}"]
+examples = ["reverse text quarterly report"]
+changes = false
+behind = "Turns the text into a list of characters, reverses the list with `Array.Reverse`, and joins it back into one piece of text."
+run = "$c = ({text}).ToCharArray(); [array]::Reverse($c); -join $c"
+via = "powershell"
+
+[[command]]
+id = "writing.repeat-text"
+name = "repeat text"
+summary = "Prints a piece of text repeated a chosen number of times, up to 1000 times."
+usage = "repeat text <number> times <text>"
+patterns = ["repeat text {count} times {text}", "repeat {count} times {text}", "repeated text {count} times {text}", "text repeated {count} times {text}"]
+examples = ["repeat text 3 times well done"]
+changes = false
+behind = "Joins the chosen number of copies with single spaces and prints the result. Nothing is saved to a file."
+run = "$n = {count}; if ($n -lt 1 -or $n -gt 1000) { 'Choose a number of times from 1 to 1000.' } else { (({text} + ' ') * $n).TrimEnd() }"
+via = "powershell"
+slots = { count = "number" }
+
+[[command]]
+id = "writing.emails-in-file"
+name = "emails in file"
+summary = "Lists every email address found in a text file, each one once, in alphabetical order."
+usage = "emails in file <file>"
+patterns = ["emails in file {file}", "email addresses in file {file}", "extract emails from file {file}", "collect emails from file {file}", "addresses in file {file}"]
+examples = ["emails in file contacts.txt"]
+changes = false
+behind = "Reads the file and picks out text shaped like an email address with a regular expression, then removes repeats and sorts the list. The file is not changed."
+run = "$t = Get-Content -Raw -LiteralPath {file}; $m = @([regex]::Matches([string]$t, '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z][A-Za-z]+') | ForEach-Object { $_.Value.ToLower() } | Sort-Object -Unique); if ($m.Count) { $m } else { 'No email addresses were found in that file.' }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "writing.links-in-file"
+name = "links in file"
+summary = "Lists every web link found in a text file, each one once, in alphabetical order."
+usage = "links in file <file>"
+patterns = ["links in file {file}", "web links in file {file}", "extract links from file {file}", "urls in file {file}", "web addresses in file {file}"]
+examples = ["links in file reading list.txt"]
+changes = false
+behind = "Reads the file and picks out links beginning with http:// or https://, trims punctuation that belongs to the surrounding sentence, then removes repeats and sorts the list. The file is not changed."
+run = "$t = Get-Content -Raw -LiteralPath {file}; $m = @([regex]::Matches([string]$t, 'https?://[^\\s]+') | ForEach-Object { $_.Value.TrimEnd('.', ',', ';', ':', ')', ']') } | Sort-Object -Unique); if ($m.Count) { $m } else { 'No web links were found in that file.' }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "writing.unique-words"
+name = "unique words"
+summary = "Prints the words of a piece of text with repeated words removed, keeping the first order."
+usage = "unique words in {text}"
+patterns = ["unique words in {text}", "duplicate words removed from {text}", "words without repeats in {text}", "deduplicate words in {text}"]
+examples = ["unique words in cat and dog and cat and bird"]
+changes = false
+behind = "Splits the text at spaces and keeps each word the first time it appears, ignoring capital letters when comparing. The result is printed only; nothing is saved."
+run = "(@({text} -split ' +' | Where-Object { $_ } | Select-Object -Unique) -join ' ')"
+via = "powershell"
+
+[[command]]
+id = "writing.words-alphabetically"
+name = "words alphabetically"
+summary = "Prints the words of a piece of text in alphabetical order."
+usage = "words alphabetically <text>"
+patterns = ["words alphabetically {text}", "alphabetical words {text}", "order words alphabetically {text}", "words in alphabetical order {text}"]
+examples = ["words alphabetically pear apple orange banana"]
+changes = false
+behind = "Splits the text at spaces, sorts the words with `Sort-Object`, and joins them back with single spaces. Repeated words are kept."
+run = "(@({text} -split ' +' | Where-Object { $_ } | Sort-Object) -join ' ')"
+via = "powershell"
+
+[[command]]
+id = "writing.word-frequency"
+name = "word frequency"
+summary = "Shows the 20 most used words in a text file, with how often each one appears."
+usage = "word frequency in file <file>"
+patterns = ["word frequency in file {file}", "most used words in file {file}", "common words in file {file}", "top words in file {file}", "frequent words in file {file}"]
+examples = ["word frequency in file essay.txt"]
+changes = false
+behind = "Reads the file, lower-cases it, picks out words made of English letters and digits, groups identical words and prints the 20 largest groups. The file is not changed."
+run = "$t = Get-Content -Raw -LiteralPath {file}; [regex]::Matches([string]$t.ToLower(), '[a-z][a-z0-9]*') | ForEach-Object { $_.Value } | Group-Object | Sort-Object Count -Descending | Select-Object -First 20 Count, Name | Format-Table -AutoSize"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "writing.reading-time"
+name = "reading time"
+summary = "Estimates how long a text file takes to read at 200 words per minute."
+usage = "reading time of file <file>"
+patterns = ["reading time of file {file}", "reading time for file {file}", "how long to read file {file}", "minutes to read file {file}"]
+examples = ["reading time of file chapter one.txt"]
+changes = false
+behind = "Counts the words in the file and divides by 200 words per minute, a typical adult reading speed, rounding up to whole minutes. The file is not changed."
+run = "$t = Get-Content -Raw -LiteralPath {file}; $w = @([string]$t -split '\\s+' | Where-Object { $_ }).Count; [pscustomobject]@{ Words = $w; 'Reading time' = [string][math]::Max(1, [math]::Ceiling($w / 200)) + ' minutes at 200 words per minute' } | Format-List"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "writing.lorem-ipsum"
+name = "lorem ipsum"
+summary = "Prints placeholder paragraphs in the style of Lorem ipsum, up to 50 paragraphs."
+usage = "lorem ipsum <number> paragraphs"
+patterns = ["lorem ipsum {count} paragraphs", "lorem ipsum {count}", "placeholder paragraphs {count}", "placeholder text {count} paragraphs", "filler paragraphs {count}"]
+examples = ["lorem ipsum 3 paragraphs"]
+changes = false
+behind = "Builds each paragraph from four sentences of randomly chosen Latin placeholder words with `Get-Random`, capitalising the first word of each sentence. The text is printed only; nothing is saved."
+run = "$n = {count}; if ($n -lt 1 -or $n -gt 50) { 'Choose a number of paragraphs from 1 to 50.' } else { $w = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur' -split ' '; 1..$n | ForEach-Object { $p = @(); 1..4 | ForEach-Object { $s = (Get-Random -InputObject $w -Count (Get-Random -Minimum 8 -Maximum 15)) -join ' '; $p += $s.Substring(0, 1).ToUpper() + $s.Substring(1) + '.' }; $p -join ' '; '' } }"
+via = "powershell"
+slots = { count = "number" }
+
+[[command]]
+id = "writing.passphrase"
+name = "passphrase"
+summary = "Prints a memorable passphrase of 3 to 10 common words joined by hyphens. It is shown once and stored nowhere."
+usage = "passphrase <number> words"
+patterns = ["passphrase {count} words", "passphrase of {count} words", "word passphrase {count}", "memorable passphrase {count} words", "passphrase with {count} words"]
+examples = ["passphrase 5 words"]
+changes = false
+behind = "Picks words from a built-in list of 64 common words with the Windows cryptographic random generator and joins them with hyphens. More words make the passphrase far harder to guess; it stays visible on the screen until it scrolls away or the screen is cleared."
+run = "$n = {count}; if ($n -lt 3 -or $n -gt 10) { 'Choose a number of words from 3 to 10.' } else { $w = 'apple river stone bridge garden window market silver meadow harbour castle velvet thunder copper willow marble lantern compass harvest crystal forest ocean desert island mountain valley autumn winter spring summer morning evening golden quiet rapid gentle brave clever honest patient simple bright calm merry noble proud steady tender vivid warm wise young ancient modern northern southern eastern western central royal urban rural coastal alpine' -split ' '; $b = New-Object byte[] $n; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); ($b | ForEach-Object { $w[$_ % $w.Count] }) -join '-' }"
+via = "powershell"
+slots = { count = "number" }

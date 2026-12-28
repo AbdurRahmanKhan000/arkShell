@@ -1,0 +1,180 @@
+# Protection: Defender exclusions and quarantine, saved credentials, and the
+# built-in Windows protection layers beyond the basic Defender status.
+
+[group]
+id = "protection"
+title = "Protection"
+summary = "Defender exclusions and quarantine, saved credentials, protection layers."
+
+[[command]]
+id = "protection.defender-exclusions"
+name = "defender exclusions"
+summary = "Lists the folders, programs and file types Microsoft Defender is told not to scan."
+usage = "defender exclusions"
+patterns = ["defender exclusions", "defender exclusion list", "exclusion list", "excluded folders", "what is excluded from defender"]
+examples = ["defender exclusions"]
+behind = "Reads the exclusion lists from `Get-MpPreference`. Windows can hide these lists from standard accounts, so an empty list from a standard account is not proof that no exclusions exist."
+run = "$p = Get-MpPreference; $rows = @(); $rows += @($p.ExclusionPath | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Kind = 'Folder or file'; Excluded = $_ } }); $rows += @($p.ExclusionProcess | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Kind = 'Program'; Excluded = $_ } }); $rows += @($p.ExclusionExtension | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ Kind = 'File type'; Excluded = $_ } }); if ($rows.Count -eq 0) { Write-Output 'No Defender exclusions are listed. If exclusions were set, check again from an administrator account, because Windows can hide the lists from standard accounts.' } else { $rows | Format-Table -AutoSize -Wrap }"
+via = "powershell"
+
+[[command]]
+id = "protection.add-exclusion-folder"
+name = "add exclusion folder"
+summary = "Tells Microsoft Defender to stop scanning one folder and everything inside it."
+usage = "add exclusion folder <folder>"
+patterns = ["add exclusion folder {folder}", "add defender exclusion {folder}", "exclude folder from defender {folder}", "defender exclude {folder}"]
+examples = ["add exclusion folder Projects"]
+risk = "caution"
+warning = "Defender will stop scanning {folder} and everything inside it. Malware placed there will not be detected, so exclude only a folder you fully trust and control."
+admin = true
+changes = true
+behind = "Adds the folder with `Add-MpPreference -ExclusionPath` in an administrator window."
+run = "Add-MpPreference -ExclusionPath {folder}"
+via = "powershell"
+slots = { folder = "existing" }
+done = "The folder was added to the Defender exclusions."
+
+[[command]]
+id = "protection.remove-exclusion-folder"
+name = "remove exclusion folder"
+summary = "Removes one folder from the Microsoft Defender exclusion list so it is scanned again."
+usage = "defender exclusion remove <folder>"
+patterns = ["exclusion folder remove {folder}", "defender exclusion remove {folder}", "defender unexclude {folder}", "take exclusion off folder {folder}"]
+examples = ["defender exclusion remove Projects"]
+risk = "caution"
+warning = "Defender will scan {folder} again, including anything already inside it. Files there that were previously ignored may now be quarantined if Defender judges them harmful."
+admin = true
+changes = true
+behind = "Removes the folder with `Remove-MpPreference -ExclusionPath` in an administrator window. The folder does not need to still exist."
+run = "Remove-MpPreference -ExclusionPath {folder}"
+via = "powershell"
+slots = { folder = "path" }
+done = "The folder was removed from the Defender exclusions."
+
+[[command]]
+id = "protection.quarantine-list"
+name = "quarantine list"
+summary = "Lists the items Microsoft Defender is holding in quarantine, without restoring any of them."
+usage = "quarantine list"
+patterns = ["quarantine list", "quarantined files", "defender quarantine", "files in quarantine", "quarantine"]
+examples = ["quarantine list"]
+risk = "caution"
+warning = "This only lists what Defender has quarantined and restores nothing, but the quarantine store is kept for administrators, so a permission prompt appears first."
+admin = true
+behind = "Runs `MpCmdRun -Restore -ListAll` in an administrator window, which lists quarantined items and changes nothing."
+run = "$exe = Join-Path $env:ProgramFiles 'Windows Defender\\MpCmdRun.exe'; if (Test-Path -LiteralPath $exe) { & $exe -Restore -ListAll } else { Write-Output 'MpCmdRun.exe was not found, so the quarantine list is not available on this PC.' }"
+via = "powershell"
+
+[[command]]
+id = "protection.controlled-folder-access"
+name = "controlled folder access"
+summary = "Shows whether Controlled Folder Access is off, blocking or auditing, with its protected folders and allowed programs."
+usage = "controlled folder access"
+patterns = ["controlled folder access", "controlled folder access status", "ransomware protection status", "is controlled folder access on"]
+examples = ["controlled folder access"]
+behind = "Reads `EnableControlledFolderAccess` and the protected folder and allowed program lists from `Get-MpPreference`."
+run = "$p = Get-MpPreference; $s = switch ([int]$p.EnableControlledFolderAccess) { 0 { 'Off' } 1 { 'On (blocking)' } 2 { 'Audit only' } 3 { 'Block disk modification only' } 4 { 'Audit disk modification only' } default { 'Unknown' } }; [pscustomobject]@{ ControlledFolderAccess = $s; ProtectedFolders = (@($p.ControlledFolderAccessProtectedFolders) -join '; '); AllowedApps = (@($p.ControlledFolderAccessAllowedApplications) -join '; ') } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "protection.exploit-protection"
+name = "exploit protection"
+summary = "Shows the system-wide exploit protection mitigations, such as DEP, ASLR and control flow guard."
+usage = "exploit protection"
+patterns = ["exploit protection", "exploit protection status", "process mitigation settings", "system mitigations"]
+examples = ["exploit protection"]
+behind = "Runs `Get-ProcessMitigation -System`, which reports the mitigation settings that apply to programs across the whole PC."
+run = "Get-ProcessMitigation -System | Format-List"
+via = "powershell"
+
+[[command]]
+id = "protection.attack-surface-rules"
+name = "attack surface reduction rules"
+summary = "Lists the configured attack surface reduction rules by rule identifier, with each rule set to off, block, audit or warn."
+usage = "attack surface reduction rules"
+patterns = ["attack surface reduction rules", "attack surface reduction status", "asr rules", "defender asr status"]
+examples = ["attack surface reduction rules"]
+behind = "Reads `AttackSurfaceReductionRules_Ids` and `AttackSurfaceReductionRules_Actions` from `Get-MpPreference`. These rules are usually set by an organisation policy, so an empty list is normal on a home PC."
+run = "$p = Get-MpPreference; $ids = @($p.AttackSurfaceReductionRules_Ids); $acts = @($p.AttackSurfaceReductionRules_Actions); if ($ids.Count -eq 0 -or -not $ids[0]) { Write-Output 'No attack surface reduction rules are configured on this PC. They are usually set by an organisation policy.' } else { $rows = for ($i = 0; $i -lt $ids.Count; $i++) { [pscustomobject]@{ RuleId = $ids[$i]; Action = @{ 0 = 'Off'; 1 = 'Block'; 2 = 'Audit'; 6 = 'Warn' }[[int]$acts[$i]] } }; $rows | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "protection.saved-credentials"
+name = "saved credentials"
+summary = "Lists the targets and user names saved in Windows Credential Manager. Passwords are never shown."
+usage = "saved credentials"
+patterns = ["saved credentials", "credential manager list", "stored credentials", "saved logins", "windows credentials list"]
+examples = ["saved credentials"]
+behind = "Runs `cmdkey /list`, which shows saved target names and user names only; it cannot reveal the saved passwords."
+run = "cmdkey /list"
+via = "cmd"
+
+[[command]]
+id = "protection.remove-saved-credential"
+name = "remove saved credential"
+summary = "Deletes one saved credential from Windows Credential Manager by its target name."
+usage = "saved credential remove <target>"
+patterns = ["saved credential remove {target}", "credential remove {target}", "forget saved login {target}", "saved login forget {target}"]
+examples = ["saved credential remove fileserver"]
+risk = "caution"
+warning = "The saved sign-in for {target} is deleted permanently. Windows and programs using it will ask for the password again, so make sure you still know it."
+changes = true
+behind = "Runs `cmdkey /delete:` followed by the target name. Use `saved credentials` first to copy the exact target name."
+run = "cmdkey.exe ('/delete:' + {target}); if ($?) { Write-Output ('The saved credential for ' + {target} + ' was deleted.') }"
+via = "powershell"
+slots = { target = "text" }
+
+[[command]]
+id = "protection.windows-hello-status"
+name = "windows hello status"
+summary = "Shows whether a Windows Hello PIN is set up for the signed-in user, as reported by Windows itself."
+usage = "windows hello status"
+patterns = ["windows hello status", "hello pin status", "is windows hello set up", "windows hello pin"]
+examples = ["windows hello status"]
+behind = "Reads the `NgcSet` line from `dsregcmd /status`. NgcSet YES means a Hello PIN is enrolled for the signed-in user; face and fingerprint enrolment are not reported by this command."
+run = "$lines = @(dsregcmd /status | Select-String -Pattern 'NgcSet'); if ($lines.Count -gt 0) { $lines | ForEach-Object { $_.Line.Trim() }; Write-Output 'NgcSet YES means a Windows Hello PIN is set up for the signed-in user. Face and fingerprint enrolment are not shown here.' } else { Write-Output 'Windows did not report a Hello PIN state (NgcSet) for this sign-in.' }"
+via = "powershell"
+
+[[command]]
+id = "protection.lsass-protection"
+name = "lsass protection"
+summary = "Shows the configured protection level for LSASS, the Windows process that holds sign-in credentials in memory."
+usage = "lsass protection"
+patterns = ["lsass protection", "lsass protection status", "is lsass protected", "runasppl status"]
+examples = ["lsass protection"]
+behind = "Reads the `RunAsPPL` and `LsaCfgFlags` values under the Lsa registry key. This is the configured setting; a change takes effect after a restart, and a value of 2 means the setting is locked by UEFI."
+run = "$p = Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa' -ErrorAction SilentlyContinue; $v = $p.RunAsPPL; $s = if ($v -eq 1) { 'On (RunAsPPL = 1)' } elseif ($v -eq 2) { 'On, with UEFI lock (RunAsPPL = 2)' } elseif ($v -eq 0) { 'Off (RunAsPPL = 0)' } else { 'Not configured (no RunAsPPL value); the Windows default applies' }; [pscustomobject]@{ LsassProtection = $s; RunAsPPL = $v; LsaCfgFlags = $p.LsaCfgFlags } | Format-List; Write-Output 'This is the configured setting. A change to it takes effect after a restart.'"
+via = "powershell"
+
+[[command]]
+id = "protection.device-guard-status"
+name = "device guard status"
+summary = "Shows whether virtualisation-based security is running and which of its services, such as Credential Guard, are configured and running."
+usage = "device guard status"
+patterns = ["device guard status", "credential guard status", "virtualisation based security status", "vbs status", "is credential guard on"]
+examples = ["device guard status"]
+behind = "Reads the `Win32_DeviceGuard` class. Service codes: 1 Credential Guard, 2 memory integrity, 3 System Guard secure launch, 4 SMM firmware measurement."
+run = "$d = Get-CimInstance -Namespace 'root\\Microsoft\\Windows\\DeviceGuard' -ClassName Win32_DeviceGuard -ErrorAction SilentlyContinue; if (-not $d) { Write-Output 'Device Guard information is not available on this PC.' } else { [pscustomobject]@{ VirtualisationBasedSecurity = @('Off', 'Configured but not running', 'Running')[[int]$d.VirtualizationBasedSecurityStatus]; SecurityServicesConfigured = (@($d.SecurityServicesConfigured) -join ', '); SecurityServicesRunning = (@($d.SecurityServicesRunning) -join ', ') } | Format-List; Write-Output 'Service codes: 1 Credential Guard, 2 memory integrity, 3 System Guard secure launch, 4 SMM firmware measurement.' }"
+via = "powershell"
+
+[[command]]
+id = "protection.smartscreen-status"
+name = "smartscreen status"
+summary = "Shows the recorded SmartScreen settings for apps and files and for Store apps."
+usage = "smartscreen status"
+patterns = ["smartscreen status", "smart screen status", "is smartscreen on", "smartscreen"]
+examples = ["smartscreen status"]
+behind = "Reads `SmartScreenEnabled` for apps and files and `EnableWebContentEvaluation` for Store apps from the registry. A blank value means Windows has not recorded a choice there."
+run = "$p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer' -ErrorAction SilentlyContinue; $u = Get-ItemProperty -Path 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppHost' -ErrorAction SilentlyContinue; [pscustomobject]@{ SmartScreenForAppsAndFiles = $p.SmartScreenEnabled; SmartScreenForStoreApps = $u.EnableWebContentEvaluation } | Format-List; Write-Output 'SmartScreenForAppsAndFiles is usually RequireAdmin, Prompt or Off. SmartScreenForStoreApps is 1 when on and 0 when off; a blank value means no choice is recorded there.'"
+via = "powershell"
+
+[[command]]
+id = "protection.firewall-log"
+name = "firewall log"
+summary = "Shows the last 40 lines of the Windows Firewall log, when firewall logging is switched on."
+usage = "firewall log"
+patterns = ["firewall log", "firewall log tail", "recent firewall log", "firewall activity log"]
+examples = ["firewall log"]
+behind = "Reads the last 40 lines of `pfirewall.log` in the Windows folder. The file exists only when firewall logging is switched on, and Windows can keep it for administrators."
+run = "$f = Join-Path $env:SystemRoot 'System32\\LogFiles\\Firewall\\pfirewall.log'; $lines = @(Get-Content -LiteralPath $f -Tail 40 -ErrorAction SilentlyContinue); if ($lines.Count -gt 0) { $lines } else { Write-Output 'No firewall log could be read. Firewall logging is probably switched off, or the log file is kept for administrators.' }"
+via = "powershell"

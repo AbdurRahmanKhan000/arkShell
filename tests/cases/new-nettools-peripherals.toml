@@ -1,0 +1,164 @@
+[[case]]
+type = "release ip address"
+id = "nettools.release-ip"
+line = "cmd: ipconfig /release"
+
+[[case]]
+type = "renew ip address"
+id = "nettools.renew-ip"
+line = "cmd: ipconfig /renew"
+
+[[case]]
+type = "wifi signal"
+id = "nettools.wifi-signal"
+line = "ps: $o = netsh wlan show interfaces; $s = $o | Select-String 'Signal'; if (-not $s) { 'No connected Wi-Fi interface was found. Connect to a Wi-Fi network first, then try again.' } else { $o | Select-String '^\\s+(Name|State|SSID|Signal|Radio type|Channel|Receive rate|Transmit rate)\\s+:' | ForEach-Object { $_.Line.Trim() } }"
+
+[[case]]
+type = "established connections"
+id = "nettools.established-connections"
+line = "ps: $c = @(Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { 'There are no established TCP connections at the moment.' } else { $c | Sort-Object RemoteAddress, RemotePort | Select-Object LocalAddress, LocalPort, RemoteAddress, RemotePort, @{ Name = 'Program'; Expression = { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName } }, OwningProcess | Format-Table -AutoSize }"
+
+[[case]]
+type = "listening programs"
+id = "nettools.listening-programs"
+line = "ps: $c = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { 'No program is listening for TCP connections at the moment.' } else { $c | Group-Object OwningProcess | ForEach-Object { [PSCustomObject]@{ Program = (Get-Process -Id $_.Name -ErrorAction SilentlyContinue).ProcessName; ProcessId = $_.Name; Ports = (($_.Group.LocalPort | Sort-Object -Unique) -join ', '); Sockets = $_.Count } } | Sort-Object Program | Format-Table -AutoSize }"
+
+[[case]]
+type = "connections of program chrome"
+id = "nettools.program-connections"
+line = "ps: $p = 'chrome'; $ids = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq $p -or $_.ProcessName -eq ($p -replace '\\.exe$', '') } | Select-Object -ExpandProperty Id); if ($ids.Count -eq 0) { 'No running program has that name. Use the program name without .exe, for example chrome.' } else { $c = @(Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess }); if ($c.Count -eq 0) { 'That program has no TCP connections at the moment.' } else { $c | Sort-Object State, RemoteAddress | Select-Object State, LocalAddress, LocalPort, RemoteAddress, RemotePort, OwningProcess | Format-Table -AutoSize } }"
+
+[[case]]
+type = "connections of program Visual Studio Code"
+id = "nettools.program-connections"
+line = "ps: $p = 'Visual Studio Code'; $ids = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq $p -or $_.ProcessName -eq ($p -replace '\\.exe$', '') } | Select-Object -ExpandProperty Id); if ($ids.Count -eq 0) { 'No running program has that name. Use the program name without .exe, for example chrome.' } else { $c = @(Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess }); if ($c.Count -eq 0) { 'That program has no TCP connections at the moment.' } else { $c | Sort-Object State, RemoteAddress | Select-Object State, LocalAddress, LocalPort, RemoteAddress, RemotePort, OwningProcess | Format-Table -AutoSize } }"
+
+[[case]]
+type = "clear arp cache"
+id = "nettools.clear-arp-cache"
+line = "admin: netsh interface ip delete arpcache"
+
+[[case]]
+type = "add route to 10.20.0.0 mask 255.255.0.0 via 192.168.1.1"
+id = "nettools.add-route"
+line = "admin: route add 10.20.0.0 mask 255.255.0.0 192.168.1.1"
+
+[[case]]
+type = "add network route 172.16.0.0 mask 255.240.0.0 gateway 192.168.1.254"
+id = "nettools.add-route"
+line = "admin: route add 172.16.0.0 mask 255.240.0.0 192.168.1.254"
+
+[[case]]
+type = "ip route delete to 10.20.0.0 mask 255.255.0.0 via 192.168.1.1"
+id = "nettools.delete-route"
+line = "admin: route delete 10.20.0.0 mask 255.255.0.0 192.168.1.1"
+
+[[case]]
+type = "take out route to 172.16.0.0 mask 255.240.0.0 via 192.168.1.254"
+id = "nettools.delete-route"
+line = "admin: route delete 172.16.0.0 mask 255.240.0.0 192.168.1.254"
+
+[[case]]
+type = "active hosts entries"
+id = "nettools.hosts-entries"
+line = "ps: $f = Join-Path $env:SystemRoot 'System32\\drivers\\etc\\hosts'; $rows = @(Get-Content -LiteralPath $f | ForEach-Object { $line = ($_ -replace '#.*$', '').Trim(); if ($line) { $parts = $line -split '\\s+'; if ($parts.Count -gt 1) { [PSCustomObject]@{ Address = $parts[0]; Names = ($parts[1..($parts.Count - 1)] -join ', ') } } } }); if ($rows.Count -eq 0) { 'The hosts file has no active entries. Comment lines are not shown.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "add hosts entry 127.0.0.1 for myapp.local"
+id = "nettools.add-hosts-entry"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$h = 'myapp.local'; $a = '127.0.0.1'; $f = Join-Path $env:SystemRoot 'System32\\drivers\\etc\\hosts'; $active = @(Get-Content -LiteralPath $f | ForEach-Object { ($_ -replace '#.*$', '').Trim() } | Where-Object { $_ }); $found = @($active | Where-Object { ($_ -split '\\s+') -contains $h }); if ($found.Count -gt 0) { 'That host name already has an entry in the hosts file. Nothing was changed.' } else { Copy-Item -LiteralPath $f -Destination ($f + '.bak') -Force; Add-Content -LiteralPath $f -Value ($a + ' ' + $h) -Encoding ASCII; ipconfig /flushdns | Out-Null; 'The hosts entry was added and the DNS cache was cleared. A copy of the previous file is hosts.bak beside it.' }\""
+
+[[case]]
+type = "map test server.local to 192.168.1.50 in hosts file"
+id = "nettools.add-hosts-entry"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$h = 'test server.local'; $a = '192.168.1.50'; $f = Join-Path $env:SystemRoot 'System32\\drivers\\etc\\hosts'; $active = @(Get-Content -LiteralPath $f | ForEach-Object { ($_ -replace '#.*$', '').Trim() } | Where-Object { $_ }); $found = @($active | Where-Object { ($_ -split '\\s+') -contains $h }); if ($found.Count -gt 0) { 'That host name already has an entry in the hosts file. Nothing was changed.' } else { Copy-Item -LiteralPath $f -Destination ($f + '.bak') -Force; Add-Content -LiteralPath $f -Value ($a + ' ' + $h) -Encoding ASCII; ipconfig /flushdns | Out-Null; 'The hosts entry was added and the DNS cache was cleared. A copy of the previous file is hosts.bak beside it.' }\""
+
+[[case]]
+type = "hosts entry remove myapp.local"
+id = "nettools.remove-hosts-entry"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$h = 'myapp.local'; $f = Join-Path $env:SystemRoot 'System32\\drivers\\etc\\hosts'; $lines = @(Get-Content -LiteralPath $f); $changed = $false; $out = @(foreach ($line in $lines) { $code = ($line -replace '#.*$', '').Trim(); $parts = @($code -split '\\s+' | Where-Object { $_ }); if ($parts.Count -gt 1 -and $parts[1..($parts.Count - 1)] -contains $h) { $changed = $true; $names = @($parts[1..($parts.Count - 1)] | Where-Object { $_ -ne $h }); if ($names.Count -gt 0) { $parts[0] + ' ' + ($names -join ' ') } } else { $line } }); if (-not $changed) { 'That host name was not found in the active entries of the hosts file. Nothing was changed.' } else { Copy-Item -LiteralPath $f -Destination ($f + '.bak') -Force; Set-Content -LiteralPath $f -Value $out -Encoding ASCII; ipconfig /flushdns | Out-Null; 'The hosts entry was removed and the DNS cache was cleared. A copy of the previous file is hosts.bak beside it.' }\""
+
+[[case]]
+type = "host old test.local remove from hosts file"
+id = "nettools.remove-hosts-entry"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$h = 'old test.local'; $f = Join-Path $env:SystemRoot 'System32\\drivers\\etc\\hosts'; $lines = @(Get-Content -LiteralPath $f); $changed = $false; $out = @(foreach ($line in $lines) { $code = ($line -replace '#.*$', '').Trim(); $parts = @($code -split '\\s+' | Where-Object { $_ }); if ($parts.Count -gt 1 -and $parts[1..($parts.Count - 1)] -contains $h) { $changed = $true; $names = @($parts[1..($parts.Count - 1)] | Where-Object { $_ -ne $h }); if ($names.Count -gt 0) { $parts[0] + ' ' + ($names -join ' ') } } else { $line } }); if (-not $changed) { 'That host name was not found in the active entries of the hosts file. Nothing was changed.' } else { Copy-Item -LiteralPath $f -Destination ($f + '.bak') -Force; Set-Content -LiteralPath $f -Value $out -Encoding ASCII; ipconfig /flushdns | Out-Null; 'The hosts entry was removed and the DNS cache was cleared. A copy of the previous file is hosts.bak beside it.' }\""
+
+[[case]]
+type = "adapter driver details"
+id = "nettools.adapter-driver-details"
+line = "ps: Get-NetAdapter | Sort-Object Name | Select-Object Name, InterfaceDescription, DriverProvider, DriverVersion, @{ Name = 'DriverDate'; Expression = { if ($_.DriverDate) { ([datetime]$_.DriverDate).ToString('yyyy-MM-dd') } } }, DriverFileName | Format-Table -AutoSize"
+
+[[case]]
+type = "adapter traffic Wi-Fi"
+id = "nettools.adapter-traffic"
+line = "ps: $n = 'Wi-Fi'; $a = Get-NetAdapterStatistics -Name $n -ErrorAction SilentlyContinue; if (-not $a) { 'No network adapter has exactly that name. Use `network adapters` to see the exact names.' } else { Start-Sleep -Seconds 2; $b = Get-NetAdapterStatistics -Name $n; [PSCustomObject]@{ Adapter = $n; ReceivedMB = [math]::Round($b.ReceivedBytes / 1MB, 2); SentMB = [math]::Round($b.SentBytes / 1MB, 2); ReceivingKBps = [math]::Round(($b.ReceivedBytes - $a.ReceivedBytes) / 2 / 1KB, 1); SendingKBps = [math]::Round(($b.SentBytes - $a.SentBytes) / 2 / 1KB, 1) } | Format-List }"
+
+[[case]]
+type = "bandwidth of adapter Local Area Connection"
+id = "nettools.adapter-traffic"
+line = "ps: $n = 'Local Area Connection'; $a = Get-NetAdapterStatistics -Name $n -ErrorAction SilentlyContinue; if (-not $a) { 'No network adapter has exactly that name. Use `network adapters` to see the exact names.' } else { Start-Sleep -Seconds 2; $b = Get-NetAdapterStatistics -Name $n; [PSCustomObject]@{ Adapter = $n; ReceivedMB = [math]::Round($b.ReceivedBytes / 1MB, 2); SentMB = [math]::Round($b.SentBytes / 1MB, 2); ReceivingKBps = [math]::Round(($b.ReceivedBytes - $a.ReceivedBytes) / 2 / 1KB, 1); SendingKBps = [math]::Round(($b.SentBytes - $a.SentBytes) / 2 / 1KB, 1) } | Format-List }"
+
+[[case]]
+type = "packet errors"
+id = "nettools.packet-errors"
+line = "ps: Get-NetAdapterStatistics | Sort-Object Name | Select-Object Name, ReceivedPacketErrors, OutboundPacketErrors, ReceivedDiscardedPackets, OutboundDiscardedPackets | Format-Table -AutoSize"
+
+[[case]]
+type = "paired bluetooth list"
+id = "peripherals.paired-bluetooth"
+line = "ps: $d = @(Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'BTHENUM*' }); if ($d.Count -eq 0) { 'No paired Bluetooth peripheral entries were found on this PC.' } else { $d | Sort-Object FriendlyName | Select-Object FriendlyName, Status | Format-Table -AutoSize }"
+
+[[case]]
+type = "printer drivers"
+id = "peripherals.printer-drivers"
+line = "ps: Get-PrinterDriver | Sort-Object Name | Select-Object Name, Manufacturer, MajorVersion, MinorVersion, PrinterEnvironment, InfPath | Format-Table -AutoSize"
+
+[[case]]
+type = "printer ports"
+id = "peripherals.printer-ports"
+line = "ps: Get-PrinterPort | Sort-Object Name | Select-Object Name, Description, PrinterHostAddress, PortNumber | Format-Table -AutoSize"
+
+[[case]]
+type = "restart print spooler"
+id = "peripherals.restart-print-spooler"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Restart-Service -Name Spooler -Force; Get-Service -Name Spooler | Select-Object Name, Status, StartType | Format-Table -AutoSize\""
+
+[[case]]
+type = "usb storage history"
+id = "peripherals.usb-storage-history"
+line = "ps: $root = 'HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\USBSTOR'; $rows = @(Get-ChildItem -Path $root -ErrorAction SilentlyContinue | ForEach-Object { $device = $_.PSChildName -replace '&', ' '; Get-ChildItem -Path $_.PSPath -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue; [PSCustomObject]@{ Device = $device; Name = $p.FriendlyName; Instance = $_.PSChildName } } }); if ($rows.Count -eq 0) { 'No USB storage device records were found, or Windows does not allow reading them without administrator rights.' } else { $rows | Sort-Object Name, Device | Format-Table -AutoSize }"
+
+[[case]]
+type = "camera status"
+id = "peripherals.camera-status"
+line = "ps: $d = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPClass -eq 'Camera' }); $consent = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\webcam' -ErrorAction SilentlyContinue).Value; Write-Output ('Windows camera access for apps: ' + $(if ($consent) { $consent } else { 'not recorded' })); if ($d.Count -eq 0) { 'No camera device was found on this PC.' } else { $d | Sort-Object Name | Select-Object Name, Manufacturer, Status, ConfigManagerErrorCode | Format-Table -AutoSize }"
+
+[[case]]
+type = "microphone status"
+id = "peripherals.microphone-status"
+line = "ps: $consent = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone' -ErrorAction SilentlyContinue).Value; Write-Output ('Windows microphone access for apps: ' + $(if ($consent) { $consent } else { 'not recorded' })); $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Capture'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; [PSCustomObject]@{ Microphone = $name; State = $(switch ($state) { 1 { 'Active' } 2 { 'Disabled' } 4 { 'Not present' } 8 { 'Unplugged' } default { 'State ' + $state } }) } }); if ($rows.Count -eq 0) { 'No recording endpoints were found on this PC.' } else { $rows | Sort-Object Microphone | Format-Table -AutoSize }"
+
+[[case]]
+type = "current default playback device"
+id = "peripherals.default-playback-device"
+line = "ps: $v = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Multimedia\\Sound Mapper' -ErrorAction SilentlyContinue).Playback; if ($v) { 'Default playback device recorded by Windows: ' + $v } else { 'Windows has not recorded a default playback device name for your account. The active playback endpoints are:'; Get-ChildItem -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render' -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; if ($props) { ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value } } } }"
+
+[[case]]
+type = "current default recording device"
+id = "peripherals.default-recording-device"
+line = "ps: $v = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Multimedia\\Sound Mapper' -ErrorAction SilentlyContinue).Record; if ($v) { 'Default recording device recorded by Windows: ' + $v } else { 'Windows has not recorded a default recording device name for your account. The active recording endpoints are:'; Get-ChildItem -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Capture' -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; if ($props) { ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value } } } }"
+
+[[case]]
+type = "audio endpoints"
+id = "peripherals.audio-endpoints"
+line = "ps: $rows = @(); foreach ($dir in 'Render', 'Capture') { $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\' + $dir; $rows += @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; [PSCustomObject]@{ Direction = $(if ($dir -eq 'Render') { 'Playback' } else { 'Recording' }); Endpoint = $name; State = $(switch ($state) { 1 { 'Active' } 2 { 'Disabled' } 4 { 'Not present' } 8 { 'Unplugged' } default { 'State ' + $state } }) } }) }; if ($rows.Count -eq 0) { 'No audio endpoints were found on this PC.' } else { $rows | Sort-Object Direction, Endpoint | Format-Table -AutoSize }"
+
+[[case]]
+type = "monitor refresh rate"
+id = "peripherals.monitor-refresh-rate"
+line = "ps: $d = @(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentRefreshRate }); if ($d.Count -eq 0) { 'Windows does not report a current refresh rate for any display adapter on this PC.' } else { $d | Select-Object Name, @{ Name = 'Resolution'; Expression = { [string]$_.CurrentHorizontalResolution + ' x ' + $_.CurrentVerticalResolution } }, @{ Name = 'RefreshRateHz'; Expression = { $_.CurrentRefreshRate } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "graphics driver details"
+id = "peripherals.display-driver-details"
+line = "ps: $d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -eq 'DISPLAY' -and $_.DeviceName }); if ($d.Count -eq 0) { 'No display driver package is recorded on this PC.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, Manufacturer, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } }, InfName, IsSigned, Signer -AutoSize }"

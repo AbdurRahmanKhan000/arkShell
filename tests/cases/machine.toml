@@ -254,3 +254,78 @@ line = "cmd: start shell:startup"
 type = "show my startup folder"
 id = "boot.startup-folder"
 line = "cmd: start shell:startup"
+
+[[case]]
+type = "which motherboard do i have"
+id = "boot.motherboard"
+line = "ps: Get-CimInstance Win32_BaseBoard | Format-List Manufacturer, Product, Version"
+
+[[case]]
+type = "how long did boot take"
+id = "boot.boot-duration"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$e = @(Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Diagnostics-Performance/Operational'; Id = 100 } -MaxEvents 5 -ErrorAction SilentlyContinue); if ($e.Count -eq 0) { 'Windows has no boot performance record on this PC.' } else { $e | Select-Object TimeCreated, @{ Name = 'BootSeconds'; Expression = { [math]::Round([double](([xml]$_.ToXml()).Event.EventData.Data | Where-Object { $_.Name -eq 'BootTime' }).'#text' / 1000, 1) } } | Format-Table -AutoSize }\""
+
+[[case]]
+type = "startup folder for all users"
+id = "boot.common-startup-folder"
+line = "cmd: start \"\" \"shell:common startup\""
+
+[[case]]
+type = "generate sleep study"
+id = "energy.sleep-study"
+line = "admin: powercfg /sleepstudy /output \"%USERPROFILE%\\sleep-study.html\" && start \"\" \"%USERPROFILE%\\sleep-study.html\""
+
+[[case]]
+type = "what woke the pc"
+id = "energy.last-wake"
+line = "cmd: powercfg /lastwake"
+
+[[case]]
+type = "is fast startup on?"
+id = "energy.fast-startup"
+line = "ps: $v = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power' -ErrorAction SilentlyContinue).HiberbootEnabled; if ($v -eq 1) { 'Fast startup is switched on. It takes effect only while hibernation is on.' } elseif ($v -eq 0) { 'Fast startup is switched off.' } else { 'This PC does not report a fast startup setting.' }"
+
+[[case]]
+type = "scan windows image"
+id = "performance.image-health-scan"
+line = "admin: DISM /Online /Cleanup-Image /ScanHealth"
+
+[[case]]
+type = "system performance report"
+id = "performance.performance-report"
+line = "admin: perfmon /report"
+
+[[case]]
+type = "top handles"
+id = "performance.top-handles"
+line = "ps: Get-Process | Sort-Object Handles -Descending | Select-Object -First 15 Id, ProcessName, Handles, @{ Name = 'Threads'; Expression = { $_.Threads.Count } } | Format-Table -AutoSize"
+
+[[case]]
+type = "virtual memory settings"
+id = "performance.performance-options"
+line = "cmd: start SystemPropertiesPerformance"
+
+[[case]]
+type = "disk reliability"
+id = "storage.disk-reliability"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Get-PhysicalDisk | ForEach-Object { $d = $_; $r = $d | Get-StorageReliabilityCounter; [pscustomobject]@{ Disk = $d.FriendlyName; TemperatureC = $r.Temperature; WearPercent = $r.Wear; PowerOnHours = $r.PowerOnHours; ReadErrors = $r.ReadErrorsTotal; WriteErrors = $r.WriteErrorsTotal } } | Format-Table -AutoSize\""
+
+[[case]]
+type = "smart status"
+id = "storage.disk-reliability"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Get-PhysicalDisk | ForEach-Object { $d = $_; $r = $d | Get-StorageReliabilityCounter; [pscustomobject]@{ Disk = $d.FriendlyName; TemperatureC = $r.Temperature; WearPercent = $r.Wear; PowerOnHours = $r.PowerOnHours; ReadErrors = $r.ReadErrorsTotal; WriteErrors = $r.WriteErrorsTotal } } | Format-Table -AutoSize\""
+
+[[case]]
+type = "analyse drive c"
+id = "storage.analyse-drive"
+line = "admin: defrag C: /A"
+
+[[case]]
+type = "how fragmented is d"
+id = "storage.analyse-drive"
+line = "admin: defrag D: /A"
+
+[[case]]
+type = "drive optimisation"
+id = "storage.drive-optimisation"
+line = "cmd: start dfrgui"

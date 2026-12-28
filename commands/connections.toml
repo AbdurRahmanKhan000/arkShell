@@ -153,3 +153,46 @@ changes = true
 behind = "Finds the adapter by its exact name, runs `Disable-NetAdapter` for it and then shows its state. The adapter and its settings are kept; `enable adapter` switches it on again."
 run = "$n = {adapter}; $a = @(Get-NetAdapter | Where-Object { $_.Name -eq $n }); if ($a.Count -ne 1) { Write-Output 'No network adapter has exactly that name. Nothing was changed.' } else { $a | Disable-NetAdapter -Confirm:$false; Get-NetAdapter | Where-Object { $_.Name -eq $n } | Select-Object Name, Status | Format-Table -AutoSize }"
 via = "powershell"
+
+[[command]]
+id = "connections.dns-cache"
+name = "dns cache"
+summary = "Lists the website names and addresses that Windows currently remembers."
+usage = "dns cache"
+patterns = ["dns cache", "dns cache entries", "cached dns names", "cached website addresses", "remembered website addresses"]
+examples = ["dns cache"]
+behind = "Reads the first 60 entries of the DNS client cache with `Get-DnsClientCache`, the information `ipconfig /displaydns` shows. Nothing is cleared."
+run = "$c = @(Get-DnsClientCache); if ($c.Count -eq 0) { Write-Output 'The DNS cache is empty.' } else { $c | Sort-Object Entry | Select-Object -First 60 Entry, TimeToLive, Data | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "connections.neighbours"
+name = "network neighbours"
+summary = "Lists the devices on the local network that this PC has recently talked to, with their hardware addresses."
+usage = "network neighbours"
+patterns = ["network neighbours", "network neighbors", "neighbour table", "neighbor table", "address resolution table", "devices on network", "devices on local network"]
+examples = ["network neighbours"]
+behind = "Runs `arp -a`, which prints the address resolution (ARP) table of each adapter. It only shows devices this PC has exchanged traffic with; it does not scan the network."
+run = "arp -a"
+
+[[command]]
+id = "connections.link-speed"
+name = "link speed"
+summary = "Shows the speed each network adapter has agreed with the router or switch."
+usage = "link speed"
+patterns = ["link speed", "adapter speed", "connection link speed", "negotiated speed", "wifi link speed", "ethernet link speed"]
+examples = ["link speed"]
+behind = "Reads the state and link speed of every adapter with `Get-NetAdapter`. This is the speed of the link to the router or switch, not the speed of your internet plan."
+run = "Get-NetAdapter | Sort-Object Name | Select-Object Name, InterfaceDescription, Status, LinkSpeed | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "connections.ipv6-status"
+name = "ipv6 status"
+summary = "Shows for each network adapter whether IPv6 is switched on."
+usage = "ipv6 status"
+patterns = ["ipv6 status", "ipv6", "ipv6 state", "is ipv6 on", "is ipv6 enabled"]
+examples = ["ipv6 status"]
+behind = "Reads the IPv6 binding (component ms_tcpip6) of each adapter with `Get-NetAdapterBinding`. Nothing is changed."
+run = "Get-NetAdapterBinding -ComponentID ms_tcpip6 | Sort-Object Name | Select-Object Name, DisplayName, Enabled | Format-Table -AutoSize"
+via = "powershell"

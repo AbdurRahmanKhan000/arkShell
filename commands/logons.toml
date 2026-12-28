@@ -1,0 +1,146 @@
+# Sign-ins: local account sign-in state, recent sign-in events, sessions,
+# profile sizes and automatic sign-in. Who is signed in now already lives in
+# the users group, and sign-in options already live in settings.
+
+[group]
+id = "logons"
+title = "Sign-ins"
+summary = "Sign-in state and events, sessions, profile sizes, automatic sign-in."
+
+[[command]]
+id = "logons.last-logon"
+name = "last logon"
+summary = "Shows when one local account last signed in to this PC."
+usage = "last logon of <name>"
+patterns = ["last logon of {name}", "last sign in of {name}", "last login of {name}", "last logon {name}", "when did {name} last sign in"]
+examples = ["last logon of alex"]
+behind = "Reads the account with `Get-LocalUser`. A blank LastLogon means the account has never signed in on this PC, or Windows has no record of it."
+run = "Get-LocalUser -Name {name} | Select-Object Name, Enabled, LastLogon | Format-List"
+via = "powershell"
+slots = { name = "text" }
+
+[[command]]
+id = "logons.password-expiry"
+name = "password expiry"
+summary = "Shows when one local account password was last set, when it expires, and when the account itself expires."
+usage = "password expiry <name>"
+patterns = ["password expiry {name}", "password last set {name}", "password age {name}", "account expiry {name}", "when does password of {name} expire"]
+examples = ["password expiry alex"]
+behind = "Reads the account with `Get-LocalUser`. Microsoft accounts and domain accounts follow their own password rules, which this local view does not show."
+run = "Get-LocalUser -Name {name} | Select-Object Name, PasswordLastSet, @{ n = 'PasswordExpires'; e = { if ($_.PasswordExpires) { $_.PasswordExpires } else { 'Never, or no expiry is set' } } }, AccountExpires, PasswordRequired, UserMayChangePassword | Format-List"
+via = "powershell"
+slots = { name = "text" }
+
+[[command]]
+id = "logons.account-locked"
+name = "account locked"
+summary = "Shows whether one local account is locked out after failed sign-in attempts, and the failed attempt count."
+usage = "account locked <name>"
+patterns = ["account locked {name}", "is account {name} locked", "is user {name} locked out", "locked status of {name}"]
+examples = ["account locked alex"]
+behind = "Reads `IsAccountLocked` and `BadPasswordAttempts` for the local account through the WinNT provider."
+run = "$u = [ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + {name} + ',user'); [pscustomobject]@{ Account = {name}; LockedOut = [bool]$u.IsAccountLocked; BadPasswordAttempts = $u.BadPasswordAttempts } | Format-List"
+via = "powershell"
+slots = { name = "text" }
+
+[[command]]
+id = "logons.unlock-account"
+name = "unlock account"
+summary = "Clears the lockout on one local account so it can sign in again without waiting."
+usage = "unlock account <name>"
+patterns = ["unlock account {name}", "unlock user {name}", "account unlock {name}", "clear account lockout {name}"]
+examples = ["unlock account alex"]
+risk = "caution"
+warning = "Unlocking {name} clears the lockout at once, so sign-in attempts can start again immediately. Unlock only when you are sure the failed attempts were not someone guessing the password."
+admin = true
+changes = true
+behind = "Sets `IsAccountLocked` to false for the local account through the WinNT provider, in an administrator window. The password itself is not changed."
+run = "$u = [ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + {name} + ',user'); $u.IsAccountLocked = $false; $u.SetInfo(); Write-Output ('The lockout on account ' + {name} + ' has been cleared, if it was locked.')"
+via = "powershell"
+slots = { name = "text" }
+
+[[command]]
+id = "logons.failed-logons"
+name = "failed logons"
+summary = "Shows the 20 most recent failed sign-in attempts recorded in the Security log, with the account, sign-in type and source address."
+usage = "failed logons"
+patterns = ["failed logons", "failed sign ins", "recent failed logons", "failed login attempts", "logon failures"]
+examples = ["failed logons"]
+risk = "caution"
+warning = "This only reads failed sign-in events from the Security log and changes nothing, but Windows keeps that log for administrators, so a permission prompt appears first."
+admin = true
+behind = "Reads event 4625 from the Security log in an administrator window. Nothing is shown when sign-in auditing is off or the log was cleared."
+run = "$events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($events.Count -eq 0) { Write-Output 'No failed sign-in events (4625) were found. Sign-in auditing may be off, or the Security log was cleared.' } else { $events | Select-Object @{ n = 'Time'; e = { $_.TimeCreated } }, @{ n = 'Account'; e = { $_.Properties[5].Value } }, @{ n = 'LogonType'; e = { $_.Properties[10].Value } }, @{ n = 'SourceAddress'; e = { $_.Properties[19].Value } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "logons.successful-logons"
+name = "successful logons"
+summary = "Shows the 20 most recent successful interactive sign-ins recorded in the Security log, leaving out service sign-ins."
+usage = "successful logons"
+patterns = ["successful logons", "successful sign ins", "recent successful logons", "recent sign ins", "sign in history"]
+examples = ["successful logons"]
+risk = "caution"
+warning = "This only reads successful sign-in events from the Security log and changes nothing, but Windows keeps that log for administrators, so a permission prompt appears first."
+admin = true
+behind = "Reads event 4624 from the Security log in an administrator window, keeping sign-in types 2 (at this PC), 10 (Remote Desktop) and 11 (cached) so service sign-ins do not flood the list."
+run = "$events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4624 } -MaxEvents 300 -ErrorAction SilentlyContinue | Where-Object { $_.Properties[8].Value -in 2, 10, 11 } | Select-Object -First 20); if ($events.Count -eq 0) { Write-Output 'No successful interactive sign-in events (4624) were found. Sign-in auditing may be off, or the Security log was cleared.' } else { $events | Select-Object @{ n = 'Time'; e = { $_.TimeCreated } }, @{ n = 'Account'; e = { $_.Properties[5].Value } }, @{ n = 'LogonType'; e = { $_.Properties[8].Value } }, @{ n = 'SourceAddress'; e = { $_.Properties[18].Value } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "logons.remote-sessions"
+name = "remote sessions"
+summary = "Lists every session on this PC, including Remote Desktop sessions and their state, such as active or disconnected."
+usage = "remote sessions"
+patterns = ["remote sessions", "remote desktop sessions", "rdp sessions", "terminal sessions", "session list"]
+examples = ["remote sessions"]
+behind = "Runs `qwinsta`, which lists console, services and Remote Desktop sessions with their identifiers and states."
+run = "qwinsta"
+via = "cmd"
+
+[[command]]
+id = "logons.user-profile-sizes"
+name = "user profile sizes"
+summary = "Measures each user profile folder on this PC and lists them largest first, with load state and last use."
+usage = "user profile sizes"
+patterns = ["user profile sizes", "profile folder sizes", "size of user profiles", "how big are user profiles"]
+examples = ["user profile sizes"]
+risk = "caution"
+warning = "This only measures the profile folders and deletes nothing, but other users folders need administrator rights and measuring a large profile can take a while."
+admin = true
+behind = "Lists profiles from `Win32_UserProfile` and measures each folder in an administrator window. Files Windows refuses to read are left out, so a size can be slightly low."
+run = "$profiles = @(Get-CimInstance Win32_UserProfile | Where-Object { -not $_.Special }); $rows = foreach ($p in $profiles) { $bytes = (Get-ChildItem -LiteralPath $p.LocalPath -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum; [pscustomobject]@{ Profile = $p.LocalPath; SizeGB = [math]::Round($bytes / 1GB, 2); Loaded = $p.Loaded; LastUseTime = $p.LastUseTime } }; $rows | Sort-Object SizeGB -Descending | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "logons.autologon-status"
+name = "autologon status"
+summary = "Shows whether automatic sign-in is switched on and which account it signs in. The stored password is never read or shown."
+usage = "autologon status"
+patterns = ["autologon status", "automatic sign in status", "is autologon on", "auto sign in status", "automatic logon status"]
+examples = ["autologon status"]
+behind = "Reads `AutoAdminLogon`, `DefaultUserName` and `DefaultDomainName` from the Winlogon registry key. The stored password value is deliberately not read."
+run = "$p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon' -ErrorAction SilentlyContinue; [pscustomobject]@{ AutomaticSignIn = if ($p.AutoAdminLogon -eq '1') { 'On' } else { 'Off or not set' }; DefaultUserName = $p.DefaultUserName; DefaultDomainName = $p.DefaultDomainName } | Format-List; Write-Output 'The stored password, if any, is never read or shown by this command.'"
+via = "powershell"
+
+[[command]]
+id = "logons.password-policy"
+name = "password policy"
+summary = "Shows the local password and account lockout policy, including minimum password age and length and the lockout threshold."
+usage = "password policy"
+patterns = ["password policy", "account lockout policy", "local password policy", "lockout threshold", "password rules"]
+examples = ["password policy"]
+behind = "Runs `net accounts`, which reports the local account policy. A domain policy, when present, can override these values."
+run = "net accounts"
+via = "cmd"
+
+[[command]]
+id = "logons.domain-membership"
+name = "domain membership"
+summary = "Shows whether this PC is joined to a domain or in a workgroup, and the domain or workgroup name."
+usage = "domain membership"
+patterns = ["domain membership", "is pc domain joined", "pc domain or workgroup", "domain joined status", "which domain is pc in"]
+examples = ["domain membership"]
+behind = "Reads `Domain` and `PartOfDomain` from `Win32_ComputerSystem`. When PartOfDomain is false, the name shown is the workgroup."
+run = "$c = Get-CimInstance Win32_ComputerSystem; [pscustomobject]@{ ComputerName = $c.Name; DomainOrWorkgroup = $c.Domain; DomainJoined = $c.PartOfDomain } | Format-List"
+via = "powershell"

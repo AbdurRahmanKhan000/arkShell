@@ -109,3 +109,43 @@ line = "cmd: start fsquirt"
 type = "show keyboards and mice"
 id = "bluetooth.input-devices"
 line = "ps: Get-PnpDevice -Class Keyboard, Mouse -PresentOnly -ErrorAction SilentlyContinue | Sort-Object Class, FriendlyName | Select-Object Class, FriendlyName, Status | Format-Table -AutoSize"
+
+[[case]]
+type = "is audio service running"
+id = "audio.audio-service"
+line = "ps: Get-Service -Name Audiosrv, AudioEndpointBuilder | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize"
+
+[[case]]
+type = "volume 40"
+id = "audio.set-volume"
+line = "ps: $w = New-Object -ComObject WScript.Shell; $v = [Math]::Min(100, 40 ); 1..50 | ForEach-Object { $w.SendKeys([char]174) }; $n = [int][Math]::Floor($v / 2); if ($n -gt 0) { 1..$n | ForEach-Object { $w.SendKeys([char]175) } }; 'Volume set to about ' + ($n * 2) + ' percent.'"
+
+[[case]]
+type = "please change the volume to 75 percent"
+id = "audio.set-volume"
+line = "ps: $w = New-Object -ComObject WScript.Shell; $v = [Math]::Min(100, 75 ); 1..50 | ForEach-Object { $w.SendKeys([char]174) }; $n = [int][Math]::Floor($v / 2); if ($n -gt 0) { 1..$n | ForEach-Object { $w.SendKeys([char]175) } }; 'Volume set to about ' + ($n * 2) + ' percent.'"
+
+[[case]]
+type = "game controllers"
+id = "bluetooth.game-controllers"
+line = "cmd: start joy.cpl"
+
+[[case]]
+type = "display scaling"
+id = "display.scaling"
+line = "ps: $d = (Get-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop\\WindowMetrics' -Name AppliedDPI -ErrorAction SilentlyContinue).AppliedDPI; if ($d) { 'Scaling of the main screen: ' + [int][Math]::Round($d / 96 * 100) + ' percent (' + $d + ' DPI), as it was when you signed in.' } else { 'Windows did not report the scaling value. The Display page of Settings shows it.' }"
+
+[[case]]
+type = "cleartype tuner"
+id = "display.cleartype"
+line = "cmd: start cttune"
+
+[[case]]
+type = "colour management"
+id = "display.colour-management"
+line = "cmd: start colorcpl"
+
+[[case]]
+type = "directx version"
+id = "display.directx-diagnostic"
+line = "cmd: start dxdiag"

@@ -1,0 +1,144 @@
+[[case]]
+type = "picture details holiday.jpg"
+id = "pictures.details"
+line = "ps: Add-Type -AssemblyName System.Drawing; $p = 'C:\\Work\\holiday.jpg'; $f = Get-Item -LiteralPath $p; $s = [System.IO.File]::OpenRead($p); try { $i = [System.Drawing.Image]::FromStream($s); $names = @{ 'b96b3caa-0728-11d3-9d7b-0000f81ef32e' = 'BMP (memory)'; 'b96b3cab-0728-11d3-9d7b-0000f81ef32e' = 'BMP'; 'b96b3cac-0728-11d3-9d7b-0000f81ef32e' = 'EMF'; 'b96b3cad-0728-11d3-9d7b-0000f81ef32e' = 'WMF'; 'b96b3cae-0728-11d3-9d7b-0000f81ef32e' = 'JPEG'; 'b96b3caf-0728-11d3-9d7b-0000f81ef32e' = 'PNG'; 'b96b3cb0-0728-11d3-9d7b-0000f81ef32e' = 'GIF'; 'b96b3cb1-0728-11d3-9d7b-0000f81ef32e' = 'TIFF'; 'b96b3cb2-0728-11d3-9d7b-0000f81ef32e' = 'EXIF'; 'b96b3cb5-0728-11d3-9d7b-0000f81ef32e' = 'Icon' }; $format = $names[$i.RawFormat.Guid.ToString()]; if (-not $format) { $format = 'Unknown' }; $taken = 'Not recorded'; if ($i.PropertyIdList -contains 36867) { $taken = [System.Text.Encoding]::ASCII.GetString($i.GetPropertyItem(36867).Value).Trim([char]0) }; [pscustomobject]@{ File = $f.Name; Format = $format; Width = $i.Width; Height = $i.Height; Megapixels = [math]::Round($i.Width * $i.Height / 1000000, 1); 'Size (KB)' = [math]::Ceiling($f.Length / 1KB); 'Horizontal DPI' = [math]::Round($i.HorizontalResolution); 'Vertical DPI' = [math]::Round($i.VerticalResolution); 'Pixel format' = $i.PixelFormat; 'Date taken' = $taken; Modified = $f.LastWriteTime } | Format-List; $i.Dispose() } catch { 'That file could not be read as a picture. It may be damaged or in a format Windows cannot decode, such as HEIC.' } finally { $s.Dispose() }"
+
+[[case]]
+type = "picture details \"holiday photo.jpg\""
+id = "pictures.details"
+line = "ps: Add-Type -AssemblyName System.Drawing; $p = 'C:\\Work\\holiday photo.jpg'; $f = Get-Item -LiteralPath $p; $s = [System.IO.File]::OpenRead($p); try { $i = [System.Drawing.Image]::FromStream($s); $names = @{ 'b96b3caa-0728-11d3-9d7b-0000f81ef32e' = 'BMP (memory)'; 'b96b3cab-0728-11d3-9d7b-0000f81ef32e' = 'BMP'; 'b96b3cac-0728-11d3-9d7b-0000f81ef32e' = 'EMF'; 'b96b3cad-0728-11d3-9d7b-0000f81ef32e' = 'WMF'; 'b96b3cae-0728-11d3-9d7b-0000f81ef32e' = 'JPEG'; 'b96b3caf-0728-11d3-9d7b-0000f81ef32e' = 'PNG'; 'b96b3cb0-0728-11d3-9d7b-0000f81ef32e' = 'GIF'; 'b96b3cb1-0728-11d3-9d7b-0000f81ef32e' = 'TIFF'; 'b96b3cb2-0728-11d3-9d7b-0000f81ef32e' = 'EXIF'; 'b96b3cb5-0728-11d3-9d7b-0000f81ef32e' = 'Icon' }; $format = $names[$i.RawFormat.Guid.ToString()]; if (-not $format) { $format = 'Unknown' }; $taken = 'Not recorded'; if ($i.PropertyIdList -contains 36867) { $taken = [System.Text.Encoding]::ASCII.GetString($i.GetPropertyItem(36867).Value).Trim([char]0) }; [pscustomobject]@{ File = $f.Name; Format = $format; Width = $i.Width; Height = $i.Height; Megapixels = [math]::Round($i.Width * $i.Height / 1000000, 1); 'Size (KB)' = [math]::Ceiling($f.Length / 1KB); 'Horizontal DPI' = [math]::Round($i.HorizontalResolution); 'Vertical DPI' = [math]::Round($i.VerticalResolution); 'Pixel format' = $i.PixelFormat; 'Date taken' = $taken; Modified = $f.LastWriteTime } | Format-List; $i.Dispose() } catch { 'That file could not be read as a picture. It may be damaged or in a format Windows cannot decode, such as HEIC.' } finally { $s.Dispose() }"
+
+[[case]]
+type = "pictures in folder Holiday"
+id = "pictures.in-folder"
+line = "ps: Add-Type -AssemblyName System.Drawing; $ext = @('.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Holiday' -File | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Name | ForEach-Object { $w = ''; $h = ''; $s = $null; try { $s = [System.IO.File]::OpenRead($_.FullName); $i = [System.Drawing.Image]::FromStream($s); $w = $i.Width; $h = $i.Height; $i.Dispose() } catch { }; if ($s) { $s.Dispose() }; [pscustomobject]@{ Name = $_.Name; Width = $w; Height = $h; 'Size (KB)' = [math]::Ceiling($_.Length / 1KB); Modified = $_.LastWriteTime } }); if ($rows.Count -eq 0) { 'No pictures were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "largest pictures in Holiday"
+id = "pictures.largest"
+line = "ps: $ext = @('.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Holiday' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Length -Descending | Select-Object -First 15 | Select-Object Name, @{ n = 'Size (MB)'; e = { [math]::Round($_.Length / 1MB, 2) } }, LastWriteTime, DirectoryName); if ($rows.Count -eq 0) { 'No pictures were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "newest pictures in Holiday"
+id = "pictures.newest"
+line = "ps: $ext = @('.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Holiday' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object LastWriteTime -Descending | Select-Object -First 15 | Select-Object Name, LastWriteTime, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, DirectoryName); if ($rows.Count -eq 0) { 'No pictures were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "pictures by type in Holiday"
+id = "pictures.by-type"
+line = "ps: $ext = @('.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff', '.webp'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Holiday' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Group-Object { $_.Extension.ToLower() } | Sort-Object Count -Descending | Select-Object @{ n = 'Type'; e = { $_.Name } }, Count, @{ n = 'Total (MB)'; e = { [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB, 2) } }); if ($rows.Count -eq 0) { 'No pictures were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "camera details of IMG_2041.jpg"
+id = "pictures.camera-details"
+line = "ps: Add-Type -AssemblyName System.Drawing; $p = 'C:\\Work\\IMG_2041.jpg'; $s = [System.IO.File]::OpenRead($p); try { $i = [System.Drawing.Image]::FromStream($s); function Text-Of($id) { if ($i.PropertyIdList -contains $id) { [System.Text.Encoding]::ASCII.GetString($i.GetPropertyItem($id).Value).Trim([char]0) } else { 'Not recorded' } }; function Ratio-Of($id) { if ($i.PropertyIdList -contains $id) { $v = $i.GetPropertyItem($id).Value; $d = [System.BitConverter]::ToUInt32($v, 4); if ($d -ne 0) { [math]::Round([System.BitConverter]::ToUInt32($v, 0) / $d, 2) } else { 'Not recorded' } } else { 'Not recorded' } }; $iso = 'Not recorded'; if ($i.PropertyIdList -contains 34855) { $iso = [System.BitConverter]::ToUInt16($i.GetPropertyItem(34855).Value, 0) }; [pscustomobject]@{ 'Camera make' = Text-Of 271; 'Camera model' = Text-Of 272; 'Date taken' = Text-Of 36867; 'Exposure (seconds)' = Ratio-Of 33434; 'Aperture (f-number)' = Ratio-Of 33437; ISO = $iso; 'Focal length (mm)' = Ratio-Of 37386 } | Format-List; $i.Dispose() } catch { 'That file could not be read as a picture, so no camera details can be shown.' } finally { $s.Dispose() }"
+
+[[case]]
+type = "resize picture holiday.jpg to width 800"
+id = "pictures.resize"
+line = "ps: Add-Type -AssemblyName System.Drawing; $p = 'C:\\Work\\holiday.jpg'; $w = 800; $formats = @{ '.png' = [System.Drawing.Imaging.ImageFormat]::Png; '.jpg' = [System.Drawing.Imaging.ImageFormat]::Jpeg; '.jpeg' = [System.Drawing.Imaging.ImageFormat]::Jpeg; '.bmp' = [System.Drawing.Imaging.ImageFormat]::Bmp; '.gif' = [System.Drawing.Imaging.ImageFormat]::Gif; '.tif' = [System.Drawing.Imaging.ImageFormat]::Tiff; '.tiff' = [System.Drawing.Imaging.ImageFormat]::Tiff }; if ($w -lt 16 -or $w -gt 20000) { 'Choose a width between 16 and 20000 pixels.' } else { $f = Get-Item -LiteralPath $p; $format = $formats[$f.Extension.ToLower()]; $out = Join-Path $f.DirectoryName ($f.BaseName + '-' + $w + 'px' + $f.Extension); if (-not $format) { 'Only PNG, JPEG, BMP, GIF and TIFF pictures can be resized this way.' } elseif (Test-Path -LiteralPath $out) { 'Not saved: ' + $out + ' already exists. Rename or move it first.' } else { $s = [System.IO.File]::OpenRead($p); try { $i = [System.Drawing.Image]::FromStream($s); $h = [math]::Max(1, [int][math]::Round($i.Height * $w / $i.Width)); $b = New-Object System.Drawing.Bitmap($w, $h); $g = [System.Drawing.Graphics]::FromImage($b); $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; if ($f.Extension.ToLower() -in @('.jpg', '.jpeg')) { $g.Clear([System.Drawing.Color]::White) }; $g.DrawImage($i, 0, 0, $w, $h); $g.Dispose(); $b.Save($out, $format); $b.Dispose(); $i.Dispose(); 'Saved ' + $out + ' (' + $w + ' x ' + $h + '). The original was not changed.' } catch { 'That picture could not be resized. It may be damaged or in a format Windows cannot decode.' } finally { $s.Dispose() } } }"
+
+[[case]]
+type = "convert picture logo.bmp to png"
+id = "pictures.convert"
+line = "ps: Add-Type -AssemblyName System.Drawing; $p = 'C:\\Work\\logo.bmp'; $target = 'png'.ToLower(); $map = @{ 'png' = @('.png', [System.Drawing.Imaging.ImageFormat]::Png); 'jpg' = @('.jpg', [System.Drawing.Imaging.ImageFormat]::Jpeg); 'jpeg' = @('.jpg', [System.Drawing.Imaging.ImageFormat]::Jpeg); 'bmp' = @('.bmp', [System.Drawing.Imaging.ImageFormat]::Bmp); 'gif' = @('.gif', [System.Drawing.Imaging.ImageFormat]::Gif); 'tiff' = @('.tiff', [System.Drawing.Imaging.ImageFormat]::Tiff); 'tif' = @('.tif', [System.Drawing.Imaging.ImageFormat]::Tiff) }; $choice = $map[$target]; $f = Get-Item -LiteralPath $p; if (-not $choice) { 'Choose one of these formats: png, jpg, bmp, gif, tiff.' } else { $out = Join-Path $f.DirectoryName ($f.BaseName + $choice[0]); if ($out -eq $f.FullName) { 'The picture is already in that format, so nothing was written.' } elseif (Test-Path -LiteralPath $out) { 'Not saved: ' + $out + ' already exists. Rename or move it first.' } else { $s = [System.IO.File]::OpenRead($p); try { $i = [System.Drawing.Image]::FromStream($s); if ($choice[0] -eq '.jpg') { $b = New-Object System.Drawing.Bitmap($i.Width, $i.Height); $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear([System.Drawing.Color]::White); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $b.Save($out, $choice[1]); $b.Dispose() } else { $i.Save($out, $choice[1]) }; $i.Dispose(); 'Saved ' + $out + '. The original was not changed.' } catch { 'That picture could not be converted. It may be damaged or in a format Windows cannot decode.' } finally { $s.Dispose() } } }"
+
+[[case]]
+type = "greyscale picture holiday.jpg"
+id = "pictures.greyscale"
+line = "ps: Add-Type -AssemblyName System.Drawing; $p = 'C:\\Work\\holiday.jpg'; $f = Get-Item -LiteralPath $p; $out = Join-Path $f.DirectoryName ($f.BaseName + '-greyscale.png'); if (Test-Path -LiteralPath $out) { 'Not saved: ' + $out + ' already exists. Rename or move it first.' } else { $s = [System.IO.File]::OpenRead($p); try { $i = [System.Drawing.Image]::FromStream($s); $b = New-Object System.Drawing.Bitmap($i.Width, $i.Height); $g = [System.Drawing.Graphics]::FromImage($b); $m = New-Object System.Drawing.Imaging.ColorMatrix; $m.Matrix00 = 0.299; $m.Matrix01 = 0.299; $m.Matrix02 = 0.299; $m.Matrix10 = 0.587; $m.Matrix11 = 0.587; $m.Matrix12 = 0.587; $m.Matrix20 = 0.114; $m.Matrix21 = 0.114; $m.Matrix22 = 0.114; $a = New-Object System.Drawing.Imaging.ImageAttributes; $a.SetColorMatrix($m); $g.DrawImage($i, (New-Object System.Drawing.Rectangle(0, 0, $i.Width, $i.Height)), 0, 0, $i.Width, $i.Height, [System.Drawing.GraphicsUnit]::Pixel, $a); $g.Dispose(); $a.Dispose(); $b.Save($out, [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose(); $i.Dispose(); 'Saved ' + $out + '. The original was not changed.' } catch { 'That picture could not be converted. It may be damaged or in a format Windows cannot decode.' } finally { $s.Dispose() } }"
+
+[[case]]
+type = "rotate picture holiday.jpg by 90 degrees"
+id = "pictures.rotate"
+line = "ps: Add-Type -AssemblyName System.Drawing; $p = 'C:\\Work\\holiday.jpg'; $d = 90; $formats = @{ '.png' = [System.Drawing.Imaging.ImageFormat]::Png; '.jpg' = [System.Drawing.Imaging.ImageFormat]::Jpeg; '.jpeg' = [System.Drawing.Imaging.ImageFormat]::Jpeg; '.bmp' = [System.Drawing.Imaging.ImageFormat]::Bmp; '.gif' = [System.Drawing.Imaging.ImageFormat]::Gif; '.tif' = [System.Drawing.Imaging.ImageFormat]::Tiff; '.tiff' = [System.Drawing.Imaging.ImageFormat]::Tiff }; $turns = @{ 90 = [System.Drawing.RotateFlipType]::Rotate90FlipNone; 180 = [System.Drawing.RotateFlipType]::Rotate180FlipNone; 270 = [System.Drawing.RotateFlipType]::Rotate270FlipNone }; $f = Get-Item -LiteralPath $p; $format = $formats[$f.Extension.ToLower()]; $out = Join-Path $f.DirectoryName ($f.BaseName + '-rotated' + $f.Extension); if (-not $turns.ContainsKey($d)) { 'Choose 90, 180 or 270 degrees.' } elseif (-not $format) { 'Only PNG, JPEG, BMP, GIF and TIFF pictures can be rotated this way.' } elseif (Test-Path -LiteralPath $out) { 'Not saved: ' + $out + ' already exists. Rename or move it first.' } else { $s = [System.IO.File]::OpenRead($p); try { $i = [System.Drawing.Image]::FromStream($s); $i.RotateFlip($turns[$d]); $i.Save($out, $format); $i.Dispose(); 'Saved ' + $out + '. The original was not changed.' } catch { 'That picture could not be rotated. It may be damaged or in a format Windows cannot decode.' } finally { $s.Dispose() } }"
+
+[[case]]
+type = "flip horizontally picture holiday.jpg"
+id = "pictures.flip"
+line = "ps: Add-Type -AssemblyName System.Drawing; $p = 'C:\\Work\\holiday.jpg'; $direction = 'horizontally'.ToLower(); $formats = @{ '.png' = [System.Drawing.Imaging.ImageFormat]::Png; '.jpg' = [System.Drawing.Imaging.ImageFormat]::Jpeg; '.jpeg' = [System.Drawing.Imaging.ImageFormat]::Jpeg; '.bmp' = [System.Drawing.Imaging.ImageFormat]::Bmp; '.gif' = [System.Drawing.Imaging.ImageFormat]::Gif; '.tif' = [System.Drawing.Imaging.ImageFormat]::Tiff; '.tiff' = [System.Drawing.Imaging.ImageFormat]::Tiff }; $flips = @{ 'horizontally' = [System.Drawing.RotateFlipType]::RotateNoneFlipX; 'horizontal' = [System.Drawing.RotateFlipType]::RotateNoneFlipX; 'vertically' = [System.Drawing.RotateFlipType]::RotateNoneFlipY; 'vertical' = [System.Drawing.RotateFlipType]::RotateNoneFlipY }; $f = Get-Item -LiteralPath $p; $format = $formats[$f.Extension.ToLower()]; $out = Join-Path $f.DirectoryName ($f.BaseName + '-flipped' + $f.Extension); if (-not $flips.ContainsKey($direction)) { 'Choose horizontally or vertically.' } elseif (-not $format) { 'Only PNG, JPEG, BMP, GIF and TIFF pictures can be flipped this way.' } elseif (Test-Path -LiteralPath $out) { 'Not saved: ' + $out + ' already exists. Rename or move it first.' } else { $s = [System.IO.File]::OpenRead($p); try { $i = [System.Drawing.Image]::FromStream($s); $i.RotateFlip($flips[$direction]); $i.Save($out, $format); $i.Dispose(); 'Saved ' + $out + '. The original was not changed.' } catch { 'That picture could not be flipped. It may be damaged or in a format Windows cannot decode.' } finally { $s.Dispose() } }"
+
+[[case]]
+type = "square picture holiday.jpg"
+id = "pictures.square"
+line = "ps: Add-Type -AssemblyName System.Drawing; $p = 'C:\\Work\\holiday.jpg'; $f = Get-Item -LiteralPath $p; $out = Join-Path $f.DirectoryName ($f.BaseName + '-square.png'); if (Test-Path -LiteralPath $out) { 'Not saved: ' + $out + ' already exists. Rename or move it first.' } else { $s = [System.IO.File]::OpenRead($p); try { $i = [System.Drawing.Image]::FromStream($s); $side = [math]::Min($i.Width, $i.Height); $x = [int](($i.Width - $side) / 2); $y = [int](($i.Height - $side) / 2); $b = New-Object System.Drawing.Bitmap($side, $side); $g = [System.Drawing.Graphics]::FromImage($b); $g.DrawImage($i, (New-Object System.Drawing.Rectangle(0, 0, $side, $side)), $x, $y, $side, $side, [System.Drawing.GraphicsUnit]::Pixel); $g.Dispose(); $b.Save($out, [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose(); $i.Dispose(); 'Saved ' + $out + ' (' + $side + ' x ' + $side + '). The original was not changed.' } catch { 'That picture could not be cropped. It may be damaged or in a format Windows cannot decode.' } finally { $s.Dispose() } }"
+
+[[case]]
+type = "current wallpaper"
+id = "pictures.current-wallpaper"
+line = "ps: $k = Get-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop'; $path = $k.WallPaper; if (-not $path) { 'No wallpaper picture is set. The desktop uses a plain colour.' } else { $styles = @{ '0' = 'Centre'; '2' = 'Stretch'; '6' = 'Fit'; '10' = 'Fill'; '22' = 'Span' }; $style = $styles[[string]$k.WallpaperStyle]; if ($k.TileWallpaper -eq '1') { $style = 'Tile' }; if (-not $style) { $style = 'Unknown (style ' + $k.WallpaperStyle + ')' }; [pscustomobject]@{ Wallpaper = $path; Style = $style; 'File exists' = (Test-Path -LiteralPath $path) } | Format-List }"
+
+[[case]]
+type = "wallpaper from holiday.jpg"
+id = "pictures.wallpaper-from"
+line = "ps: $p = 'C:\\Work\\holiday.jpg'; $f = Get-Item -LiteralPath $p; if ($f.Extension.ToLower() -notin @('.jpg', '.jpeg', '.png', '.bmp', '.gif')) { 'Choose a JPEG, PNG, BMP or GIF picture for the wallpaper.' } else { Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallPaper -Value $f.FullName; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WallpaperStyle -Value '10'; Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name TileWallpaper -Value '0'; Add-Type -Namespace Native -Name Wallpaper -MemberDefinition ('[DllImport(' + [char]34 + 'user32.dll' + [char]34 + ')] public static extern bool SystemParametersInfo(int action, int param, string value, int flags);'); [Native.Wallpaper]::SystemParametersInfo(20, 0, $f.FullName, 3) | Out-Null; 'Wallpaper set to ' + $f.FullName + ' (fill style).' }"
+
+[[case]]
+type = "document statistics of essay.md"
+id = "documents.statistics"
+line = "ps: $t = Get-Content -LiteralPath 'C:\\Work\\essay.md' -Raw; if (-not $t -or -not $t.Trim()) { 'The file is empty.' } else { $words = [regex]::Matches($t, '\\S+').Count; $paras = @($t -split '\\r?\\n\\s*\\r?\\n' | Where-Object { $_.Trim() }).Count; $sentences = [regex]::Matches($t, '[.!?]+(?=\\s|$)').Count; $longest = ($t -split '\\r?\\n' | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum; [pscustomobject]@{ Words = $words; Paragraphs = $paras; Sentences = $sentences; 'Words per sentence' = $(if ($sentences -gt 0) { [math]::Round($words / $sentences, 1) } else { 'No sentence endings found' }); 'Longest line (characters)' = $longest; 'Reading time (minutes)' = [math]::Max(1, [math]::Ceiling($words / 200)) } | Format-List }"
+
+[[case]]
+type = "document properties of report.docx"
+id = "documents.properties"
+line = "ps: $f = Get-Item -LiteralPath 'C:\\Work\\report.docx'; $shell = New-Object -ComObject Shell.Application; $folder = $shell.NameSpace($f.DirectoryName); $item = $folder.ParseName($f.Name); $want = @('Name', 'Size', 'Item type', 'Date modified', 'Authors', 'Title', 'Subject', 'Category', 'Pages', 'Comments', 'Word count', 'Company', 'Content type', 'Language'); $rows = @(); for ($n = 0; $n -lt 320; $n++) { $heading = $folder.GetDetailsOf($null, $n); if ($want -contains $heading) { $value = $folder.GetDetailsOf($item, $n); if ($value) { $rows += [pscustomobject]@{ Property = $heading; Value = $value } } } }; [System.Runtime.InteropServices.Marshal]::ReleaseComObject($shell) | Out-Null; if ($rows.Count -eq 0) { 'Windows holds no document properties for that file.' } else { $rows | Format-Table -AutoSize -Wrap }"
+
+[[case]]
+type = "documents in folder Reports"
+id = "documents.in-folder"
+line = "ps: $ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Reports' -File | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Name | Select-Object Name, @{ n = 'Type'; e = { $_.Extension.TrimStart('.').ToUpper() } }, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, LastWriteTime); if ($rows.Count -eq 0) { 'No documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "newest documents in Reports"
+id = "documents.newest"
+line = "ps: $ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Reports' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object LastWriteTime -Descending | Select-Object -First 15 | Select-Object Name, LastWriteTime, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, DirectoryName); if ($rows.Count -eq 0) { 'No documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "documents by type in Reports"
+id = "documents.by-type"
+line = "ps: $ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Reports' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Group-Object { $_.Extension.ToLower() } | Sort-Object Count -Descending | Select-Object @{ n = 'Type'; e = { $_.Name } }, Count, @{ n = 'Total (MB)'; e = { [math]::Round(($_.Group | Measure-Object Length -Sum).Sum / 1MB, 2) } }); if ($rows.Count -eq 0) { 'No documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "largest documents in Reports"
+id = "documents.largest"
+line = "ps: $ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Reports' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Length -Descending | Select-Object -First 15 | Select-Object Name, @{ n = 'Size (MB)'; e = { [math]::Round($_.Length / 1MB, 2) } }, LastWriteTime, DirectoryName); if ($rows.Count -eq 0) { 'No documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "word document text of report.docx"
+id = "documents.word-text"
+line = "ps: Add-Type -AssemblyName System.IO.Compression.FileSystem; $p = 'C:\\Work\\report.docx'; $f = Get-Item -LiteralPath $p; if ($f.Extension.ToLower() -ne '.docx') { 'Choose a Word .docx file. Older .doc files cannot be read this way.' } else { $z = [System.IO.Compression.ZipFile]::OpenRead($p); try { $e = $z.GetEntry('word/document.xml'); if (-not $e) { 'That file does not look like a Word .docx document.' } else { $r = New-Object System.IO.StreamReader($e.Open()); $xml = [xml]$r.ReadToEnd(); $r.Close(); $lines = @($xml.SelectNodes('//*[local-name()=''p'']') | ForEach-Object { (($_.SelectNodes('.//*[local-name()=''t'']') | ForEach-Object { $_.InnerText }) -join '') } | Where-Object { $_.Trim() }); if ($lines.Count -eq 0) { 'No text was found in that document.' } else { $lines } } } finally { $z.Dispose() } }"
+
+[[case]]
+type = "words in word document report.docx"
+id = "documents.word-count"
+line = "ps: Add-Type -AssemblyName System.IO.Compression.FileSystem; $p = 'C:\\Work\\report.docx'; $f = Get-Item -LiteralPath $p; if ($f.Extension.ToLower() -ne '.docx') { 'Choose a Word .docx file. Older .doc files cannot be read this way.' } else { $z = [System.IO.Compression.ZipFile]::OpenRead($p); try { $e = $z.GetEntry('word/document.xml'); if (-not $e) { 'That file does not look like a Word .docx document.' } else { $r = New-Object System.IO.StreamReader($e.Open()); $xml = [xml]$r.ReadToEnd(); $r.Close(); $lines = @($xml.SelectNodes('//*[local-name()=''p'']') | ForEach-Object { (($_.SelectNodes('.//*[local-name()=''t'']') | ForEach-Object { $_.InnerText }) -join '') } | Where-Object { $_.Trim() }); $text = $lines -join ' '; [pscustomobject]@{ Words = [regex]::Matches($text, '\\S+').Count; Characters = $text.Length; Paragraphs = $lines.Count } | Format-List } } finally { $z.Dispose() } }"
+
+[[case]]
+type = "markdown headings of README.md"
+id = "documents.markdown-headings"
+line = "ps: $rows = @(Get-Content -LiteralPath 'C:\\Work\\README.md' | Where-Object { $_ -match '^\\s{0,3}#{1,6}\\s+\\S' } | ForEach-Object { $_.Trim() }); if ($rows.Count -eq 0) { 'No markdown headings were found in that file.' } else { $rows }"
+
+[[case]]
+type = "links in markdown README.md"
+id = "documents.markdown-links"
+line = "ps: $t = Get-Content -LiteralPath 'C:\\Work\\README.md' -Raw; $rows = @([regex]::Matches($t, '\\[([^\\]]*)\\]\\(([^)\\s]+)[^)]*\\)') | ForEach-Object { [pscustomobject]@{ Text = $_.Groups[1].Value; Address = $_.Groups[2].Value } }); if ($rows.Count -eq 0) { 'No inline markdown links were found in that file.' } else { $rows | Format-Table -AutoSize -Wrap }"
+
+[[case]]
+type = "todo comments in Project"
+id = "documents.todo-comments"
+line = "ps: $ext = @('.txt', '.md', '.ps1', '.py', '.js', '.ts', '.cs', '.java', '.c', '.cpp', '.h', '.html', '.css', '.json', '.xml', '.toml', '.yml', '.yaml', '.rs', '.go', '.php', '.rb', '.sh', '.bat', '.cmd'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Project' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.FullName -notmatch '\\\\\\.git\\\\' } | Select-String -Pattern 'TODO|FIXME|HACK' -ErrorAction SilentlyContinue | Select-Object -First 100 | Select-Object @{ n = 'File'; e = { $_.Path } }, LineNumber, @{ n = 'Line'; e = { $_.Line.Trim() } }); if ($rows.Count -eq 0) { 'No TODO, FIXME or HACK comments were found in that folder.' } else { $rows | Format-Table -AutoSize -Wrap }"
+
+[[case]]
+type = "pdf details of manual.pdf"
+id = "documents.pdf-details"
+line = "ps: $p = 'C:\\Work\\manual.pdf'; $f = Get-Item -LiteralPath $p; if ($f.Extension.ToLower() -ne '.pdf') { 'Choose a PDF file.' } else { $t = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($p)); $version = [regex]::Match($t, '%PDF-([0-9.]+)').Groups[1].Value; $counts = @([regex]::Matches($t, '/Type\\s*/Pages\\b[^>]*?/Count\\s+(\\d+)') | ForEach-Object { [int]$_.Groups[1].Value }); $pages = 'Not readable without a PDF reader (compressed file)'; if ($counts.Count -gt 0) { $pages = ($counts | Measure-Object -Maximum).Maximum }; $title = [regex]::Match($t, '/Title\\s*\\(([^)]*)\\)').Groups[1].Value; $author = [regex]::Match($t, '/Author\\s*\\(([^)]*)\\)').Groups[1].Value; if (-not $title) { $title = 'Not recorded' }; if (-not $author) { $author = 'Not recorded' }; [pscustomobject]@{ File = $f.Name; 'PDF version' = $version; Pages = $pages; Title = $title; Author = $author; 'Size (KB)' = [math]::Ceiling($f.Length / 1KB); Modified = $f.LastWriteTime } | Format-List }"
+
+[[case]]
+type = "empty documents in Reports"
+id = "documents.empty"
+line = "ps: $ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Reports' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.Length -eq 0 } | Sort-Object FullName | Select-Object Name, LastWriteTime, DirectoryName); if ($rows.Count -eq 0) { 'No empty documents were found in that folder.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "documents changed this week in Reports"
+id = "documents.changed-this-week"
+line = "ps: $ext = @('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.txt', '.md', '.rtf', '.odt', '.ods', '.odp', '.csv'); $since = (Get-Date).AddDays(-7); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Reports' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.LastWriteTime -ge $since } | Sort-Object LastWriteTime -Descending | Select-Object -First 50 | Select-Object Name, LastWriteTime, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, DirectoryName); if ($rows.Count -eq 0) { 'No documents were changed in that folder in the last seven days.' } else { $rows | Format-Table -AutoSize }"

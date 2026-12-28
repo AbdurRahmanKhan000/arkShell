@@ -82,3 +82,37 @@ examples = ["service dependencies Spooler"]
 behind = "Finds the service by its service name or display name with `Get-Service` and prints its ServicesDependedOn and DependentServices lists, the information on the Dependencies tab of the Services console. Nothing is changed."
 run = "$n = {name}; $s = Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n } | Select-Object -First 1; if (-not $s) { Write-Output 'No service has exactly that name or display name.'; exit 1 }; Write-Output ('The ' + $s.Name + ' service needs these services:'); $s.ServicesDependedOn | Select-Object Name, DisplayName, Status | Format-Table -AutoSize; Write-Output ('These services need the ' + $s.Name + ' service:'); $s.DependentServices | Select-Object Name, DisplayName, Status | Format-Table -AutoSize"
 via = "powershell"
+
+[[command]]
+id = "services.by-start-type"
+name = "services by start type"
+summary = "Lists the services that have one start type: automatic, manual or disabled."
+usage = "which services are <automatic | manual | disabled>"
+patterns = ["which services are {type}", "which services are set to {type}", "which services start as {type}", "service list with start type {type}"]
+examples = ["which services are disabled"]
+behind = "Reads the service list with `Get-Service` and keeps the services whose start type equals the word you gave. Nothing is changed."
+run = "$t = [string](Write-Output {type}); $s = @(Get-Service | Where-Object { [string]$_.StartType -eq $t }); if ($s.Count -eq 0) { Write-Output 'No service has that start type. Use automatic, manual or disabled.' } else { $s | Sort-Object Name | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize }"
+via = "powershell"
+slots = { type = "word" }
+
+[[command]]
+id = "services.processes"
+name = "service processes"
+summary = "Lists the running services with the process number each one runs in."
+usage = "service processes"
+patterns = ["service processes", "service process ids", "running services with process id", "running services with process number", "which process runs each service"]
+examples = ["service processes"]
+behind = "Reads the running services from Windows management (`Win32_Service`) with their process number, the information `tasklist /svc` and `sc queryex` show. Several services often share one process."
+run = "Get-CimInstance -ClassName Win32_Service | Where-Object { $_.State -eq 'Running' } | Sort-Object ProcessId, Name | Select-Object ProcessId, Name, DisplayName | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "services.running-drivers"
+name = "running drivers"
+summary = "Lists the kernel and file-system drivers that are loaded and running as services."
+usage = "running drivers"
+patterns = ["running drivers", "loaded drivers", "driver services", "kernel drivers", "drivers running as services"]
+examples = ["running drivers"]
+behind = "Reads the driver services from Windows management (`Win32_SystemDriver`) and keeps those whose state is Running, the information `sc query type= driver` shows. Nothing is changed."
+run = "Get-CimInstance -ClassName Win32_SystemDriver | Where-Object { $_.State -eq 'Running' } | Sort-Object Name | Select-Object Name, DisplayName, StartMode, ServiceType | Format-Table -AutoSize"
+via = "powershell"

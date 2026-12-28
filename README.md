@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square" alt="Windows 10 and 11" />
-  <img src="https://img.shields.io/badge/Commands-519-5FD7FF?style=flat-square" alt="519 commands" />
+  <img src="https://img.shields.io/badge/Commands-910-5FD7FF?style=flat-square" alt="910 commands" />
   <img src="https://img.shields.io/badge/Built%20with-Rust-875FFF?style=flat-square" alt="Built with Rust" />
   <img src="https://img.shields.io/badge/Size-under%202%20MB-brightgreen?style=flat-square" alt="Under 2 MB" />
   <img src="https://img.shields.io/badge/Telemetry-None-lightgrey?style=flat-square" alt="No telemetry" />
@@ -20,7 +20,7 @@
 
 ## Why arkShell
 
-- **Plain words.** No switches to remember. Small typing mistakes are understood.
+- **Plain words.** No switches to remember. Small typing mistakes are understood, and Tab completes commands and file names.
 - **Safe by design.** Risky commands stop and explain themselves before anything happens.
 - **Fast and light.** One program file, no installation, no account.
 - **Nothing hidden.** `explain <command>` shows the real Windows command behind every easy one.
@@ -59,7 +59,7 @@ Dangerous raw Windows commands such as `format`, `del /s` and `shutdown /s` get 
 | `shutdown in 30 minutes` | Sets a shutdown timer (asks first) |
 | `explain delete` | Shows what a command does before you use it |
 
-There are 519 commands in 52 groups, from files and network to services, Git and Docker. The full list is in [docs/COMMANDS.md](docs/COMMANDS.md).
+There are 910 commands in 74 groups, from files and network to services, Git, Docker, Kubernetes and cloud accounts. The full list is in [docs/COMMANDS.md](docs/COMMANDS.md).
 
 ## How it works
 
@@ -78,6 +78,8 @@ flowchart LR
 cargo test
 cargo build --release
 ```
+
+The copy handed to users is sealed with its own SHA-256 fingerprint (`python tools/stamp.py arkShell.exe`); a sealed copy checks itself at start and refuses to run if it has been changed. A copy you build from source has no seal and runs normally.
 
 ## Author
 

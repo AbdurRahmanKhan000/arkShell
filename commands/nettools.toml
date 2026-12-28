@@ -1,0 +1,199 @@
+# Network tools: addresses, connections, routes, the hosts file and adapter figures.
+
+[group]
+id = "nettools"
+title = "Network tools"
+summary = "Release and renew addresses, connections, routes, hosts entries, traffic."
+
+[[command]]
+id = "nettools.release-ip"
+name = "release ip address"
+summary = "Gives up the IP addresses this PC obtained automatically, disconnecting it from the network."
+usage = "release ip address"
+patterns = ["release ip address", "release ip", "give up ip address", "drop ip address", "release network address"]
+examples = ["release ip address"]
+risk = "caution"
+warning = "This releases the automatically assigned IP address of every adapter. Network and internet access stop until an address is renewed, and downloads and calls in progress are cut off."
+changes = true
+behind = "Runs `ipconfig /release`, which releases the DHCP address of every adapter that has one. Adapters with a fixed address entered by hand are not affected."
+run = "ipconfig /release"
+done = "The automatically assigned addresses were released. Use `renew ip address` to ask the network for a new address."
+
+[[command]]
+id = "nettools.renew-ip"
+name = "renew ip address"
+summary = "Asks the network for a fresh automatically assigned IP address for each adapter."
+usage = "renew ip address"
+patterns = ["renew ip address", "renew ip", "get new ip address", "refresh ip address", "renew network address"]
+examples = ["renew ip address"]
+risk = "caution"
+warning = "This asks the router or network for a new IP address for every adapter. Connections can drop briefly while the address is renewed, and the address this PC ends up with may change."
+changes = true
+behind = "Runs `ipconfig /renew`, which renews the DHCP address of every adapter that uses one. Adapters with a fixed address entered by hand are not affected."
+run = "ipconfig /renew"
+done = "The addresses were renewed. Use `my ip` to see the address this PC now has."
+
+[[command]]
+id = "nettools.wifi-signal"
+name = "wifi signal"
+summary = "Shows the signal strength and details of the Wi-Fi network this PC is connected to."
+usage = "wifi signal"
+patterns = ["wifi signal", "wifi signal strength", "current wifi signal", "wifi strength", "signal strength of wifi", "how strong is wifi"]
+examples = ["wifi signal"]
+behind = "Runs `netsh wlan show interfaces` and prints the name, state, network name, signal, radio type, channel and link rates of the connected Wi-Fi interface. Nothing is changed."
+run = "$o = netsh wlan show interfaces; $s = $o | Select-String 'Signal'; if (-not $s) { 'No connected Wi-Fi interface was found. Connect to a Wi-Fi network first, then try again.' } else { $o | Select-String '^\\s+(Name|State|SSID|Signal|Radio type|Channel|Receive rate|Transmit rate)\\s+:' | ForEach-Object { $_.Line.Trim() } }"
+via = "powershell"
+
+[[command]]
+id = "nettools.established-connections"
+name = "established connections"
+summary = "Lists the TCP connections that are established right now, with the program behind each one."
+usage = "established connections"
+patterns = ["established connections", "established tcp connections", "active tcp connections", "live tcp connections", "current tcp connections"]
+examples = ["established connections"]
+behind = "Reads the established TCP connections with `Get-NetTCPConnection -State Established` and adds the name of the owning program. Listening and closing connections are not shown. Nothing is changed."
+run = "$c = @(Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { 'There are no established TCP connections at the moment.' } else { $c | Sort-Object RemoteAddress, RemotePort | Select-Object LocalAddress, LocalPort, RemoteAddress, RemotePort, @{ Name = 'Program'; Expression = { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName } }, OwningProcess | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "nettools.listening-programs"
+name = "listening programs"
+summary = "Lists each program that is listening for incoming TCP connections, grouped by program with its ports."
+usage = "listening programs"
+patterns = ["listening programs", "programs listening", "which programs are listening", "listening applications", "programs waiting for connections"]
+examples = ["listening programs"]
+behind = "Reads the listening TCP sockets with `Get-NetTCPConnection -State Listen`, groups them by owning program and lists the ports of each program once. UDP listeners are not shown. Nothing is changed."
+run = "$c = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { 'No program is listening for TCP connections at the moment.' } else { $c | Group-Object OwningProcess | ForEach-Object { [PSCustomObject]@{ Program = (Get-Process -Id $_.Name -ErrorAction SilentlyContinue).ProcessName; ProcessId = $_.Name; Ports = (($_.Group.LocalPort | Sort-Object -Unique) -join ', '); Sockets = $_.Count } } | Sort-Object Program | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "nettools.program-connections"
+name = "connections of program"
+summary = "Lists the TCP connections of one running program, in every state."
+usage = "connections of program <program name>"
+patterns = ["connections of program {program}", "network connections of {program}", "connections used by {program}", "program connections {program}", "tcp connections of {program}"]
+examples = ["connections of program chrome"]
+behind = "Finds every running process with that program name (with or without .exe) and lists its TCP connections with `Get-NetTCPConnection`, including listening and established ones. Nothing is changed."
+run = "$p = {program}; $ids = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq $p -or $_.ProcessName -eq ($p -replace '\\.exe$', '') } | Select-Object -ExpandProperty Id); if ($ids.Count -eq 0) { 'No running program has that name. Use the program name without .exe, for example chrome.' } else { $c = @(Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $ids -contains $_.OwningProcess }); if ($c.Count -eq 0) { 'That program has no TCP connections at the moment.' } else { $c | Sort-Object State, RemoteAddress | Select-Object State, LocalAddress, LocalPort, RemoteAddress, RemotePort, OwningProcess | Format-Table -AutoSize } }"
+via = "powershell"
+
+[[command]]
+id = "nettools.clear-arp-cache"
+name = "clear arp cache"
+summary = "Clears the remembered hardware addresses of devices on the local network."
+usage = "clear arp cache"
+patterns = ["clear arp cache", "clear arp table", "empty arp cache", "clear address resolution cache", "flush arp cache"]
+examples = ["clear arp cache"]
+risk = "caution"
+warning = "This clears the ARP cache of every adapter, so Windows must look up the hardware address of the router and other local devices again. Local connections can pause briefly while it does so."
+admin = true
+changes = true
+behind = "Runs `netsh interface ip delete arpcache` in an administrator window, which empties the IPv4 address resolution cache. The entries are rebuilt automatically as traffic flows."
+run = "netsh interface ip delete arpcache"
+done = "The ARP cache was cleared. Windows rebuilds the entries automatically as it talks to local devices."
+
+[[command]]
+id = "nettools.add-route"
+name = "add route"
+summary = "Adds a route for one network through a gateway, for this session only."
+usage = "add route to <destination> mask <mask> via <gateway>"
+patterns = ["add route to {destination} mask {mask} via {gateway}", "add network route {destination} mask {mask} gateway {gateway}", "create route to {destination} mask {mask} via {gateway}", "add ip route {destination} mask {mask} via {gateway}"]
+examples = ["add route to 10.20.0.0 mask 255.255.0.0 via 192.168.1.1"]
+risk = "caution"
+warning = "This sends traffic for {destination} with mask {mask} through gateway {gateway} until the PC restarts. If the gateway is wrong, that network becomes unreachable until the route is deleted."
+admin = true
+changes = true
+behind = "Runs `route add` in an administrator window without the persistent switch, so the route lasts only until the PC restarts. Use `routing table` to check the result."
+run = "route add {destination} mask {mask} {gateway}"
+slots = { destination = "host", mask = "host", gateway = "host" }
+done = "The route to {destination} through {gateway} was added for this session. It is removed when the PC restarts."
+
+[[command]]
+id = "nettools.delete-route"
+name = "route delete"
+summary = "Deletes the route for one network through a gateway."
+usage = "ip route delete to <destination> mask <mask> via <gateway>"
+patterns = ["ip route delete to {destination} mask {mask} via {gateway}", "network route delete {destination} mask {mask} gateway {gateway}", "cancel route to {destination} mask {mask} via {gateway}", "take out route to {destination} mask {mask} via {gateway}"]
+examples = ["ip route delete to 10.20.0.0 mask 255.255.0.0 via 192.168.1.1"]
+risk = "caution"
+warning = "This deletes the route to {destination} with mask {mask} through gateway {gateway}. If that network is only reachable through this route, it stops being reachable from this PC at once."
+admin = true
+changes = true
+behind = "Runs `route delete` in an administrator window with the destination, mask and gateway you gave, which must match the route as shown by `routing table`."
+run = "route delete {destination} mask {mask} {gateway}"
+slots = { destination = "host", mask = "host", gateway = "host" }
+done = "The route to {destination} through {gateway} was deleted."
+
+[[command]]
+id = "nettools.hosts-entries"
+name = "active hosts entries"
+summary = "Lists the active name-to-address entries of the hosts file, without its comment lines."
+usage = "active hosts entries"
+patterns = ["active hosts entries", "hosts mappings", "active entries in hosts file", "hosts address mappings", "name mappings in hosts file"]
+examples = ["active hosts entries"]
+behind = "Reads `C:\\Windows\\System32\\drivers\\etc\\hosts`, removes comment text and blank lines, and lists each remaining address with the names mapped to it. The file is only read."
+run = "$f = Join-Path $env:SystemRoot 'System32\\drivers\\etc\\hosts'; $rows = @(Get-Content -LiteralPath $f | ForEach-Object { $line = ($_ -replace '#.*$', '').Trim(); if ($line) { $parts = $line -split '\\s+'; if ($parts.Count -gt 1) { [PSCustomObject]@{ Address = $parts[0]; Names = ($parts[1..($parts.Count - 1)] -join ', ') } } } }); if ($rows.Count -eq 0) { 'The hosts file has no active entries. Comment lines are not shown.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "nettools.add-hosts-entry"
+name = "add hosts entry"
+summary = "Adds one name-to-address entry to the hosts file, unless the name is already there."
+usage = "add hosts entry <address> for <host name>"
+patterns = ["add hosts entry {address} for {hostname}", "add host {hostname} at {address}", "hosts entry {address} for {hostname}", "map {hostname} to {address} in hosts file"]
+examples = ["add hosts entry 127.0.0.1 for myapp.local"]
+risk = "caution"
+warning = "This makes {hostname} resolve to {address} on this PC, overriding DNS for that name. If the address is wrong, that site or local server stops opening until the entry is removed again."
+admin = true
+changes = true
+behind = "Checks that the name has no active hosts entry yet, copies the hosts file to hosts.bak beside it, appends the new line with `Add-Content` and clears the DNS cache, all in an administrator window."
+run = "$h = {hostname}; $a = {address}; $f = Join-Path $env:SystemRoot 'System32\\drivers\\etc\\hosts'; $active = @(Get-Content -LiteralPath $f | ForEach-Object { ($_ -replace '#.*$', '').Trim() } | Where-Object { $_ }); $found = @($active | Where-Object { ($_ -split '\\s+') -contains $h }); if ($found.Count -gt 0) { 'That host name already has an entry in the hosts file. Nothing was changed.' } else { Copy-Item -LiteralPath $f -Destination ($f + '.bak') -Force; Add-Content -LiteralPath $f -Value ($a + ' ' + $h) -Encoding ASCII; ipconfig /flushdns | Out-Null; 'The hosts entry was added and the DNS cache was cleared. A copy of the previous file is hosts.bak beside it.' }"
+via = "powershell"
+
+[[command]]
+id = "nettools.remove-hosts-entry"
+name = "hosts entry remove"
+summary = "Removes one host name from the active entries of the hosts file."
+usage = "hosts entry remove <host name>"
+patterns = ["hosts entry remove {hostname}", "hosts entry delete {hostname}", "host {hostname} remove from hosts file", "hosts file remove {hostname}"]
+examples = ["hosts entry remove myapp.local"]
+risk = "caution"
+warning = "This removes {hostname} from the hosts file, so the name is resolved through DNS again. A local site or test server that only existed through this entry stops opening by that name."
+admin = true
+changes = true
+behind = "Rewrites the hosts file in an administrator window without that name, keeping other names on the same line and keeping comment lines; a comment on a changed line is lost. The previous file is copied to hosts.bak first and the DNS cache is cleared."
+run = "$h = {hostname}; $f = Join-Path $env:SystemRoot 'System32\\drivers\\etc\\hosts'; $lines = @(Get-Content -LiteralPath $f); $changed = $false; $out = @(foreach ($line in $lines) { $code = ($line -replace '#.*$', '').Trim(); $parts = @($code -split '\\s+' | Where-Object { $_ }); if ($parts.Count -gt 1 -and $parts[1..($parts.Count - 1)] -contains $h) { $changed = $true; $names = @($parts[1..($parts.Count - 1)] | Where-Object { $_ -ne $h }); if ($names.Count -gt 0) { $parts[0] + ' ' + ($names -join ' ') } } else { $line } }); if (-not $changed) { 'That host name was not found in the active entries of the hosts file. Nothing was changed.' } else { Copy-Item -LiteralPath $f -Destination ($f + '.bak') -Force; Set-Content -LiteralPath $f -Value $out -Encoding ASCII; ipconfig /flushdns | Out-Null; 'The hosts entry was removed and the DNS cache was cleared. A copy of the previous file is hosts.bak beside it.' }"
+via = "powershell"
+
+[[command]]
+id = "nettools.adapter-driver-details"
+name = "adapter driver details"
+summary = "Shows the driver provider, version, date and file of each network adapter."
+usage = "adapter driver details"
+patterns = ["adapter driver details", "network adapter drivers", "adapter driver versions", "driver details of adapters", "network driver details"]
+examples = ["adapter driver details"]
+behind = "Reads every adapter with `Get-NetAdapter` and shows its description together with the driver provider, version, date and file Windows has loaded for it. Nothing is changed."
+run = "Get-NetAdapter | Sort-Object Name | Select-Object Name, InterfaceDescription, DriverProvider, DriverVersion, @{ Name = 'DriverDate'; Expression = { if ($_.DriverDate) { ([datetime]$_.DriverDate).ToString('yyyy-MM-dd') } } }, DriverFileName | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "nettools.adapter-traffic"
+name = "adapter traffic"
+summary = "Shows how much data one adapter has transferred in total and its current transfer rate."
+usage = "adapter traffic <adapter name>"
+patterns = ["adapter traffic {adapter}", "bandwidth of adapter {adapter}", "traffic of adapter {adapter}", "data transferred by adapter {adapter}", "adapter bandwidth {adapter}"]
+examples = ["adapter traffic Wi-Fi"]
+behind = "Reads the counters of the adapter with `Get-NetAdapterStatistics`, waits two seconds and reads them again, so the rate is the traffic of those two seconds and the totals are the counters since the adapter last started."
+run = "$n = {adapter}; $a = Get-NetAdapterStatistics -Name $n -ErrorAction SilentlyContinue; if (-not $a) { 'No network adapter has exactly that name. Use `network adapters` to see the exact names.' } else { Start-Sleep -Seconds 2; $b = Get-NetAdapterStatistics -Name $n; [PSCustomObject]@{ Adapter = $n; ReceivedMB = [math]::Round($b.ReceivedBytes / 1MB, 2); SentMB = [math]::Round($b.SentBytes / 1MB, 2); ReceivingKBps = [math]::Round(($b.ReceivedBytes - $a.ReceivedBytes) / 2 / 1KB, 1); SendingKBps = [math]::Round(($b.SentBytes - $a.SentBytes) / 2 / 1KB, 1) } | Format-List }"
+via = "powershell"
+
+[[command]]
+id = "nettools.packet-errors"
+name = "packet errors"
+summary = "Shows the error and discarded packet counts of each network adapter."
+usage = "packet errors"
+patterns = ["packet errors", "adapter packet errors", "network packet errors", "dropped packets", "discarded packets"]
+examples = ["packet errors"]
+behind = "Reads the counters of every adapter with `Get-NetAdapterStatistics` and shows received and sent packet errors and discarded packets since each adapter last started. Nothing is changed."
+run = "Get-NetAdapterStatistics | Sort-Object Name | Select-Object Name, ReceivedPacketErrors, OutboundPacketErrors, ReceivedDiscardedPackets, OutboundDiscardedPackets | Format-Table -AutoSize"
+via = "powershell"

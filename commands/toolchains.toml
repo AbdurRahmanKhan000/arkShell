@@ -1,0 +1,177 @@
+# Developer toolchains: Java, .NET, Go, Rust, Node.js, PHP and Ruby versions, plus project folder reports.
+
+[group]
+id = "toolchains"
+title = "Developer toolchains"
+summary = "Java, .NET, Go, Rust, Node.js, PHP and Ruby versions; project reports."
+
+[[command]]
+id = "toolchains.java-version"
+name = "version of java"
+summary = "Shows the version of the Java runtime that Windows finds first, with its vendor and build."
+usage = "version of java"
+patterns = ["version of java", "installed version of java", "which java version is installed", "jdk version", "version of jdk", "installed jdk version"]
+examples = ["version of java"]
+behind = "Runs `java -version`. Java prints the answer as error output, which is normal and does not mean anything failed."
+run = "java -version"
+needs = "java"
+needs_message = "Java is not installed on this PC, or it is not in PATH. Install a JDK, open a new window and try again."
+
+[[command]]
+id = "toolchains.dotnet-sdks"
+name = "installed dotnet sdks"
+summary = "Lists every .NET SDK installed on this PC, with the folder each one lives in."
+usage = "installed dotnet sdks"
+patterns = ["installed dotnet sdks", "sdks of dotnet", "sdk versions of dotnet", "installed sdks for dotnet", "which dotnet sdks are installed"]
+examples = ["installed dotnet sdks"]
+behind = "Runs `dotnet --list-sdks`. An empty list means only runtimes are installed, so projects cannot be built until an SDK is added."
+run = "dotnet --list-sdks"
+needs = "dotnet"
+needs_message = "The dotnet program is not installed on this PC. Install the .NET SDK from dotnet.microsoft.com, open a new window and try again."
+
+[[command]]
+id = "toolchains.dotnet-runtimes"
+name = "installed dotnet runtimes"
+summary = "Lists every modern .NET runtime installed on this PC, with the folder each one lives in."
+usage = "installed dotnet runtimes"
+patterns = ["installed dotnet runtimes", "runtimes of dotnet", "runtime versions of dotnet", "installed runtimes for dotnet", "which dotnet runtimes are installed"]
+examples = ["installed dotnet runtimes"]
+behind = "Runs `dotnet --list-runtimes`. This covers the modern .NET runtimes only, not the older .NET Framework that comes with Windows."
+run = "dotnet --list-runtimes"
+needs = "dotnet"
+needs_message = "The dotnet program is not installed on this PC. Install .NET from dotnet.microsoft.com, open a new window and try again."
+
+[[command]]
+id = "toolchains.go-version"
+name = "version of go"
+summary = "Shows the version of the Go toolchain installed on this PC and the platform it was built for."
+usage = "version of go"
+patterns = ["version of go", "installed version of go", "golang version", "version of golang", "which go version is installed"]
+examples = ["version of go"]
+behind = "Runs `go version`."
+run = "go version"
+needs = "go"
+needs_message = "Go is not installed on this PC, or it is not in PATH. Install it from go.dev, open a new window and try again."
+
+[[command]]
+id = "toolchains.rust-version"
+name = "version of rust"
+summary = "Shows the Rust compiler and Cargo versions, and every toolchain rustup has installed."
+usage = "version of rust"
+patterns = ["version of rust", "installed version of rust", "rust toolchains", "installed rust toolchains", "versions of rust and cargo", "which rust version is installed"]
+examples = ["version of rust"]
+behind = "Runs `rustc --version` and `cargo --version`, then `rustup toolchain list` when rustup is installed; the toolchain in use is marked as the default."
+run = "rustc --version; cargo --version; if (Get-Command rustup -CommandType Application -ErrorAction SilentlyContinue) { 'Installed toolchains:'; rustup toolchain list } else { 'rustup is not installed, so the installed toolchains cannot be listed.' }"
+via = "powershell"
+needs = "rustc"
+needs_message = "Rust is not installed on this PC, or it is not in PATH. Install it from rustup.rs, open a new window and try again."
+
+[[command]]
+id = "toolchains.node-versions"
+name = "installed node versions"
+summary = "Shows the Node.js version in use, every node program Windows can find, and the versions nvm-windows manages."
+usage = "installed node versions"
+patterns = ["installed node versions", "versions of node installed", "all node versions", "installations of node", "versions managed by nvm"]
+examples = ["installed node versions"]
+behind = "Runs `node --version`, lists every node program in PATH in search order, and runs `nvm list` when nvm-windows is installed; its current version is marked with a star."
+run = "node --version; Get-Command node -CommandType Application -All -ErrorAction SilentlyContinue | Select-Object Name, Version, Source | Format-Table -AutoSize; if (Get-Command nvm -CommandType Application -ErrorAction SilentlyContinue) { 'Versions managed by nvm-windows:'; nvm list }"
+via = "powershell"
+needs = "node"
+needs_message = "Node.js is not installed on this PC. Install it from nodejs.org, open a new window and try again."
+
+[[command]]
+id = "toolchains.php-version"
+name = "version of php"
+summary = "Shows the version of PHP installed on this PC, with its build details."
+usage = "version of php"
+patterns = ["version of php", "installed version of php", "which php version is installed", "php interpreter version"]
+examples = ["version of php"]
+behind = "Runs `php --version`."
+run = "php --version"
+needs = "php"
+needs_message = "PHP is not installed on this PC, or it is not in PATH. Install it from php.net, open a new window and try again."
+
+[[command]]
+id = "toolchains.ruby-version"
+name = "version of ruby"
+summary = "Shows the versions of Ruby and of its gem package manager installed on this PC."
+usage = "version of ruby"
+patterns = ["version of ruby", "installed version of ruby", "which ruby version is installed", "versions of ruby and gem"]
+examples = ["version of ruby"]
+behind = "Runs `ruby --version` and `gem --version`, each under a label."
+run = "echo Ruby version: & ruby --version & echo gem version: & gem --version"
+needs = "ruby"
+needs_message = "Ruby is not installed on this PC, or it is not in PATH. Install it from rubyinstaller.org, open a new window and try again."
+
+[[command]]
+id = "toolchains.lines-of-code"
+name = "lines of code in folder"
+summary = "Counts the lines in the source files of a folder and all its sub-folders, skipping build and package folders."
+usage = "lines of code in <folder>"
+patterns = ["lines of code in {folder}", "count lines of code in {folder}", "how many lines of code in {folder}", "total lines of code in {folder}", "size of codebase in {folder}"]
+examples = ["lines of code in Project"]
+behind = "Counts the lines of common source file types under the folder, leaving out node_modules, .git, bin, obj, .venv and target. Blank lines and comments are counted, so the figure is a guide, not an exact measure."
+run = "$ext = '.cs', '.py', '.js', '.ts', '.tsx', '.jsx', '.java', '.c', '.cpp', '.h', '.hpp', '.rs', '.go', '.php', '.rb', '.html', '.css', '.ps1', '.sh', '.sql', '.kt', '.swift', '.vue'; $files = Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.FullName -notmatch '\\\\(node_modules|\\.git|bin|obj|\\.venv|target)\\\\' }; $total = 0; foreach ($f in $files) { $total += (Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue | Measure-Object -Line).Lines }; [pscustomobject]@{ Folder = {folder}; SourceFiles = @($files).Count; Lines = $total } | Format-List"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "toolchains.project-tree"
+name = "project folder tree"
+summary = "Prints the folders and files of a project as an indented tree, down to the depth you choose."
+usage = "project folder tree <folder> depth <depth>"
+patterns = ["project folder tree {folder} depth {depth}", "folder tree of {folder} depth {depth}", "structure tree of project {folder} depth {depth}", "project structure of {folder} depth {depth}"]
+examples = ["project folder tree Project depth 2"]
+behind = "Walks the folder to the chosen depth, folders first, and leaves out the .git and node_modules folders so the tree stays readable. Nothing is changed."
+run = "function Show-Tree { param($p, $d) if ($d -le 0) { return }; Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin '.git', 'node_modules' } | Sort-Object @{ e = { -not $_.PSIsContainer } }, Name | ForEach-Object { ('  ' * ($script:root - $d)) + $_.Name; if ($_.PSIsContainer) { Show-Tree $_.FullName ($d - 1) } } }; $script:root = {depth}; {folder}; Show-Tree {folder} {depth}"
+via = "powershell"
+slots = { folder = "existing", depth = "number" }
+
+[[command]]
+id = "toolchains.largest-source-files"
+name = "largest source files"
+summary = "Lists the twenty largest source files in a folder and its sub-folders, biggest first."
+usage = "largest source files in <folder>"
+patterns = ["largest source files in {folder}", "biggest source files in {folder}", "largest code files in {folder}", "source files by size in {folder}"]
+examples = ["largest source files in Project"]
+behind = "Looks at common source file types under the folder, leaving out node_modules, .git, bin, obj, .venv and target, and shows the twenty largest with their sizes."
+run = "$ext = '.cs', '.py', '.js', '.ts', '.tsx', '.jsx', '.java', '.c', '.cpp', '.h', '.hpp', '.rs', '.go', '.php', '.rb', '.html', '.css', '.ps1', '.sh', '.sql', '.kt', '.swift', '.vue'; Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.FullName -notmatch '\\\\(node_modules|\\.git|bin|obj|\\.venv|target)\\\\' } | Sort-Object Length -Descending | Select-Object -First 20 @{ n = 'SizeKB'; e = { [math]::Round($_.Length / 1KB, 1) } }, FullName | Format-Table -AutoSize"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "toolchains.dependency-tree"
+name = "dependency tree of project"
+summary = "Prints the dependency tree of the Node.js project in the current folder, three levels deep."
+usage = "dependency tree of project"
+patterns = ["dependency tree of project", "dependency tree of node project", "project dependencies as tree", "dependencies tree of project", "full dependency tree of project"]
+examples = ["dependency tree of project"]
+behind = "Runs `npm list --depth=3` in the current folder, which shows which packages pull in which other packages. Nothing is installed or changed."
+run = "npm list --depth=3"
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+fail = "npm reported a problem. The current folder must hold a package.json file with its packages installed, and missing or invalid packages are listed as errors."
+
+[[command]]
+id = "toolchains.virtual-environments"
+name = "virtual environments in folder"
+summary = "Finds the Python virtual environments inside a folder and its sub-folders."
+usage = "virtual environments in <folder>"
+patterns = ["virtual environments in {folder}", "venvs in folder {folder}", "environments for python in {folder}", "locate virtual environments in {folder}", "venvs for python in {folder}"]
+examples = ["virtual environments in Project"]
+behind = "Searches the folder for pyvenv.cfg files, which every Python virtual environment contains, and lists the folder of each one found."
+run = "$v = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -Filter 'pyvenv.cfg' -Force -ErrorAction SilentlyContinue | Select-Object @{ n = 'VirtualEnvironment'; e = { $_.DirectoryName } }); if ($v.Count) { $v | Format-Table -AutoSize } else { 'No Python virtual environment was found in that folder.' }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "toolchains.editor-version"
+name = "version of vs code"
+summary = "Shows the installed version of Visual Studio Code, which also confirms the editor is installed and in PATH."
+usage = "version of vs code"
+patterns = ["version of vs code", "installed version of visual studio code", "vs code version installed", "check vs code installation", "editor version of vs code"]
+examples = ["version of vs code"]
+behind = "Runs `code --version`, which prints the version, the build commit and the processor type."
+run = "code --version"
+needs = "code"
+needs_message = "Visual Studio Code is not installed on this PC, or its code command is not in PATH. Install it from code.visualstudio.com, open a new window and try again."

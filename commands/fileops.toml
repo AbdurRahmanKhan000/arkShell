@@ -1,0 +1,225 @@
+# File operations: Copy, mirror, move, rename, split and inspect files and folders with the safeguards each operation needs.
+
+[group]
+id = "fileops"
+title = "File operations"
+summary = "Copy, mirror, move, rename, split and inspect files and folders safely."
+
+[[command]]
+id = "fileops.copy-folder-contents"
+name = "copy folder contents"
+summary = "Copies everything inside one folder into another folder, including subfolders, without deleting anything at the destination."
+usage = "folder contents copy <source> into <destination>"
+patterns = ["folder contents copy {source} into {destination}", "duplicate folder contents {source} into {destination}", "whole folder copy {source} to {destination}", "folder tree copy {source} to {destination}", "entire folder copy {source} into {destination}"]
+examples = ["folder contents copy Photos into Backup"]
+risk = "caution"
+warning = "This copies the whole contents of {source} into {destination} and replaces destination files that have the same name and differ. Files that exist only at the destination are kept."
+changes = true
+behind = "Runs `robocopy` with `/E` and `/XJ`, so subfolders are included and junction points are not followed. The switches `/MIR` and `/PURGE` are never used, so nothing is deleted at the destination. A destination inside the source is refused."
+run = "$s = {source}; $d = {destination}; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; if ($d.Length -gt 3) { $d = $d.TrimEnd('\\') }; if (-not (Test-Path -LiteralPath $s -PathType Container) -or $s.Length -le 3) { 'The source must be an existing folder, not a whole drive. Nothing was copied.' } elseif ($s -ieq $d -or (($d.TrimEnd('\\') + '\\').StartsWith($s.TrimEnd('\\') + '\\', [System.StringComparison]::OrdinalIgnoreCase))) { 'The destination is the source folder or inside it. Choose a destination outside the source. Nothing was copied.' } else { robocopy $s $d /E /XJ /COPY:DAT /DCOPY:DAT /R:2 /W:1 /NP; if ($LASTEXITCODE -lt 8) { 'Finished. Robocopy exit code ' + $LASTEXITCODE + ' means the copy completed; codes below 8 are not errors.' } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied; check the lines above.' } }"
+via = "powershell"
+slots = { source = "existing", destination = "path" }
+
+[[command]]
+id = "fileops.mirror-folder"
+name = "mirror folder"
+summary = "Makes the destination folder an exact copy of the source folder, deleting destination files that are not in the source."
+usage = "mirror folder <source> to <destination>"
+patterns = ["mirror folder {source} to {destination}", "mirror {source} onto {destination}", "exact copy of folder {source} in {destination}", "synchronise folder {source} to {destination}", "sync folder {source} to {destination}"]
+examples = ["mirror folder Photos to Backup"]
+risk = "critical"
+warning = "Mirroring deletes every file and folder in {destination} that is not in {source}, bypassing the Recycle Bin. If the two folders are swapped or wrong, the destination contents are wiped."
+confirm_word = "MIRROR"
+changes = true
+behind = "Runs `robocopy` with `/MIR` and `/XJ`, which copies the source tree and purges anything extra at the destination. Whole drives, the same folder twice, and one folder inside the other are refused."
+run = "$s = {source}; $d = {destination}; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; if ($d.Length -gt 3) { $d = $d.TrimEnd('\\') }; if (-not (Test-Path -LiteralPath $s -PathType Container)) { 'The source must be an existing folder. Nothing was changed.' } elseif ($s.Length -le 3 -or $d.Length -le 3) { 'A whole drive cannot be mirrored. Name a folder on each side. Nothing was changed.' } elseif ($s -ieq $d -or (($d + '\\').StartsWith($s + '\\', [System.StringComparison]::OrdinalIgnoreCase)) -or (($s + '\\').StartsWith($d + '\\', [System.StringComparison]::OrdinalIgnoreCase))) { 'One folder is the other, or inside the other. Choose two separate folders. Nothing was changed.' } else { robocopy $s $d /MIR /XJ /COPY:DAT /DCOPY:DAT /R:2 /W:1 /NP; if ($LASTEXITCODE -lt 8) { 'Finished. Robocopy exit code ' + $LASTEXITCODE + ' means the copy completed; codes below 8 are not errors.' } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied; check the lines above.' } }"
+via = "powershell"
+slots = { source = "existing", destination = "path" }
+
+[[command]]
+id = "fileops.copy-newer-files"
+name = "copy newer files"
+summary = "Copies new files and files that are newer than the copy already at the destination, leaving newer destination files untouched."
+usage = "newer files copy from <source> to <destination>"
+patterns = ["newer files copy from {source} to {destination}", "updated files copy from {source} to {destination}", "folder update {source} into {destination}", "refresh folder {destination} from {source}", "bring folder {destination} up to date from {source}"]
+examples = ["newer files copy from Photos to Backup"]
+risk = "caution"
+warning = "This replaces older files in {destination} with the newer versions from {source}. An older destination version that you still need is overwritten and cannot be brought back."
+changes = true
+behind = "Runs `robocopy` with `/E`, `/XO` and `/XC`, so new and newer source files are copied while files that are older than, or the same age as, the destination copy are skipped. Nothing is deleted."
+run = "$s = {source}; $d = {destination}; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; if ($d.Length -gt 3) { $d = $d.TrimEnd('\\') }; if (-not (Test-Path -LiteralPath $s -PathType Container) -or $s.Length -le 3) { 'The source must be an existing folder, not a whole drive. Nothing was copied.' } elseif ($s -ieq $d -or (($d.TrimEnd('\\') + '\\').StartsWith($s.TrimEnd('\\') + '\\', [System.StringComparison]::OrdinalIgnoreCase))) { 'The destination is the source folder or inside it. Choose a destination outside the source. Nothing was copied.' } else { robocopy $s $d /E /XO /XC /XJ /COPY:DAT /DCOPY:DAT /R:2 /W:1 /NP; if ($LASTEXITCODE -lt 8) { 'Finished. Robocopy exit code ' + $LASTEXITCODE + ' means the copy completed; codes below 8 are not errors.' } else { 'Robocopy reported errors, code ' + $LASTEXITCODE + '. Some files may not have been copied; check the lines above.' } }"
+via = "powershell"
+slots = { source = "existing", destination = "path" }
+
+[[command]]
+id = "fileops.move-old-files"
+name = "move old files"
+summary = "Moves files last changed more than the given number of days ago from one folder to another, keeping the subfolder layout."
+usage = "archive old files from <source> to <destination> older than <days> days"
+patterns = ["archive old files from {source} to {destination} older than {days} days", "old files move from {source} to {destination} older than {days} days", "files older than {days} days move from {source} to {destination}", "archive files from {source} to {destination} untouched for {days} days"]
+examples = ["archive old files from Downloads to Archive older than 90 days"]
+risk = "caution"
+warning = "This moves every file in {source} last changed over {days} days ago into {destination}, keeping the subfolder layout. Programs that expect those files in the source will no longer find them there."
+changes = true
+behind = "Lists files under the source with `Get-ChildItem`, selects those whose modified time is older than the given number of days, and moves each with `Move-Item` to the same relative place at the destination. A file is skipped, never replaced, when the destination already has one with that name."
+run = "$s = {source}; $d = {destination}; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; if ($d.Length -gt 3) { $d = $d.TrimEnd('\\') }; if (-not (Test-Path -LiteralPath $s -PathType Container)) { 'The source must be an existing folder. Nothing was moved.' } elseif ($s -ieq $d -or (($d + '\\').StartsWith($s + '\\', [System.StringComparison]::OrdinalIgnoreCase))) { 'The destination is the source folder or inside it. Choose a destination outside the source. Nothing was moved.' } else { $cut = (Get-Date).AddDays(-{days}); $moved = 0; $skipped = 0; Get-ChildItem -LiteralPath $s -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt $cut } | ForEach-Object { $rel = $_.FullName.Substring($s.Length).TrimStart('\\'); $target = Join-Path $d $rel; if (Test-Path -LiteralPath $target) { $skipped++ } else { $parent = Split-Path $target -Parent; if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }; Move-Item -LiteralPath $_.FullName -Destination $target; $moved++ } }; 'Moved ' + $moved + ' file(s) older than {days} days to ' + $d + '. Skipped ' + $skipped + ' because the destination already had that name.' }"
+via = "powershell"
+slots = { source = "existing", destination = "path", days = "number" }
+
+[[command]]
+id = "fileops.rename-files-apply"
+name = "rename files in folder"
+summary = "Renames every file in a folder whose name contains the given text, replacing that text with the new text."
+usage = "bulk rename apply <old> to <new> in <folder>"
+patterns = ["bulk rename apply {old} to {new} in {folder}", "files rename replacing {old} with {new} in {folder}", "apply rename {old} to {new} in {folder}", "batch rename {old} to {new} in {folder}", "every file rename {old} to {new} in {folder}"]
+examples = ["bulk rename apply IMG to Photo in Pictures"]
+risk = "caution"
+warning = "This renames every file in {folder} whose name contains the old text, replacing it with the new text. Shortcuts, projects and documents that refer to the old names will stop finding those files."
+changes = true
+behind = "Uses `Get-ChildItem` on the top level of the folder and `Rename-Item` for each matching file, replacing the old text literally, exactly as the preview rename command shows. A file is skipped when the new name is already taken."
+run = "$o = {old}; $n = {new}; if ($n.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { 'The new text contains a character that cannot be used in a file name. Nothing was renamed.' } else { $done = 0; $skipped = 0; Get-ChildItem -LiteralPath {folder} -File | Where-Object { $_.Name.Contains($o) } | ForEach-Object { $newName = $_.Name.Replace($o, $n); if (Test-Path -LiteralPath (Join-Path $_.DirectoryName $newName)) { $skipped++ } else { Rename-Item -LiteralPath $_.FullName -NewName $newName; $done++ } }; 'Renamed ' + $done + ' file(s). Skipped ' + $skipped + ' because the new name was already taken.' }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "fileops.flatten-preview"
+name = "flatten folder preview"
+summary = "Shows which files in the subfolders of a folder would move to its top level if the folder were flattened, and which names would clash."
+usage = "flatten folder preview <folder>"
+patterns = ["flatten folder preview {folder}", "preview flattening {folder}", "flatten preview of {folder}", "files below top level of {folder}", "subfolder files in {folder}"]
+examples = ["flatten folder preview Downloads"]
+behind = "Lists files below the top level with `Get-ChildItem -Recurse` and checks each name against the top level and against the other subfolder files. Nothing is moved; this is a preview only."
+run = "$s = {folder}; if ($s.Length -gt 3) { $s = $s.TrimEnd('\\') }; $files = @(Get-ChildItem -LiteralPath $s -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.DirectoryName -ine $s }); if ($files.Count -eq 0) { 'No files sit in subfolders of this folder, so flattening would move nothing.' } else { $dupes = $files | Group-Object Name | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name }; $files | Sort-Object Name | Select-Object Name, @{ n = 'In subfolder'; e = { $_.DirectoryName.Substring($s.Length).TrimStart('\\') } }, @{ n = 'Name clash'; e = { if (Test-Path -LiteralPath (Join-Path $s $_.Name)) { 'Already at the top level' } elseif ($dupes -contains $_.Name) { 'Same name in another subfolder' } else { 'None' } } } | Format-Table -AutoSize; 'Preview only. Nothing was moved.' }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "fileops.shortcut-on-desktop"
+name = "shortcut on desktop"
+summary = "Creates a shortcut to a file or folder on your desktop, without replacing a shortcut that is already there."
+usage = "desktop shortcut to <target>"
+patterns = ["desktop shortcut to {target}", "shortcut on desktop to {target}", "put shortcut to {target} on desktop", "add desktop shortcut for {target}", "create desktop shortcut to {target}"]
+examples = ["desktop shortcut to report.pdf"]
+changes = true
+behind = "Creates a `.lnk` file on the desktop with the `WScript.Shell` shortcut object, pointing at the full path of the target. If a shortcut with that name already exists, nothing is changed."
+run = "$item = Get-Item -LiteralPath {target} -Force; $name = if ($item.PSIsContainer) { $item.Name } else { $item.BaseName }; $link = Join-Path ([Environment]::GetFolderPath('Desktop')) ($name + '.lnk'); if (Test-Path -LiteralPath $link) { 'A shortcut or file named ' + $name + '.lnk already exists on the desktop. Nothing was changed.' } else { $shell = New-Object -ComObject WScript.Shell; $sc = $shell.CreateShortcut($link); $sc.TargetPath = $item.FullName; $sc.WorkingDirectory = if ($item.PSIsContainer) { $item.FullName } else { $item.DirectoryName }; $sc.Save(); 'Created ' + $link + ' pointing to ' + $item.FullName }"
+via = "powershell"
+slots = { target = "existing" }
+
+[[command]]
+id = "fileops.shortcut-in-folder"
+name = "shortcut in folder"
+summary = "Creates a shortcut to a file or folder inside another folder, without replacing anything already there."
+usage = "shortcut to <target> in folder <folder>"
+patterns = ["shortcut to {target} in folder {folder}", "put shortcut to {target} in {folder}", "add shortcut for {target} to folder {folder}", "create shortcut to {target} inside {folder}"]
+examples = ["shortcut to report.pdf in folder Documents"]
+changes = true
+behind = "Creates a `.lnk` file in the chosen folder with the `WScript.Shell` shortcut object, pointing at the full path of the target. If a file with that shortcut name already exists there, nothing is changed."
+run = "$item = Get-Item -LiteralPath {target} -Force; if (-not (Test-Path -LiteralPath {folder} -PathType Container)) { 'The destination must be an existing folder. Nothing was created.' } else { $name = if ($item.PSIsContainer) { $item.Name } else { $item.BaseName }; $link = Join-Path {folder} ($name + '.lnk'); if (Test-Path -LiteralPath $link) { 'A shortcut or file named ' + $name + '.lnk already exists in that folder. Nothing was changed.' } else { $shell = New-Object -ComObject WScript.Shell; $sc = $shell.CreateShortcut($link); $sc.TargetPath = $item.FullName; $sc.WorkingDirectory = if ($item.PSIsContainer) { $item.FullName } else { $item.DirectoryName }; $sc.Save(); 'Created ' + $link + ' pointing to ' + $item.FullName } }"
+via = "powershell"
+slots = { target = "existing", folder = "existing" }
+
+[[command]]
+id = "fileops.shortcut-target"
+name = "shortcut target"
+summary = "Shows where a shortcut points, together with its arguments and working folder."
+usage = "shortcut target of <file>"
+patterns = ["shortcut target of {file}", "target of shortcut {file}", "shortcut {file} points where", "shortcut details of {file}", "destination of shortcut {file}"]
+examples = ["shortcut target of Report.lnk"]
+behind = "Reads the `.lnk` file with the `WScript.Shell` shortcut object and prints its target path, arguments, working folder and description. Nothing is opened or changed."
+run = "$item = Get-Item -LiteralPath {file} -Force; if ($item.Extension -ine '.lnk') { 'That is not a shortcut file. Shortcuts end in .lnk.' } else { $shell = New-Object -ComObject WScript.Shell; $sc = $shell.CreateShortcut($item.FullName); [PSCustomObject]@{ Shortcut = $item.FullName; Target = $sc.TargetPath; Arguments = $sc.Arguments; 'Working folder' = $sc.WorkingDirectory; Description = $sc.Description; 'Target exists' = [bool]($sc.TargetPath -and (Test-Path -LiteralPath $sc.TargetPath)) } | Format-List }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "fileops.split-file"
+name = "split file into parts"
+summary = "Splits a large file into numbered part files of the given size in megabytes, keeping the original file."
+usage = "split file <file> into <size> mb parts"
+patterns = ["split file {file} into {size} mb parts", "split {file} into parts of {size} mb", "divide file {file} into {size} mb pieces", "cut file {file} into {size} mb parts"]
+examples = ["split file archive.zip into 100 mb parts"]
+risk = "caution"
+warning = "This writes numbered part files beside {file}, together as large as the original, so the drive needs that much free space again. The original file itself is kept unchanged."
+changes = true
+behind = "Reads the file as a stream and writes chunks named with `.part001`, `.part002` and so on beside it. It refuses to start when part files for that name already exist, so earlier parts are never overwritten."
+run = "$item = Get-Item -LiteralPath {file} -Force; if ($item.PSIsContainer) { 'That is a folder, not a file. Nothing was split.' } elseif (Get-ChildItem -LiteralPath $item.DirectoryName -Filter ($item.Name + '.part*') -File -ErrorAction SilentlyContinue) { 'Part files for this name already exist beside it. Nothing was split, so they are not overwritten.' } else { $chunk = [int64]{size} * 1MB; $buffer = New-Object byte[] 1MB; $input = [IO.File]::OpenRead($item.FullName); $part = 0; try { while ($input.Position -lt $input.Length) { $part++; $outPath = $item.FullName + ('.part{0:D3}' -f $part); $output = [IO.File]::Create($outPath); try { $left = $chunk; while ($left -gt 0) { $read = $input.Read($buffer, 0, [int][Math]::Min($buffer.Length, $left)); if ($read -le 0) { break }; $output.Write($buffer, 0, $read); $left -= $read } } finally { $output.Dispose() } } } finally { $input.Dispose() }; 'Split into ' + $part + ' part file(s) beside ' + $item.Name + '. Keep all parts together and join them from the first part.' }"
+via = "powershell"
+slots = { file = "existing", size = "number" }
+
+[[command]]
+id = "fileops.join-file-parts"
+name = "join file parts"
+summary = "Joins numbered part files back into the original file, starting from the first part you name."
+usage = "join parts starting at <file>"
+patterns = ["join parts starting at {file}", "join file parts from {file}", "reassemble file from {file}", "combine parts starting with {file}", "merge file parts from {file}"]
+examples = ["join parts starting at archive.zip.part001"]
+risk = "caution"
+warning = "This writes the rejoined file beside {file}, as large as all the parts together. Joining stops at the first missing part number, so a missing middle part gives a shortened file."
+changes = true
+behind = "Takes the first part name, removes the `.part001` ending to find the original name, and copies each numbered part in order into that file as a stream. It refuses when the original file already exists, and the part files are kept."
+run = "$item = Get-Item -LiteralPath {file} -Force; if ($item.Name -notmatch '\\.part\\d{3}$') { 'Name the first part file, ending in .part001. Nothing was joined.' } else { $base = $item.FullName -replace '\\.part\\d{3}$', ''; if (Test-Path -LiteralPath $base) { 'The rejoined file already exists: ' + $base + '. Nothing was joined, so it is not overwritten.' } else { $parts = @(); $n = 1; while (Test-Path -LiteralPath ($base + ('.part{0:D3}' -f $n))) { $parts += $base + ('.part{0:D3}' -f $n); $n++ }; if ($parts.Count -lt 2) { 'Only one part file was found, so there is nothing to join. Nothing was written.' } else { $output = [IO.File]::Create($base); try { foreach ($p in $parts) { $input = [IO.File]::OpenRead($p); try { $input.CopyTo($output) } finally { $input.Dispose() } } } finally { $output.Dispose() }; 'Joined ' + $parts.Count + ' part file(s) into ' + $base + '. The part files were kept.' } } }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "fileops.empty-files"
+name = "empty files"
+summary = "Lists files of zero bytes in a folder and its subfolders."
+usage = "empty files in <folder>"
+patterns = ["empty files in {folder}", "zero byte files in {folder}", "blank files in {folder}", "files with no content in {folder}", "empty files under {folder}"]
+examples = ["empty files in Downloads"]
+behind = "Lists files under the folder with `Get-ChildItem -Recurse` and keeps those whose length is zero bytes. Nothing is deleted; some programs keep empty marker files on purpose."
+run = "$files = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Length -eq 0 }); if ($files.Count -eq 0) { 'No empty files were found in that folder.' } else { $files | Sort-Object FullName | Select-Object FullName, LastWriteTime | Format-Table -AutoSize; $files.Count.ToString() + ' empty file(s) found. Nothing was deleted.' }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "fileops.changed-today"
+name = "files changed today"
+summary = "Lists files in a folder and its subfolders that were last changed today, newest first."
+usage = "files changed today in <folder>"
+patterns = ["files changed today in {folder}", "files modified today in {folder}", "today files in {folder}", "files touched today in {folder}"]
+examples = ["files changed today in Documents"]
+behind = "Lists files under the folder with `Get-ChildItem -Recurse` and keeps those whose modified time falls on today's date, newest first. Nothing is changed."
+run = "$start = (Get-Date).Date; $files = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $start }); if ($files.Count -eq 0) { 'No files in that folder were changed today.' } else { $files | Sort-Object LastWriteTime -Descending | Select-Object FullName, LastWriteTime, Length | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "fileops.changed-this-week"
+name = "files changed this week"
+summary = "Lists files in a folder and its subfolders that were last changed in the last seven days, newest first."
+usage = "files changed this week in <folder>"
+patterns = ["files changed this week in {folder}", "files modified this week in {folder}", "files changed in last seven days in {folder}", "week files in {folder}"]
+examples = ["files changed this week in Documents"]
+behind = "Lists files under the folder with `Get-ChildItem -Recurse` and keeps those modified within the last seven days, newest first. Nothing is changed."
+run = "$start = (Get-Date).AddDays(-7); $files = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $start }); if ($files.Count -eq 0) { 'No files in that folder were changed in the last seven days.' } else { $files | Sort-Object LastWriteTime -Descending | Select-Object FullName, LastWriteTime, Length | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "fileops.verify-checksum"
+name = "verify checksum"
+summary = "Checks a file against a hash value you were given and reports plainly whether they match."
+usage = "checksum verify <file> against <expected>"
+patterns = ["checksum verify {file} against {expected}", "check file {file} against hash {expected}", "hash check {file} equals {expected}", "does hash of {file} match {expected}", "checksum check {file} equals {expected}"]
+examples = ["checksum verify setup.exe against e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]
+behind = "Chooses the hash method from the length of the value you give (MD5, SHA1, SHA256 or SHA512), hashes the file with `Get-FileHash`, and compares the two values without regard to letter case."
+run = "$e = ({expected}).Trim().ToLowerInvariant(); $algo = switch ($e.Length) { 32 { 'MD5' } 40 { 'SHA1' } 64 { 'SHA256' } 128 { 'SHA512' } default { $null } }; if (-not $algo -or $e -notmatch '^[0-9a-f]+$') { 'That hash value is not a recognised MD5, SHA1, SHA256 or SHA512 value in hexadecimal. Nothing was checked.' } else { $actual = (Get-FileHash -Algorithm $algo -LiteralPath {file}).Hash.ToLowerInvariant(); 'Method: ' + $algo; 'Expected: ' + $e; 'Actual:   ' + $actual; if ($actual -eq $e) { 'MATCH. The file agrees with the hash value.' } else { 'NO MATCH. The file differs from the hash value; do not trust it until you know why.' } }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "fileops.set-file-date"
+name = "set file date"
+summary = "Sets the modified date of a file to the date you give, written as year-month-day."
+usage = "file date set <file> to <date>"
+patterns = ["file date set {file} to {date}", "change modified date of {file} to {date}", "modified date of {file} set to {date}", "backdate file {file} to {date}", "file timestamp set {file} to {date}"]
+examples = ["file date set report.pdf to 2026-01-15"]
+risk = "caution"
+warning = "This sets the modified date of {file} to {date}. Backup, sync and sorting tools that rely on that date will treat the file as changed at the new time, and the old date is not recorded."
+changes = true
+behind = "Reads the date strictly as `yyyy-MM-dd` and sets the file's `LastWriteTime` to midnight at the start of that day. The contents, name and creation date are not touched."
+run = "$dt = [datetime]::MinValue; $ok = [datetime]::TryParseExact({date}, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$dt); if (-not $ok) { 'Write the date as year-month-day, for example 2026-01-15. Nothing was changed.' } else { $item = Get-Item -LiteralPath {file} -Force; if ($item.PSIsContainer) { 'That is a folder, not a file. Nothing was changed.' } else { $item.LastWriteTime = $dt; $item | Format-List FullName, LastWriteTime } }"
+via = "powershell"
+slots = { file = "existing" }

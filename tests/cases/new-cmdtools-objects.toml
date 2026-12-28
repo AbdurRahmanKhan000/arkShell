@@ -1,0 +1,159 @@
+[[case]]
+type = "folder tree Projects"
+id = "cmdtools.folder-tree"
+line = "cmd: tree \"C:\\Work\\Projects\" /F"
+
+[[case]]
+type = "folder tree \"My Projects\""
+id = "cmdtools.folder-tree"
+line = "cmd: tree \"C:\\Work\\My Projects\" /F"
+
+[[case]]
+type = "folders tree Projects"
+id = "cmdtools.folders-tree"
+line = "cmd: tree \"C:\\Work\\Projects\""
+
+[[case]]
+type = "substituted drives"
+id = "cmdtools.substituted-drives"
+line = "cmd: subst"
+
+[[case]]
+type = "map folder Projects to drive X"
+id = "cmdtools.map-folder-drive"
+line = "cmd: subst X: \"C:\\Work\\Projects\""
+
+[[case]]
+type = "assign drive Z to folder \"My Projects\""
+id = "cmdtools.map-folder-drive"
+line = "cmd: subst Z: \"C:\\Work\\My Projects\""
+
+[[case]]
+type = "unmap substituted drive X"
+id = "cmdtools.unmap-drive"
+line = "cmd: subst X: /D"
+
+[[case]]
+type = "folder compression status Projects"
+id = "cmdtools.compression-status"
+line = "cmd: cd /d \"C:\\Work\\Projects\" && compact /Q /S"
+
+[[case]]
+type = "compress folder Projects"
+id = "cmdtools.compress-folder"
+line = "cmd: cd /d \"C:\\Work\\Projects\" && compact /C /S /I"
+
+[[case]]
+type = "uncompress folder Projects"
+id = "cmdtools.uncompress-folder"
+line = "cmd: cd /d \"C:\\Work\\Projects\" && compact /U /S /I"
+
+[[case]]
+type = "folder encryption status Projects"
+id = "cmdtools.encryption-status"
+line = "cmd: cd /d \"C:\\Work\\Projects\" && cipher"
+
+[[case]]
+type = "encrypt folder Projects"
+id = "cmdtools.encrypt-folder"
+line = "cmd: cipher /E /A /S:\"C:\\Work\\Projects\""
+
+[[case]]
+type = "decrypt folder Projects"
+id = "cmdtools.decrypt-folder"
+line = "cmd: cipher /D /A /S:\"C:\\Work\\Projects\""
+
+[[case]]
+type = "cabinet contents drivers.cab"
+id = "cmdtools.cabinet-contents"
+line = "cmd: expand -D \"C:\\Work\\drivers.cab\""
+
+[[case]]
+type = "extract cabinet drivers.cab into Drivers"
+id = "cmdtools.expand-cabinet"
+line = "cmd: expand \"C:\\Work\\drivers.cab\" -F:* \"C:\\Work\\Drivers\""
+
+[[case]]
+type = "pack file report.txt into cabinet backup.cab"
+id = "cmdtools.make-cabinet"
+line = "cmd: if exist \"C:\\Work\\backup.cab\" (echo Not created: \"C:\\Work\\backup.cab\" already exists. Choose another name.) else (makecab \"C:\\Work\\report.txt\" \"C:\\Work\\backup.cab\")"
+
+[[case]]
+type = "commands matching service in powershell"
+id = "objects.commands-matching"
+line = "ps: Get-Command -Name ('*' + 'service' + '*') | Select-Object Name, CommandType, Source | Sort-Object Name | Format-Table -AutoSize"
+
+[[case]]
+type = "command help summary Get-Service"
+id = "objects.command-help"
+line = "ps: Get-Help -Name 'Get-Service' | Select-Object Name, Category, Synopsis | Format-List"
+
+[[case]]
+type = "installed powershell modules"
+id = "objects.modules"
+line = "ps: Get-Module -ListAvailable | Select-Object Name, Version, ModuleType | Sort-Object Name, Version | Format-Table -AutoSize"
+
+[[case]]
+type = "module details Microsoft.PowerShell.Management"
+id = "objects.module-details"
+line = "ps: Get-Module -ListAvailable -Name 'Microsoft.PowerShell.Management' | Select-Object Name, Version, Author, Description, Path | Format-List"
+
+[[case]]
+type = "alias list"
+id = "objects.aliases"
+line = "ps: Get-Alias | Select-Object Name, Definition | Sort-Object Name | Format-Table -AutoSize"
+
+[[case]]
+type = "alias meaning ls"
+id = "objects.alias-meaning"
+line = "ps: Get-Alias -Name 'ls' | Select-Object Name, Definition, Options | Format-List"
+
+[[case]]
+type = "version of powershell"
+id = "objects.version-profile"
+line = "ps: [pscustomobject]@{ Version = $PSVersionTable.PSVersion.ToString(); Edition = $PSVersionTable.PSEdition; Profile = $PROFILE; ProfileExists = Test-Path -LiteralPath $PROFILE } | Format-List"
+
+[[case]]
+type = "culture settings"
+id = "objects.culture"
+line = "ps: @([pscustomobject]@{ Kind = 'Culture'; Name = (Get-Culture).Name; DisplayName = (Get-Culture).DisplayName }, [pscustomobject]@{ Kind = 'UI culture'; Name = (Get-UICulture).Name; DisplayName = (Get-UICulture).DisplayName }) | Format-Table -AutoSize"
+
+[[case]]
+type = "export running apps to csv apps.csv"
+id = "objects.export-apps-csv"
+line = "ps: $f = 'C:\\Work\\apps.csv'; if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Choose another name.' } else { Get-Process | Select-Object Id, ProcessName, CPU, @{ n = 'MemoryMB'; e = { [math]::Round($_.WorkingSet64 / 1MB, 1) } } | Sort-Object ProcessName, Id | Export-Csv -LiteralPath $f -NoTypeInformation -Encoding UTF8; 'Saved: ' + $f }"
+
+[[case]]
+type = "export services to csv services.csv"
+id = "objects.export-services-csv"
+line = "ps: $f = 'C:\\Work\\services.csv'; if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Choose another name.' } else { Get-Service | Select-Object Name, DisplayName, @{ n = 'Status'; e = { $_.Status.ToString() } }, @{ n = 'StartType'; e = { $_.StartType.ToString() } } | Sort-Object DisplayName | Export-Csv -LiteralPath $f -NoTypeInformation -Encoding UTF8; 'Saved: ' + $f }"
+
+[[case]]
+type = "export services to json services.json"
+id = "objects.services-json"
+line = "ps: $f = 'C:\\Work\\services.json'; if (Test-Path -LiteralPath $f) { 'Not saved: ' + $f + ' already exists. Choose another name.' } else { Get-Service | Select-Object Name, DisplayName, @{ n = 'Status'; e = { $_.Status.ToString() } }, @{ n = 'StartType'; e = { $_.StartType.ToString() } } | Sort-Object DisplayName | ConvertTo-Json | Set-Content -LiteralPath $f -Encoding UTF8; 'Saved: ' + $f }"
+
+[[case]]
+type = "check path exists report.txt"
+id = "objects.path-exists"
+line = "ps: $p = 'C:\\Work\\report.txt'; if (Test-Path -LiteralPath $p) { 'Exists: ' + $p } else { 'Does not exist: ' + $p }"
+
+[[case]]
+type = "parts of path report.txt"
+id = "objects.path-parts"
+line = "ps: $p = [IO.Path]::GetFullPath('report.txt'); [pscustomobject]@{ FullPath = $p; Folder = [IO.Path]::GetDirectoryName($p); Name = [IO.Path]::GetFileName($p); NameWithoutExtension = [IO.Path]::GetFileNameWithoutExtension($p); Extension = [IO.Path]::GetExtension($p) } | Format-List"
+
+[[case]]
+type = "parts of path \"report final.pdf\""
+id = "objects.path-parts"
+line = "ps: $p = [IO.Path]::GetFullPath('report final.pdf'); [pscustomobject]@{ FullPath = $p; Folder = [IO.Path]::GetDirectoryName($p); Name = [IO.Path]::GetFileName($p); NameWithoutExtension = [IO.Path]::GetFileNameWithoutExtension($p); Extension = [IO.Path]::GetExtension($p) } | Format-List"
+
+[[case]]
+type = "random item from red, green, blue"
+id = "objects.random-item"
+line = "ps: $i = @('red, green, blue' -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }); if ($i.Count -eq 0) { 'Type at least one item, separated by commas.' } else { Get-Random -InputObject $i }"
+
+[[case]]
+type = "approved verbs"
+id = "objects.verbs"
+line = "ps: Get-Verb | Select-Object Verb, Group | Sort-Object Group, Verb | Format-Table -AutoSize"

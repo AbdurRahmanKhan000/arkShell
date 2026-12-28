@@ -1,0 +1,217 @@
+# Kubernetes: contexts, namespaces, pods, services, deployments and nodes through kubectl.
+
+[group]
+id = "cluster"
+title = "Kubernetes"
+summary = "Kubernetes contexts, namespaces, pods, services, deployments and nodes through kubectl."
+
+[[command]]
+id = "cluster.current-context"
+name = "cluster current context"
+summary = "Prints the name of the Kubernetes context kubectl is using now, which decides which cluster later commands act on."
+usage = "cluster current context"
+patterns = ["cluster current context", "current cluster context", "current kubernetes context", "which cluster am i using", "active cluster context"]
+examples = ["cluster current context"]
+behind = "Runs `kubectl config current-context`. Nothing is changed."
+run = "kubectl config current-context"
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. No current context may be set yet; check the contexts list and switch to one."
+
+[[command]]
+id = "cluster.contexts"
+name = "cluster contexts"
+summary = "Lists every Kubernetes context in the configuration file, with its cluster, user and namespace; the current one is marked."
+usage = "cluster contexts"
+patterns = ["cluster contexts", "kubernetes contexts", "contexts of cluster", "available cluster contexts", "cluster context list"]
+examples = ["cluster contexts"]
+behind = "Runs `kubectl config get-contexts`. Nothing is changed."
+run = "kubectl config get-contexts"
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+
+[[command]]
+id = "cluster.switch-context"
+name = "switch cluster context"
+summary = "Makes one named Kubernetes context the current one, so later commands act on that cluster and namespace."
+usage = "switch cluster context <context>"
+patterns = ["switch cluster context {context}", "use cluster context {context}", "change cluster context to {context}", "switch kubernetes context {context}", "cluster context {context}"]
+examples = ["switch cluster context minikube"]
+changes = true
+behind = "Runs `kubectl config use-context`. The choice is saved in the configuration file and stays until it is switched again."
+run = "kubectl config use-context {context}"
+slots = { context = "word" }
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+done = "The current cluster context is now {context}."
+fail = "kubectl reported an error. The context name must match one in the cluster contexts list exactly."
+
+[[command]]
+id = "cluster.namespaces"
+name = "cluster namespaces"
+summary = "Lists the namespaces in the current cluster, with their state and age."
+usage = "cluster namespaces"
+patterns = ["cluster namespaces", "kubernetes namespaces", "namespaces in cluster", "namespaces", "cluster namespace list"]
+examples = ["cluster namespaces"]
+behind = "Runs `kubectl get namespaces` against the current context."
+run = "kubectl get namespaces"
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. Check that the current context points at a reachable cluster and that you are signed in to it."
+
+[[command]]
+id = "cluster.pods"
+name = "cluster pods"
+summary = "Lists the pods in the current namespace, with whether each is ready, its state, restarts and age."
+usage = "cluster pods"
+patterns = ["cluster pods", "kubernetes pods", "pods", "pods in current namespace", "running pods in cluster"]
+examples = ["cluster pods"]
+behind = "Runs `kubectl get pods` in the namespace of the current context."
+run = "kubectl get pods"
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. Check that the current context points at a reachable cluster and that you are signed in to it."
+
+[[command]]
+id = "cluster.pods-in-namespace"
+name = "pods in namespace"
+summary = "Lists the pods in one named namespace, with whether each is ready, its state, restarts and age."
+usage = "pods in namespace <namespace>"
+patterns = ["pods in namespace {namespace}", "cluster pods in {namespace}", "pods of namespace {namespace}", "kubernetes pods in {namespace}", "namespace {namespace} pods"]
+examples = ["pods in namespace kube-system"]
+behind = "Runs `kubectl get pods --namespace` for the named namespace, whatever namespace the current context uses."
+run = "kubectl get pods --namespace {namespace}"
+slots = { namespace = "word" }
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. The namespace name must exist in the current cluster; check it with cluster namespaces."
+
+[[command]]
+id = "cluster.services-in-namespace"
+name = "namespace services"
+summary = "Lists the Kubernetes services in one named namespace, with their type, addresses and ports."
+usage = "namespace services <namespace>"
+patterns = ["namespace services {namespace}", "cluster services in {namespace}", "kubernetes services in {namespace}", "namespace {namespace} services", "service list in namespace {namespace}"]
+examples = ["namespace services default"]
+behind = "Runs `kubectl get services --namespace` for the named namespace. These are cluster services, not Windows services."
+run = "kubectl get services --namespace {namespace}"
+slots = { namespace = "word" }
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. The namespace name must exist in the current cluster; check it with cluster namespaces."
+
+[[command]]
+id = "cluster.deployments"
+name = "cluster deployments"
+summary = "Lists the deployments in the current namespace, with how many replicas are ready and up to date."
+usage = "cluster deployments"
+patterns = ["cluster deployments", "kubernetes deployments", "deployments", "deployments in current namespace", "cluster deployment list"]
+examples = ["cluster deployments"]
+behind = "Runs `kubectl get deployments` in the namespace of the current context."
+run = "kubectl get deployments"
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. Check that the current context points at a reachable cluster and that you are signed in to it."
+
+[[command]]
+id = "cluster.nodes"
+name = "cluster nodes"
+summary = "Lists the machines that make up the current cluster, with each node's state, roles and Kubernetes version."
+usage = "cluster nodes"
+patterns = ["cluster nodes", "kubernetes nodes", "nodes in cluster", "cluster machines", "cluster node list"]
+examples = ["cluster nodes"]
+behind = "Runs `kubectl get nodes` against the current context."
+run = "kubectl get nodes"
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. Check that the current context points at a reachable cluster and that you are signed in to it."
+
+[[command]]
+id = "cluster.pod-logs"
+name = "pod logs"
+summary = "Shows the last 50 log lines written by one pod in the current namespace."
+usage = "pod logs <pod>"
+patterns = ["pod logs {pod}", "logs of pod {pod}", "pod log {pod}", "recent logs of pod {pod}", "output of pod {pod}"]
+examples = ["pod logs web-7d9f4c6b5-x2abc"]
+behind = "Runs `kubectl logs --tail 50` for the pod. If the pod has several containers, kubectl asks for a container name and reports an error instead."
+run = "kubectl logs {pod} --tail 50"
+slots = { pod = "word" }
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. The pod must exist in the current namespace, and a pod with several containers needs a container name this command cannot give."
+
+[[command]]
+id = "cluster.describe-pod"
+name = "describe pod"
+summary = "Shows the full detail of one pod in the current namespace: its containers, addresses, state and recent events."
+usage = "describe pod <pod>"
+patterns = ["describe pod {pod}", "pod details {pod}", "details of pod {pod}", "pod information {pod}", "inspect pod {pod}"]
+examples = ["describe pod web-7d9f4c6b5-x2abc"]
+behind = "Runs `kubectl describe pod`. The events at the end usually explain a pod that will not start."
+run = "kubectl describe pod {pod}"
+slots = { pod = "word" }
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. The pod must exist in the current namespace; check its exact name with cluster pods."
+
+[[command]]
+id = "cluster.delete-pod"
+name = "pod delete"
+summary = "Deletes one pod in the current namespace at once."
+usage = "pod delete <pod>"
+patterns = ["pod delete {pod}", "cluster delete pod {pod}", "kubernetes delete pod {pod}", "pod removal {pod}", "named pod delete {pod}"]
+examples = ["pod delete web-7d9f4c6b5-x2abc"]
+risk = "caution"
+warning = "This deletes pod {pod} in the current namespace at once. Connections to it drop and anything it holds only in memory is lost; a controller may start a replacement, but a standalone pod is gone for good."
+changes = true
+behind = "Runs `kubectl delete pod`. A pod owned by a deployment is normally replaced by a fresh one; a standalone pod is not."
+run = "kubectl delete pod {pod}"
+slots = { pod = "word" }
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+done = "Pod {pod} was deleted."
+fail = "kubectl reported an error. The pod must exist in the current namespace; check its exact name with cluster pods."
+
+[[command]]
+id = "cluster.scale-deployment"
+name = "scale deployment"
+summary = "Sets how many replicas of one deployment run in the current namespace."
+usage = "scale deployment <deployment> to <count>"
+patterns = ["scale deployment {deployment} to {count}", "scale deployment {deployment} to {count} replicas", "deployment {deployment} replicas {count}", "change deployment {deployment} replicas to {count}", "cluster scale {deployment} to {count}"]
+examples = ["scale deployment web to 3"]
+risk = "caution"
+warning = "This sets deployment {deployment} to {count} replica(s) in the current namespace. Scaling down ends the extra pods and their connections; scaling to 0 takes it offline until it is scaled back up."
+changes = true
+behind = "Runs `kubectl scale deployment --replicas`. The new count stays in place until it is changed again or the deployment is updated."
+run = "kubectl scale deployment {deployment} --replicas={count}"
+slots = { deployment = "word", count = "number" }
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+done = "Deployment {deployment} was scaled to {count} replica(s)."
+fail = "kubectl reported an error. The deployment must exist in the current namespace; check its exact name with cluster deployments."
+
+[[command]]
+id = "cluster.version"
+name = "cluster version"
+summary = "Prints the kubectl version on this PC and the Kubernetes version of the current cluster."
+usage = "cluster version"
+patterns = ["cluster version", "kubernetes version", "version of cluster", "version information of cluster", "cluster and kubectl versions"]
+examples = ["cluster version"]
+behind = "Runs `kubectl version`, which asks the current cluster for its server version as well as printing the client version."
+run = "kubectl version"
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."
+fail = "kubectl reported an error. The client version may still print above; the server part needs a reachable cluster in the current context."
+
+[[command]]
+id = "cluster.config-path"
+name = "cluster config path"
+summary = "Prints the path of the Kubernetes configuration file kubectl reads, without printing anything inside it."
+usage = "cluster config path"
+patterns = ["cluster config path", "kubernetes config path", "kubeconfig path", "location of cluster config", "cluster configuration file path"]
+examples = ["cluster config path"]
+behind = "Prints the KUBECONFIG environment variable when it is set, and otherwise the default path in your user folder. The file itself is not read, so no credentials in it are shown."
+run = "if ($env:KUBECONFIG) { $env:KUBECONFIG } else { Join-Path $HOME '.kube\\config' }"
+via = "powershell"
+needs = "kubectl"
+needs_message = "kubectl is not installed on this PC. Install kubectl from kubernetes.io, open a new window and try again."

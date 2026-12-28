@@ -87,3 +87,44 @@ patterns = ["colour calibration", "calibrate colours", "calibrate colors", "cali
 examples = ["calibrate screen"]
 behind = "Starts `dccw`, Display Colour Calibration. Nothing is changed until you finish the wizard and keep the new calibration."
 run = "start dccw"
+
+[[command]]
+id = "display.scaling"
+name = "scaling"
+summary = "Shows the text and app scaling of the main screen as a percentage, for example 125 percent."
+usage = "scaling"
+patterns = ["scaling", "screen scaling", "scale factor", "dpi", "dpi scaling", "current scaling", "text size scaling"]
+examples = ["scaling"]
+behind = "Reads the value `AppliedDPI` under `HKCU\\Control Panel\\Desktop\\WindowMetrics` and divides it by 96. Windows writes this value when you sign in, so a change made since then appears after the next sign-in. Nothing is changed."
+run = "$d = (Get-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop\\WindowMetrics' -Name AppliedDPI -ErrorAction SilentlyContinue).AppliedDPI; if ($d) { 'Scaling of the main screen: ' + [int][Math]::Round($d / 96 * 100) + ' percent (' + $d + ' DPI), as it was when you signed in.' } else { 'Windows did not report the scaling value. The Display page of Settings shows it.' }"
+via = "powershell"
+
+[[command]]
+id = "display.cleartype"
+name = "cleartype tuner"
+summary = "Opens the ClearType Text Tuner, which makes text on the screen sharper by letting you pick the samples that look best."
+usage = "cleartype tuner"
+patterns = ["cleartype tuner", "cleartype", "cleartype text tuner", "tune cleartype", "sharper text", "adjust cleartype text"]
+examples = ["cleartype tuner"]
+behind = "Starts `cttune`, the ClearType Text Tuner of Windows. Nothing is changed until you finish the wizard."
+run = "start cttune"
+
+[[command]]
+id = "display.colour-management"
+name = "colour management"
+summary = "Opens Colour Management, where colour profiles are assigned to monitors and printers."
+usage = "colour management"
+patterns = ["colour management", "colour profiles", "monitor colour profile", "icc profiles", "screen colour profile", "launch colour management"]
+examples = ["colour management"]
+behind = "Starts `colorcpl`, the Colour Management window of Windows. Nothing is changed until you change it there."
+run = "start colorcpl"
+
+[[command]]
+id = "display.directx-diagnostic"
+name = "directx diagnostic tool"
+summary = "Opens the DirectX Diagnostic Tool, which reports the DirectX version, graphics memory, display driver and sound driver details."
+usage = "directx diagnostic tool"
+patterns = ["directx diagnostic tool", "directx diagnostics", "directx version", "directx info", "graphics diagnostic tool", "launch directx diagnostic tool"]
+examples = ["directx diagnostic tool"]
+behind = "Starts `dxdiag`. The tool only reads information; the first time, it may ask whether to check that drivers are digitally signed."
+run = "start dxdiag"

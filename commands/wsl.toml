@@ -111,3 +111,84 @@ run = "wsl --unregister {name}"
 slots = { name = "word" }
 needs = "wsl"
 needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+
+[[command]]
+id = "wsl.running"
+name = "running linux distributions"
+summary = "Lists the Linux distributions that are running at the moment."
+usage = "running linux distributions"
+patterns = ["running linux distributions", "running linux distros", "active linux distributions", "which linux distributions are running", "is linux running"]
+examples = ["running linux distributions"]
+behind = "Runs `wsl --list --running`."
+run = "wsl --list --running"
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+
+[[command]]
+id = "wsl.version"
+name = "linux subsystem version"
+summary = "Shows the version of WSL, its Linux kernel and its graphics components."
+usage = "linux subsystem version"
+patterns = ["linux subsystem version", "version of wsl", "version of linux subsystem", "linux kernel version", "kernel version of wsl"]
+examples = ["linux subsystem version"]
+behind = "Runs `wsl --version`. Only the WSL from the Microsoft Store knows this option; the older built-in WSL prints its help text instead."
+run = "wsl --version"
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+fail = "This WSL did not report a version. Bring it up to date with `upgrade linux subsystem` and try again."
+
+[[command]]
+id = "wsl.terminate"
+name = "terminate linux distribution"
+summary = "Stops one running Linux distribution and leaves the others running."
+usage = "terminate linux distribution <name>"
+patterns = ["terminate linux distribution {name}", "terminate linux distro {name}", "halt linux distribution {name}", "shut down linux distribution {name}", "linux stop {name}"]
+examples = ["terminate linux distribution Ubuntu"]
+risk = "caution"
+warning = "This ends the distribution {name} immediately. Every program and terminal open in it is closed and unsaved work there is lost, although its files stay and it starts again when opened."
+changes = true
+behind = "Runs `wsl --terminate` for the distribution."
+run = "wsl --terminate {name}"
+slots = { name = "word" }
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+
+[[command]]
+id = "wsl.update"
+name = "upgrade linux subsystem"
+summary = "Downloads and installs the newest version of WSL and its Linux kernel."
+usage = "upgrade linux subsystem"
+patterns = ["upgrade linux subsystem", "upgrade wsl", "linux subsystem update", "newest version of wsl", "bring wsl up to date"]
+examples = ["upgrade linux subsystem"]
+risk = "caution"
+warning = "This downloads and installs a newer WSL from Microsoft. Windows may ask for administrator permission, and the new version takes effect only after Linux is shut down, which closes open sessions."
+changes = true
+behind = "Runs `wsl --update`. An internet connection is needed. The distributions and their files are not changed."
+run = "wsl --update"
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+
+[[command]]
+id = "wsl.available"
+name = "available linux distributions"
+summary = "Lists the Linux distributions that Microsoft offers for installation, with the names to use."
+usage = "available linux distributions"
+patterns = ["available linux distributions", "available linux distros", "linux distributions to install", "linux distributions online", "which linux distributions can be installed"]
+examples = ["available linux distributions"]
+behind = "Runs `wsl --list --online`. An internet connection is needed. Use a name from the NAME column with `add linux distribution`."
+run = "wsl --list --online"
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."
+
+[[command]]
+id = "wsl.home"
+name = "linux home folder"
+summary = "Opens the home folder of the default Linux distribution in File Explorer."
+usage = "linux home folder"
+patterns = ["linux home folder", "linux home in explorer", "browse linux home", "explore linux home", "linux files in explorer", "linux home"]
+examples = ["linux home folder"]
+changes = true
+behind = "Runs `wsl --cd ~ -e explorer.exe .`, which starts the default distribution if needed and asks Explorer to open its home folder."
+run = "wsl --cd ~ -e explorer.exe ."
+needs = "wsl"
+needs_message = "Windows Subsystem for Linux is not available on this PC. It needs Windows 10 version 2004 or newer; turn it on with `wsl --install` in an administrator window."

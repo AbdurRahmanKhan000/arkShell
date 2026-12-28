@@ -96,3 +96,27 @@ changes = true
 behind = "Sends the Volume Down key five times, exactly like pressing the volume key on a keyboard. Each press lowers the volume by two."
 run = "$w = New-Object -ComObject WScript.Shell; 1..5 | ForEach-Object { $w.SendKeys([char]174) }; 'Volume lowered by about 10 percent.'"
 via = "powershell"
+
+[[command]]
+id = "audio.audio-service"
+name = "audio service"
+summary = "Shows whether the two Windows services that sound depends on are running."
+usage = "audio service"
+patterns = ["audio service", "audio service status", "sound service", "sound service status", "is audio service running", "windows audio status"]
+examples = ["audio service"]
+behind = "Reads the services Windows Audio (`Audiosrv`) and Windows Audio Endpoint Builder (`AudioEndpointBuilder`) with `Get-Service`. Nothing is changed."
+run = "Get-Service -Name Audiosrv, AudioEndpointBuilder | Select-Object Name, DisplayName, Status, StartType | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "audio.set-volume"
+name = "set volume"
+summary = "Sets the main volume of the PC to a percentage from 0 to 100, in steps of two."
+usage = "volume <percent>"
+patterns = ["volume {level}", "volume {level} percent", "volume to {level}", "volume to {level} percent", "change volume to {level}", "change volume to {level} percent", "sound volume {level}", "adjust volume to {level}", "adjust volume to {level} percent"]
+examples = ["volume 40"]
+changes = true
+behind = "Sends the Volume Down key fifty times to reach zero and then the Volume Up key until the level is reached. Each key press moves the volume by two, so an odd number is rounded down. A value above 100 is treated as 100."
+run = "$w = New-Object -ComObject WScript.Shell; $v = [Math]::Min(100, {level} ); 1..50 | ForEach-Object { $w.SendKeys([char]174) }; $n = [int][Math]::Floor($v / 2); if ($n -gt 0) { 1..$n | ForEach-Object { $w.SendKeys([char]175) } }; 'Volume set to about ' + ($n * 2) + ' percent.'"
+via = "powershell"
+slots = { level = "number" }

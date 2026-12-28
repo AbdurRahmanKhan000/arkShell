@@ -132,3 +132,131 @@ behind = "Runs `docker system prune --force`. Force only skips Docker's own yes/
 run = "docker system prune --force"
 needs = "docker"
 needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+
+[[command]]
+id = "docker.restart"
+name = "container restart"
+summary = "Stops one container and starts it again."
+usage = "restart container <container>"
+patterns = ["restart container {container}", "container restart {container}", "reboot container {container}", "bounce container {container}", "reload container {container}"]
+examples = ["restart container web"]
+risk = "caution"
+warning = "This stops and restarts the container {container}. Its service is unavailable for a few seconds, open connections to it are cut and anything it kept only in memory is gone."
+changes = true
+behind = "Runs `docker restart` for the container."
+run = "docker restart {container}"
+slots = { container = "word" }
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+done = "The container {container} was restarted."
+
+[[command]]
+id = "docker.remove-image"
+name = "image remove"
+summary = "Deletes one Docker image from this PC."
+usage = "image remove <image>"
+patterns = ["image remove {image}", "image delete {image}", "drop image {image}", "container image remove {image}", "get rid of image {image}"]
+examples = ["image remove nginx:latest"]
+risk = "caution"
+warning = "This deletes the image {image} from this PC. To use it again it must be downloaded or built again, which fails for an image that exists nowhere else, and Docker refuses while a container uses it."
+changes = true
+behind = "Runs `docker rmi` without force. The name with its tag, or the image ID, can be given."
+run = "docker rmi {image}"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+
+[[command]]
+id = "docker.disk"
+name = "container disk use"
+summary = "Shows how much disk space Docker uses for images, containers, volumes and build cache, and how much can be freed."
+usage = "container disk use"
+patterns = ["container disk use", "container disk usage", "disk space used by docker", "disk use of docker", "space used by docker", "how much space does docker use"]
+examples = ["container disk use"]
+behind = "Runs `docker system df`."
+run = "docker system df"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+
+[[command]]
+id = "docker.networks"
+name = "container networks"
+summary = "Lists the Docker networks on this PC with their driver."
+usage = "container networks"
+patterns = ["container networks", "networks of docker", "networks in docker", "container network list"]
+examples = ["container networks"]
+behind = "Runs `docker network ls`."
+run = "docker network ls"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+
+[[command]]
+id = "docker.volumes"
+name = "container volumes"
+summary = "Lists the Docker volumes, the storage that outlives containers, on this PC."
+usage = "container volumes"
+patterns = ["container volumes", "volumes of docker", "volumes in docker", "container volume list", "container storage volumes"]
+examples = ["container volumes"]
+behind = "Runs `docker volume ls`."
+run = "docker volume ls"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+
+[[command]]
+id = "docker.info"
+name = "container engine info"
+summary = "Shows whether the Docker engine is running, its version and how many containers and images it holds."
+usage = "container engine info"
+patterns = ["container engine info", "container engine status", "info about docker", "status of docker", "version of docker", "is docker running"]
+examples = ["container engine info", "is docker running"]
+behind = "Runs `docker info`, which reports the client and, when Docker Desktop is running, the engine."
+run = "docker info"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+fail = "The Docker engine did not answer. Start Docker Desktop, wait until it has finished loading and try again."
+
+[[command]]
+id = "docker.compose-up"
+name = "compose up"
+summary = "Starts the services of the Compose project in the current folder in the background."
+usage = "compose up"
+patterns = ["compose up", "compose project up", "bring up compose project", "launch compose project", "compose start services"]
+examples = ["compose up"]
+risk = "caution"
+warning = "This starts every service in this folder's Compose file. Missing images are downloaded or built, which can take time and disk space, and the ports named in the file are opened on this PC."
+changes = true
+behind = "Runs `docker compose up --detach` (Compose version 2). It needs a compose.yaml or docker-compose.yml file in the current folder."
+run = "docker compose up --detach"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+fail = "Docker Compose reported an error. Check that Docker Desktop is running and that the current folder holds a Compose file."
+
+[[command]]
+id = "docker.compose-down"
+name = "compose down"
+summary = "Stops the services of the Compose project in the current folder and removes their containers and networks."
+usage = "compose down"
+patterns = ["compose down", "compose project down", "bring down compose project", "tear down compose project", "take down compose project"]
+examples = ["compose down"]
+risk = "caution"
+warning = "This stops this folder's Compose services and deletes their containers and networks, so files written inside those containers are lost. Named volumes and images are kept."
+changes = true
+behind = "Runs `docker compose down` (Compose version 2) without the volumes option."
+run = "docker compose down"
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+fail = "Docker Compose reported an error. Check that Docker Desktop is running and that the current folder holds a Compose file."
+
+[[command]]
+id = "docker.shell"
+name = "shell in container"
+summary = "Opens a command line inside a running container."
+usage = "shell in container <container>"
+patterns = ["shell in container {container}", "container shell {container}", "enter container {container}", "terminal in container {container}", "step into container {container}", "command line in container {container}"]
+examples = ["shell in container web"]
+changes = true
+behind = "Runs `docker exec -it` with the program `sh`, which nearly every Linux image contains. Type `exit` to come back. Commands typed there act inside the container."
+run = "docker exec -it {container} sh"
+slots = { container = "word" }
+needs = "docker"
+needs_message = "Docker is not installed on this PC. Install Docker Desktop from docker.com, open a new window and try again."
+fail = "The shell could not be opened or ended with an error. The container must be running and must contain the program sh."

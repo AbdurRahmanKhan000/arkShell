@@ -1,0 +1,144 @@
+[[case]]
+type = "downloads folder"
+id = "folders.downloads"
+line = "cmd: explorer.exe shell:Downloads"
+
+[[case]]
+type = "documents folder"
+id = "folders.documents"
+line = "cmd: explorer.exe shell:Personal"
+
+[[case]]
+type = "desktop folder"
+id = "folders.desktop"
+line = "cmd: explorer.exe shell:Desktop"
+
+[[case]]
+type = "pictures folder"
+id = "folders.pictures"
+line = "cmd: explorer.exe \"shell:My Pictures\""
+
+[[case]]
+type = "music folder"
+id = "folders.music"
+line = "cmd: explorer.exe \"shell:My Music\""
+
+[[case]]
+type = "videos folder"
+id = "folders.videos"
+line = "cmd: explorer.exe \"shell:My Video\""
+
+[[case]]
+type = "recent files folder"
+id = "folders.recent"
+line = "cmd: explorer.exe shell:Recent"
+
+[[case]]
+type = "home folder"
+id = "folders.home"
+line = "cmd: explorer.exe shell:Profile"
+
+[[case]]
+type = "temp folder"
+id = "folders.temp"
+line = "cmd: explorer.exe \"%TEMP%\""
+
+[[case]]
+type = "appdata folder"
+id = "folders.appdata"
+line = "cmd: explorer.exe shell:AppData"
+
+[[case]]
+type = "program files folder"
+id = "folders.program-files"
+line = "cmd: explorer.exe shell:ProgramFiles"
+
+[[case]]
+type = "windows folder"
+id = "folders.windows"
+line = "cmd: explorer.exe shell:Windows"
+
+[[case]]
+type = "recent files"
+id = "folders.recent-list"
+line = "ps: $d = Join-Path $env:APPDATA 'Microsoft\\Windows\\Recent'; if (Test-Path -LiteralPath $d) { $shell = New-Object -ComObject WScript.Shell; Get-ChildItem -LiteralPath $d -Filter '*.lnk' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 20 | ForEach-Object { $target = ''; try { $target = $shell.CreateShortcut($_.FullName).TargetPath } catch { }; [PSCustomObject]@{ Name = $_.BaseName; 'Last opened' = $_.LastWriteTime; Target = $target } } | Format-Table -AutoSize } else { 'Windows has not recorded any recent files for this account yet.' }"
+
+[[case]]
+type = "folder paths"
+id = "folders.paths"
+line = "ps: $dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $items = [ordered]@{ 'Downloads' = $dl; 'Documents' = [Environment]::GetFolderPath('MyDocuments'); 'Desktop' = [Environment]::GetFolderPath('Desktop'); 'Pictures' = [Environment]::GetFolderPath('MyPictures'); 'Music' = [Environment]::GetFolderPath('MyMusic'); 'Videos' = [Environment]::GetFolderPath('MyVideos'); 'Home' = [Environment]::GetFolderPath('UserProfile'); 'AppData (roaming)' = [Environment]::GetFolderPath('ApplicationData'); 'Program Files' = [Environment]::GetFolderPath('ProgramFiles'); 'Windows' = [Environment]::GetFolderPath('Windows'); 'Temp' = [IO.Path]::GetTempPath() }; $items.GetEnumerator() | ForEach-Object { [PSCustomObject]@{ Folder = $_.Key; Path = $_.Value } } | Format-Table -AutoSize"
+
+[[case]]
+type = "website status github.com"
+id = "web.status"
+line = "ps: $u = 'github.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; function Get-Response($address, $method) { $q = [Net.HttpWebRequest]::Create($address); $q.Method = $method; $q.Timeout = 15000; $q.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $q.AllowAutoRedirect = $true; $q.MaximumAutomaticRedirections = 10; try { return $q.GetResponse() } catch [Net.WebException] { if ($_.Exception.Response) { return $_.Exception.Response }; throw } }; try { $r = Get-Response $u 'HEAD'; if ([int]$r.StatusCode -eq 405 -or [int]$r.StatusCode -eq 501) { $r.Close(); $r = Get-Response $u 'GET' }; Write-Output (([int]$r.StatusCode).ToString() + ' ' + $r.StatusDescription); Write-Output ('Final address: ' + $r.ResponseUri.AbsoluteUri); $r.Close() } catch { 'Could not reach ' + $u + ': ' + $_.Exception.Message }"
+
+[[case]]
+type = "is example.com down"
+id = "web.status"
+line = "ps: $u = 'example.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; function Get-Response($address, $method) { $q = [Net.HttpWebRequest]::Create($address); $q.Method = $method; $q.Timeout = 15000; $q.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $q.AllowAutoRedirect = $true; $q.MaximumAutomaticRedirections = 10; try { return $q.GetResponse() } catch [Net.WebException] { if ($_.Exception.Response) { return $_.Exception.Response }; throw } }; try { $r = Get-Response $u 'HEAD'; if ([int]$r.StatusCode -eq 405 -or [int]$r.StatusCode -eq 501) { $r.Close(); $r = Get-Response $u 'GET' }; Write-Output (([int]$r.StatusCode).ToString() + ' ' + $r.StatusDescription); Write-Output ('Final address: ' + $r.ResponseUri.AbsoluteUri); $r.Close() } catch { 'Could not reach ' + $u + ': ' + $_.Exception.Message }"
+
+[[case]]
+type = "website response time github.com"
+id = "web.response-time"
+line = "ps: $u = 'github.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; function Get-Response($address, $method) { $q = [Net.HttpWebRequest]::Create($address); $q.Method = $method; $q.Timeout = 15000; $q.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $q.AllowAutoRedirect = $true; $q.MaximumAutomaticRedirections = 10; try { return $q.GetResponse() } catch [Net.WebException] { if ($_.Exception.Response) { return $_.Exception.Response }; throw } }; $sw = [Diagnostics.Stopwatch]::StartNew(); try { $r = Get-Response $u 'HEAD'; if ([int]$r.StatusCode -eq 405 -or [int]$r.StatusCode -eq 501) { $r.Close(); $r = Get-Response $u 'GET' }; $sw.Stop(); Write-Output ($sw.ElapsedMilliseconds.ToString() + ' ms, status ' + [int]$r.StatusCode + ' ' + $r.StatusDescription); $r.Close() } catch { 'Could not reach ' + $u + ': ' + $_.Exception.Message }"
+
+[[case]]
+type = "page title example.com"
+id = "web.title"
+line = "ps: $u = 'example.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 20 -MaximumRedirection 10 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $html = $r.Content; $m = [regex]::Match($html, '(?is)<title[^>]*>(.*?)</title>'); if ($m.Success) { [Net.WebUtility]::HtmlDecode(($m.Groups[1].Value -replace '\\s+', ' ').Trim()) } else { 'No page title was found at ' + $r.BaseResponse.ResponseUri.AbsoluteUri } } catch { if ($_.Exception.Response) { 'The server answered ' + [int]$_.Exception.Response.StatusCode + ' ' + $_.Exception.Response.StatusDescription + ' for ' + $u } else { 'Could not reach ' + $u + ': ' + $_.Exception.Message } }"
+
+[[case]]
+type = "website headers example.com"
+id = "web.headers"
+line = "ps: $u = 'example.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; function Get-Response($address, $method) { $q = [Net.HttpWebRequest]::Create($address); $q.Method = $method; $q.Timeout = 15000; $q.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $q.AllowAutoRedirect = $true; $q.MaximumAutomaticRedirections = 10; try { return $q.GetResponse() } catch [Net.WebException] { if ($_.Exception.Response) { return $_.Exception.Response }; throw } }; try { $r = Get-Response $u 'HEAD'; if ([int]$r.StatusCode -eq 405 -or [int]$r.StatusCode -eq 501) { $r.Close(); $r = Get-Response $u 'GET' }; Write-Output (([int]$r.StatusCode).ToString() + ' ' + $r.StatusDescription + '  ' + $r.ResponseUri.AbsoluteUri); $r.Headers.AllKeys | Sort-Object | ForEach-Object { $_ + ': ' + $r.Headers[$_] }; $r.Close() } catch { 'Could not reach ' + $u + ': ' + $_.Exception.Message }"
+
+[[case]]
+type = "website redirects http://github.com"
+id = "web.redirects"
+line = "ps: $u = 'http://github.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; try { $address = $u; $method = 'HEAD'; for ($i = 0; $i -lt 10; $i++) { $q = [Net.HttpWebRequest]::Create($address); $q.Method = $method; $q.Timeout = 15000; $q.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $q.AllowAutoRedirect = $false; try { $r = $q.GetResponse() } catch [Net.WebException] { if (-not $_.Exception.Response) { throw }; $r = $_.Exception.Response }; $code = [int]$r.StatusCode; if (($code -eq 405 -or $code -eq 501) -and $method -eq 'HEAD') { $r.Close(); $method = 'GET'; $i--; continue }; $loc = $r.Headers['Location']; Write-Output ($code.ToString() + '  ' + $address); $r.Close(); if ($loc -and $code -ge 300 -and $code -lt 400) { $address = (New-Object Uri((New-Object Uri($address)), $loc)).AbsoluteUri; $method = 'HEAD' } else { break } } } catch { 'Could not reach ' + $u + ': ' + $_.Exception.Message }"
+
+[[case]]
+type = "download size of https://example.com/report.pdf"
+id = "web.download-size"
+line = "ps: $u = 'https://example.com/report.pdf'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; function Get-Response($address, $method) { $q = [Net.HttpWebRequest]::Create($address); $q.Method = $method; $q.Timeout = 15000; $q.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $q.AllowAutoRedirect = $true; $q.MaximumAutomaticRedirections = 10; try { return $q.GetResponse() } catch [Net.WebException] { if ($_.Exception.Response) { return $_.Exception.Response }; throw } }; try { $r = Get-Response $u 'HEAD'; if ([int]$r.StatusCode -eq 405 -or [int]$r.StatusCode -eq 501) { $r.Close(); $r = Get-Response $u 'GET' }; if ($r.ContentLength -ge 0) { Write-Output ('Size: ' + $r.ContentLength + ' bytes (' + [math]::Round($r.ContentLength / 1MB, 2) + ' MB)') } else { Write-Output 'The server did not report a size in advance.' }; Write-Output ('Type: ' + $r.ContentType); $r.Close() } catch { 'Could not reach ' + $u + ': ' + $_.Exception.Message }"
+
+[[case]]
+type = "download file from https://example.com/report.pdf"
+id = "web.download"
+line = "ps: $u = 'https://example.com/report.pdf'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; $name = [IO.Path]::GetFileName([Uri]::UnescapeDataString($uri.Segments[-1])); if (-not $name) { 'The address does not end with a file name. Use the download file as command to choose a name.'; return }; if (Test-Path -LiteralPath $name) { 'A file named ' + $name + ' already exists in this folder, so nothing was downloaded.'; return }; try { Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 300 -MaximumRedirection 10 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' -OutFile $name; $f = Get-Item -LiteralPath $name; 'Saved ' + $f.FullName + ' (' + [math]::Round($f.Length / 1KB, 1) + ' KB)' } catch { if ($_.Exception.Response) { 'The server answered ' + [int]$_.Exception.Response.StatusCode + ' ' + $_.Exception.Response.StatusDescription + ' for ' + $u } else { 'Could not reach ' + $u + ': ' + $_.Exception.Message } }"
+
+[[case]]
+type = "download https://example.com/report.pdf as monthly report.pdf"
+id = "web.download-as"
+line = "ps: $u = 'https://example.com/report.pdf'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; $name = 'monthly report.pdf'; if ($name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { 'That is not a plain file name: ' + $name; return }; try { Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 300 -MaximumRedirection 10 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' -OutFile $name; $f = Get-Item -LiteralPath $name; 'Saved ' + $f.FullName + ' (' + [math]::Round($f.Length / 1KB, 1) + ' KB)' } catch { if ($_.Exception.Response) { 'The server answered ' + [int]$_.Exception.Response.StatusCode + ' ' + $_.Exception.Response.StatusDescription + ' for ' + $u } else { 'Could not reach ' + $u + ': ' + $_.Exception.Message } }"
+
+[[case]]
+type = "does page example.com contain example domain"
+id = "web.contains"
+line = "ps: $u = 'example.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; $needle = 'example domain'; try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 20 -MaximumRedirection 10 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $html = $r.Content; $count = ([regex]::Matches($html, [regex]::Escape($needle), 'IgnoreCase')).Count; if ($count -gt 0) { 'Found ' + $count + ' time(s) on ' + $r.BaseResponse.ResponseUri.AbsoluteUri } else { 'Not found on ' + $r.BaseResponse.ResponseUri.AbsoluteUri } } catch { if ($_.Exception.Response) { 'The server answered ' + [int]$_.Exception.Response.StatusCode + ' ' + $_.Exception.Response.StatusDescription + ' for ' + $u } else { 'Could not reach ' + $u + ': ' + $_.Exception.Message } }"
+
+[[case]]
+type = "search page example.com for welcome"
+id = "web.contains"
+line = "ps: $u = 'example.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; $needle = 'welcome'; try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 20 -MaximumRedirection 10 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $html = $r.Content; $count = ([regex]::Matches($html, [regex]::Escape($needle), 'IgnoreCase')).Count; if ($count -gt 0) { 'Found ' + $count + ' time(s) on ' + $r.BaseResponse.ResponseUri.AbsoluteUri } else { 'Not found on ' + $r.BaseResponse.ResponseUri.AbsoluteUri } } catch { if ($_.Exception.Response) { 'The server answered ' + [int]$_.Exception.Response.StatusCode + ' ' + $_.Exception.Response.StatusDescription + ' for ' + $u } else { 'Could not reach ' + $u + ': ' + $_.Exception.Message } }"
+
+[[case]]
+type = "links on page example.com"
+id = "web.links"
+line = "ps: $u = 'example.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 20 -MaximumRedirection 10 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $html = $r.Content; $base = $r.BaseResponse.ResponseUri; $links = @($r.Links | ForEach-Object { $_.href } | Where-Object { $_ } | ForEach-Object { try { (New-Object Uri($base, $_)).AbsoluteUri } catch { } } | Where-Object { $_ -match '^https?://' } | Sort-Object -Unique); if ($links.Count -eq 0) { 'No links were found on that page. Links built by scripts are not seen by this check.' } else { $links | Select-Object -First 50; if ($links.Count -gt 50) { '... and ' + ($links.Count - 50) + ' more links' } } } catch { if ($_.Exception.Response) { 'The server answered ' + [int]$_.Exception.Response.StatusCode + ' ' + $_.Exception.Response.StatusDescription + ' for ' + $u } else { 'Could not reach ' + $u + ': ' + $_.Exception.Message } }"
+
+[[case]]
+type = "broken links on page example.com"
+id = "web.broken-links"
+line = "ps: $u = 'example.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 20 -MaximumRedirection 10 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $html = $r.Content; $base = $r.BaseResponse.ResponseUri; $links = @($r.Links | ForEach-Object { $_.href } | Where-Object { $_ } | ForEach-Object { try { (New-Object Uri($base, $_)).AbsoluteUri } catch { } } | Where-Object { $_ -match '^https?://' } | Sort-Object -Unique); $check = @($links | Select-Object -First 20); $broken = 0; foreach ($link in $check) { $code = 0; try { $q = [Net.HttpWebRequest]::Create($link); $q.Method = 'HEAD'; $q.Timeout = 8000; $q.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $resp = $q.GetResponse(); $code = [int]$resp.StatusCode; $resp.Close() } catch [Net.WebException] { if ($_.Exception.Response) { $code = [int]$_.Exception.Response.StatusCode; $_.Exception.Response.Close() } }; if ($code -ge 400 -or $code -eq 0) { $broken++; if ($code -eq 0) { 'No answer  ' + $link } else { $code.ToString() + '  ' + $link } } }; if ($check.Count -eq 0) { 'No links were found on that page to check.' } else { 'Checked ' + $check.Count + ' link(s): ' + $broken + ' broken.' } } catch { if ($_.Exception.Response) { 'The server answered ' + [int]$_.Exception.Response.StatusCode + ' ' + $_.Exception.Response.StatusDescription + ' for ' + $u } else { 'Could not reach ' + $u + ': ' + $_.Exception.Message } }"
+
+[[case]]
+type = "page text example.com"
+id = "web.page-text"
+line = "ps: $u = 'example.com'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 20 -MaximumRedirection 10 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; $html = $r.Content; $nl = [Environment]::NewLine; $t = $html -replace '(?is)<script.*?</script>', ' ' -replace '(?is)<style.*?</style>', ' ' -replace '(?i)</(p|div|li|h[1-6]|tr|section|article)>', $nl -replace '<[^>]+>', ' '; $t = [Net.WebUtility]::HtmlDecode($t); $lines = @($t -split '\\r?\\n' | ForEach-Object { ($_ -replace '\\s+', ' ').Trim() } | Where-Object { $_ }); if ($lines.Count -eq 0) { 'No readable text was found on that page.' } else { $lines | Select-Object -First 80; if ($lines.Count -gt 80) { '... (first 80 lines shown)' } } } catch { if ($_.Exception.Response) { 'The server answered ' + [int]$_.Exception.Response.StatusCode + ' ' + $_.Exception.Response.StatusDescription + ' for ' + $u } else { 'Could not reach ' + $u + ': ' + $_.Exception.Message } }"
+
+[[case]]
+type = "json from https://api.github.com/repos/PowerShell/PowerShell"
+id = "web.json"
+line = "ps: $u = 'https://api.github.com/repos/PowerShell/PowerShell'; if ($u -notmatch '^https?://') { if ($u -match '^[a-z][a-z0-9+.-]*://') { 'Only http and https addresses are supported: ' + $u; return }; $u = 'https://' + $u }; $uri = $null; if (-not [Uri]::TryCreate($u, [UriKind]::Absolute, [ref]$uri) -or -not $uri.Host) { 'That does not look like a website address: ' + $u; return }; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; try { $data = Invoke-RestMethod -Uri $u -TimeoutSec 20 -UserAgent 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'; if ($data -is [string]) { $data } else { $data | ConvertTo-Json -Depth 6 } } catch { if ($_.Exception.Response) { 'The server answered ' + [int]$_.Exception.Response.StatusCode + ' ' + $_.Exception.Response.StatusDescription + ' for ' + $u } else { 'Could not reach ' + $u + ': ' + $_.Exception.Message } }"

@@ -269,3 +269,208 @@ line = "cmd: git clean --dry-run -d"
 type = "what would clean delete"
 id = "gitflow.clean-preview"
 line = "cmd: git clean --dry-run -d"
+
+[[case]]
+type = "restart container web"
+id = "docker.restart"
+line = "cmd: docker restart web"
+
+[[case]]
+type = "image remove nginx:latest"
+id = "docker.remove-image"
+line = "cmd: docker rmi \"nginx:latest\""
+
+[[case]]
+type = "drop image ghcr.io/example/app:1.2"
+id = "docker.remove-image"
+line = "cmd: docker rmi \"ghcr.io/example/app:1.2\""
+
+[[case]]
+type = "container disk use"
+id = "docker.disk"
+line = "cmd: docker system df"
+
+[[case]]
+type = "how much space does docker use"
+id = "docker.disk"
+line = "cmd: docker system df"
+
+[[case]]
+type = "container networks"
+id = "docker.networks"
+line = "cmd: docker network ls"
+
+[[case]]
+type = "container volumes"
+id = "docker.volumes"
+line = "cmd: docker volume ls"
+
+[[case]]
+type = "container engine info"
+id = "docker.info"
+line = "cmd: docker info"
+
+[[case]]
+type = "is docker running"
+id = "docker.info"
+line = "cmd: docker info"
+
+[[case]]
+type = "compose up"
+id = "docker.compose-up"
+line = "cmd: docker compose up --detach"
+
+[[case]]
+type = "compose down"
+id = "docker.compose-down"
+line = "cmd: docker compose down"
+
+[[case]]
+type = "tear down compose project"
+id = "docker.compose-down"
+line = "cmd: docker compose down"
+
+[[case]]
+type = "shell in container web"
+id = "docker.shell"
+line = "cmd: docker exec -it web sh"
+
+[[case]]
+type = "enter container web"
+id = "docker.shell"
+line = "cmd: docker exec -it web sh"
+
+[[case]]
+type = "unmerged branches"
+id = "gitflow.unmerged"
+line = "cmd: git --no-pager branch --no-merged"
+
+[[case]]
+type = "branches not merged"
+id = "gitflow.unmerged"
+line = "cmd: git --no-pager branch --no-merged"
+
+[[case]]
+type = "search code history for apiKey"
+id = "gitflow.search-history"
+line = "cmd: git --no-pager log --oneline -S \"apiKey\""
+
+[[case]]
+type = "when was connect to database added"
+id = "gitflow.search-history"
+line = "cmd: git --no-pager log --oneline -S \"connect to database\""
+
+[[case]]
+type = "stash list"
+id = "gitflow.stash-list"
+line = "cmd: git --no-pager stash list"
+
+[[case]]
+type = "change remote address to https://github.com/example/project.git"
+id = "gitflow.set-remote"
+line = "cmd: git remote set-url origin \"https://github.com/example/project.git\""
+
+[[case]]
+type = "point origin to git@github.com:example/project.git"
+id = "gitflow.set-remote"
+line = "cmd: git remote set-url origin \"git@github.com:example/project.git\""
+
+[[case]]
+type = "fetch all"
+id = "gitflow.fetch-all"
+line = "cmd: git fetch --all"
+
+[[case]]
+type = "repository size"
+id = "gitflow.size"
+line = "cmd: git count-objects -v -H"
+
+[[case]]
+type = "how big is this repo"
+id = "gitflow.size"
+line = "cmd: git count-objects -v -H"
+
+[[case]]
+type = "project security audit"
+id = "runtimes.project-audit"
+line = "cmd: npm audit"
+
+[[case]]
+type = "package cache of node"
+id = "runtimes.npm-cache"
+line = "ps: $c = npm.cmd config get cache; $m = Get-ChildItem -LiteralPath $c -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum; [pscustomobject]@{ Folder = $c; Files = $m.Count; SizeMB = [math]::Round($m.Sum / 1MB, 1) } | Format-List"
+
+[[case]]
+type = "size of npm cache"
+id = "runtimes.npm-cache"
+line = "ps: $c = npm.cmd config get cache; $m = Get-ChildItem -LiteralPath $c -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum; [pscustomobject]@{ Folder = $c; Files = $m.Count; SizeMB = [math]::Round($m.Sum / 1MB, 1) } | Format-List"
+
+[[case]]
+type = "installed pythons"
+id = "runtimes.pythons"
+line = "ps: python --version; Get-Command python, python3, py -CommandType Application -All -ErrorAction SilentlyContinue | Select-Object Name, Version, Source | Format-Table -AutoSize; if (Get-Command py -CommandType Application -ErrorAction SilentlyContinue) { 'Versions known to the Python launcher:'; py -0p }"
+
+[[case]]
+type = "location of python"
+id = "runtimes.pythons"
+line = "ps: python --version; Get-Command python, python3, py -CommandType Application -All -ErrorAction SilentlyContinue | Select-Object Name, Version, Source | Format-Table -AutoSize; if (Get-Command py -CommandType Application -ErrorAction SilentlyContinue) { 'Versions known to the Python launcher:'; py -0p }"
+
+[[case]]
+type = "package cache of python"
+id = "runtimes.pip-cache"
+line = "cmd: pip cache info"
+
+[[case]]
+type = "serve folder on port 8000"
+id = "runtimes.web-server"
+line = "cmd: python -m http.server 8000"
+
+[[case]]
+type = "local web server on port 5500"
+id = "runtimes.web-server"
+line = "cmd: python -m http.server 5500"
+
+[[case]]
+type = "running linux distributions"
+id = "wsl.running"
+line = "cmd: wsl --list --running"
+
+[[case]]
+type = "linux subsystem version"
+id = "wsl.version"
+line = "cmd: wsl --version"
+
+[[case]]
+type = "terminate linux distribution Ubuntu"
+id = "wsl.terminate"
+line = "cmd: wsl --terminate Ubuntu"
+
+[[case]]
+type = "shut down linux distribution Debian"
+id = "wsl.terminate"
+line = "cmd: wsl --terminate Debian"
+
+[[case]]
+type = "upgrade linux subsystem"
+id = "wsl.update"
+line = "cmd: wsl --update"
+
+[[case]]
+type = "upgrade wsl"
+id = "wsl.update"
+line = "cmd: wsl --update"
+
+[[case]]
+type = "available linux distributions"
+id = "wsl.available"
+line = "cmd: wsl --list --online"
+
+[[case]]
+type = "linux home folder"
+id = "wsl.home"
+line = "cmd: wsl --cd ~ -e explorer.exe ."
+
+[[case]]
+type = "linux home"
+id = "wsl.home"
+line = "cmd: wsl --cd ~ -e explorer.exe ."

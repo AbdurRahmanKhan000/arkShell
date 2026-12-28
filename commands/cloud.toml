@@ -1,0 +1,180 @@
+# Cloud accounts: GitHub, Azure, AWS and Google Cloud sign-in and account detail.
+
+[group]
+id = "cloud"
+title = "Cloud accounts"
+summary = "GitHub, Azure, AWS and Google Cloud account and project detail."
+
+[[command]]
+id = "cloud.github-account"
+name = "github account"
+summary = "Prints the GitHub account you are signed in as, with its name, page address, public repository count and follower counts."
+usage = "github account"
+patterns = ["github account", "github profile", "github account details", "which github account", "signed in github account"]
+examples = ["github account"]
+behind = "Runs `gh api user` and prints the account fields as a short list. No token or password is shown."
+run = "gh api user | ConvertFrom-Json | Format-List login, name, html_url, public_repos, followers, following"
+via = "powershell"
+needs = "gh"
+needs_message = "The GitHub CLI (gh) is not installed on this PC. Install it from cli.github.com, open a new window and try again."
+fail = "GitHub reported an error. You may not be signed in; run the raw line `gh auth login` in a terminal, then try again."
+
+[[command]]
+id = "cloud.github-sign-in-status"
+name = "github sign in status"
+summary = "Shows whether the GitHub CLI is signed in, to which account and host, and which permissions the sign-in holds."
+usage = "github sign in status"
+patterns = ["github sign in status", "github login status", "github authentication status", "am i signed in to github", "github connection status"]
+examples = ["github sign in status"]
+behind = "Runs `gh auth status`. The token itself is never printed, only its type and permissions."
+run = "gh auth status"
+needs = "gh"
+needs_message = "The GitHub CLI (gh) is not installed on this PC. Install it from cli.github.com, open a new window and try again."
+fail = "GitHub reported an error. You may not be signed in; run the raw line `gh auth login` in a terminal, then try again."
+
+[[command]]
+id = "cloud.github-repos"
+name = "github repos"
+summary = "Lists up to 30 repositories owned by the GitHub account you are signed in as, with visibility and last update."
+usage = "github repos"
+patterns = ["github repos", "github repositories", "repos on github", "repositories on github", "github repo list"]
+examples = ["github repos"]
+behind = "Runs `gh repo list --limit 30`, which lists repositories of the signed-in account. Repositories you only collaborate on are not included."
+run = "gh repo list --limit 30"
+needs = "gh"
+needs_message = "The GitHub CLI (gh) is not installed on this PC. Install it from cli.github.com, open a new window and try again."
+fail = "GitHub reported an error. You may not be signed in; run the raw line `gh auth login` in a terminal, then try again."
+
+[[command]]
+id = "cloud.github-notifications"
+name = "github notifications count"
+summary = "Prints how many unread GitHub notifications are waiting, checking at most the first 100."
+usage = "github notifications count"
+patterns = ["github notifications count", "github notifications", "unread github notifications", "how many github notifications", "github notification count"]
+examples = ["github notifications count"]
+behind = "Runs `gh api notifications` with a page size of 100 and prints only the count, so a result of 100 can mean 100 or more. Nothing is marked as read."
+run = "gh api notifications?per_page=100 --jq length"
+needs = "gh"
+needs_message = "The GitHub CLI (gh) is not installed on this PC. Install it from cli.github.com, open a new window and try again."
+fail = "GitHub reported an error. You may not be signed in; run the raw line `gh auth login` in a terminal, then try again."
+
+[[command]]
+id = "cloud.azure-account"
+name = "azure account"
+summary = "Prints the Azure subscription currently in use, with its name, tenant and state."
+usage = "azure account"
+patterns = ["azure account", "current azure subscription", "azure account details", "which azure subscription", "active azure account"]
+examples = ["azure account"]
+behind = "Runs `az account show`. Later Azure commands act on this subscription until it is switched."
+run = "az account show"
+needs = "az"
+needs_message = "The Azure CLI (az) is not installed on this PC. Install it from Microsoft, open a new window and try again."
+fail = "Azure reported an error. You may not be signed in; run the raw line `az login` in a terminal, then try again."
+
+[[command]]
+id = "cloud.azure-subscriptions"
+name = "azure subscriptions"
+summary = "Lists every Azure subscription your sign-in can reach, with its state and which one is current."
+usage = "azure subscriptions"
+patterns = ["azure subscriptions", "azure subscription list", "subscriptions in azure", "available azure subscriptions", "azure accounts list"]
+examples = ["azure subscriptions"]
+behind = "Runs `az account list --output table`. The current subscription is marked in the IsDefault column."
+run = "az account list --output table"
+needs = "az"
+needs_message = "The Azure CLI (az) is not installed on this PC. Install it from Microsoft, open a new window and try again."
+fail = "Azure reported an error. You may not be signed in; run the raw line `az login` in a terminal, then try again."
+
+[[command]]
+id = "cloud.azure-resource-groups"
+name = "azure resource groups"
+summary = "Lists the resource groups in the current Azure subscription, with their region."
+usage = "azure resource groups"
+patterns = ["azure resource groups", "resource groups in azure", "azure groups list", "resource groups", "azure resource group list"]
+examples = ["azure resource groups"]
+behind = "Runs `az group list --output table` against the current subscription only."
+run = "az group list --output table"
+needs = "az"
+needs_message = "The Azure CLI (az) is not installed on this PC. Install it from Microsoft, open a new window and try again."
+fail = "Azure reported an error. You may not be signed in, or no subscription may be selected; check the azure account first."
+
+[[command]]
+id = "cloud.azure-switch-subscription"
+name = "switch azure subscription"
+summary = "Makes one Azure subscription, given by its ID or a name without spaces, the current one for later commands."
+usage = "switch azure subscription <subscription>"
+patterns = ["switch azure subscription {subscription}", "use azure subscription {subscription}", "change azure subscription to {subscription}", "azure subscription {subscription}", "switch to azure subscription {subscription}"]
+examples = ["switch azure subscription 00000000-1111-2222-3333-444444444444"]
+risk = "caution"
+warning = "This makes {subscription} the default Azure subscription on this PC. Anything you then create, change or delete in Azure acts there until you switch back, so check the subscription carefully first."
+changes = true
+behind = "Runs `az account set --subscription`. The choice is saved by the Azure CLI and stays until it is switched again."
+run = "az account set --subscription {subscription}"
+slots = { subscription = "word" }
+needs = "az"
+needs_message = "The Azure CLI (az) is not installed on this PC. Install it from Microsoft, open a new window and try again."
+done = "The current Azure subscription is now {subscription}."
+fail = "Azure reported an error. The subscription must match an ID, or a name without spaces, from the azure subscriptions list."
+
+[[command]]
+id = "cloud.aws-identity"
+name = "identity on aws"
+summary = "Prints the AWS account and identity your current credentials act as, with the account number and identity address."
+usage = "identity on aws"
+patterns = ["identity on aws", "which aws account", "caller identity on aws", "signed in aws account", "amazon identity"]
+examples = ["identity on aws"]
+behind = "Runs `aws sts get-caller-identity`, which asks AWS who the configured credentials belong to. No secret key is shown."
+run = "aws sts get-caller-identity"
+needs = "aws"
+needs_message = "The AWS CLI (aws) is not installed on this PC. Install it from aws.amazon.com, open a new window and try again."
+fail = "AWS reported an error. Credentials may be missing or expired; configure them with the raw line `aws configure` in a terminal."
+
+[[command]]
+id = "cloud.aws-profiles"
+name = "profiles on aws"
+summary = "Lists the named AWS profiles set up on this PC, one per line."
+usage = "profiles on aws"
+patterns = ["profiles on aws", "profile list on aws", "profiles in aws", "available aws profiles", "configured aws profiles"]
+examples = ["profiles on aws"]
+behind = "Runs `aws configure list-profiles`, which reads the profile names from the AWS configuration files. No keys are shown."
+run = "aws configure list-profiles"
+needs = "aws"
+needs_message = "The AWS CLI (aws) is not installed on this PC. Install it from aws.amazon.com, open a new window and try again."
+
+[[command]]
+id = "cloud.aws-region"
+name = "region on aws"
+summary = "Prints the default AWS region set for the default profile on this PC, such as eu-west-1."
+usage = "region on aws"
+patterns = ["region on aws", "default aws region", "configured aws region", "which aws region", "region for aws"]
+examples = ["region on aws"]
+behind = "Runs `aws configure get region`, which reads the default profile only. A region set by an environment variable or another profile is not shown."
+run = "aws configure get region"
+needs = "aws"
+needs_message = "The AWS CLI (aws) is not installed on this PC. Install it from aws.amazon.com, open a new window and try again."
+fail = "AWS reported an error, or no default region is set for the default profile. Set one with the raw line `aws configure` in a terminal."
+
+[[command]]
+id = "cloud.google-account"
+name = "google cloud account"
+summary = "Lists the Google Cloud accounts signed in on this PC, with the active one marked."
+usage = "google cloud account"
+patterns = ["google cloud account", "gcp account", "google cloud sign in status", "which google cloud account", "active google cloud account"]
+examples = ["google cloud account"]
+behind = "Runs `gcloud auth list`. The active account is the one marked with a star."
+run = "gcloud auth list"
+needs = "gcloud"
+needs_message = "The Google Cloud CLI (gcloud) is not installed on this PC. Install it from cloud.google.com, open a new window and try again."
+fail = "Google Cloud reported an error. You may not be signed in; run the raw line `gcloud auth login` in a terminal, then try again."
+
+[[command]]
+id = "cloud.google-projects"
+name = "google cloud projects"
+summary = "Lists the Google Cloud projects the active account can reach, with each project ID, name and number."
+usage = "google cloud projects"
+patterns = ["google cloud projects", "gcp projects", "projects in google cloud", "google cloud project list", "available google cloud projects"]
+examples = ["google cloud projects"]
+behind = "Runs `gcloud projects list` for the active account. A long list can take a few seconds to arrive."
+run = "gcloud projects list"
+needs = "gcloud"
+needs_message = "The Google Cloud CLI (gcloud) is not installed on this PC. Install it from cloud.google.com, open a new window and try again."
+fail = "Google Cloud reported an error. You may not be signed in; run the raw line `gcloud auth login` in a terminal, then try again."

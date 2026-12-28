@@ -1,0 +1,201 @@
+# Virtual machines: Hyper-V, Windows Sandbox, and the virtualisation settings behind them.
+
+[group]
+id = "virtual"
+title = "Virtual machines"
+summary = "Hyper-V machines and checkpoints, Windows Sandbox, virtualisation settings."
+
+[[command]]
+id = "virtual.hyper-v-status"
+name = "hyper-v status"
+summary = "Shows whether the Hyper-V feature is turned on and whether its management service is running."
+usage = "hyper-v status"
+patterns = ["hyper-v status", "is hyper-v enabled", "hyper-v feature status", "hyper-v enabled", "check hyper-v"]
+examples = ["hyper-v status"]
+risk = "caution"
+warning = "This only reads the Hyper-V feature and service state and changes nothing, but Windows releases feature state to administrators, so a permission prompt appears first."
+admin = true
+behind = "Reads the `Microsoft-Hyper-V-All` optional feature and the `vmms` management service. Hyper-V needs Windows Pro, Enterprise or Education; on Home the feature is absent and the command says so."
+run = '''$f = Get-WindowsOptionalFeature -Online -FeatureName 'Microsoft-Hyper-V-All' -ErrorAction SilentlyContinue; $s = Get-Service -Name vmms -ErrorAction SilentlyContinue; if (-not $f) { 'Hyper-V is not available on this PC. It needs Windows Pro, Enterprise or Education.' } else { [pscustomobject]@{ HyperVFeature = $f.State; ManagementService = if ($s) { $s.Status } else { 'Not installed' } } | Format-List }'''
+via = "powershell"
+fail = "The Hyper-V state could not be read. Hyper-V needs Windows Pro, Enterprise or Education and administrator rights."
+
+[[command]]
+id = "virtual.virtual-machines"
+name = "virtual machines"
+summary = "Lists every Hyper-V virtual machine on this PC with its state and assigned memory."
+usage = "virtual machines"
+patterns = ["virtual machines", "virtual machine list", "all virtual machines", "hyper-v virtual machines", "hyper-v vms"]
+examples = ["virtual machines"]
+risk = "caution"
+warning = "This only lists virtual machines and changes nothing, but the Hyper-V commands need administrator rights and the Hyper-V feature turned on, so a permission prompt appears."
+admin = true
+behind = "Runs `Get-VM` and shows each machine with its state and assigned memory. It needs Hyper-V enabled on Windows Pro, Enterprise or Education; without the feature the command fails and says why."
+run = '''$v = @(Get-VM -ErrorAction Stop); if ($v.Count) { $v | Sort-Object Name | Select-Object Name, State, @{ Name = 'MemoryGB'; Expression = { [math]::Round($_.MemoryAssigned / 1GB, 1) } }, Uptime | Format-Table -AutoSize } else { 'No virtual machines exist on this PC yet.' }'''
+via = "powershell"
+fail = "The virtual machines could not be listed. Hyper-V must be turned on (Windows Pro, Enterprise or Education) and the command needs administrator rights."
+
+[[command]]
+id = "virtual.running-virtual-machines"
+name = "running virtual machines"
+summary = "Lists only the Hyper-V virtual machines that are running right now."
+usage = "running virtual machines"
+patterns = ["running virtual machines", "virtual machines running", "which virtual machines are running", "hyper-v running vms", "active virtual machines"]
+examples = ["running virtual machines"]
+risk = "caution"
+warning = "This only lists running virtual machines and changes nothing, but the Hyper-V commands need administrator rights and the Hyper-V feature turned on, so a permission prompt appears."
+admin = true
+behind = "Runs `Get-VM` filtered to the Running state. It needs Hyper-V enabled on Windows Pro, Enterprise or Education; without the feature the command fails and says why."
+run = '''$v = @(Get-VM -ErrorAction Stop | Where-Object { $_.State -eq 'Running' }); if ($v.Count) { $v | Sort-Object Name | Select-Object Name, State, @{ Name = 'MemoryGB'; Expression = { [math]::Round($_.MemoryAssigned / 1GB, 1) } }, Uptime | Format-Table -AutoSize } else { 'No virtual machine is running at the moment.' }'''
+via = "powershell"
+fail = "The running virtual machines could not be listed. Hyper-V must be turned on (Windows Pro, Enterprise or Education) and the command needs administrator rights."
+
+[[command]]
+id = "virtual.power-on-virtual-machine"
+name = "power on virtual machine"
+summary = "Starts one Hyper-V virtual machine by name."
+usage = "power on virtual machine <name>"
+patterns = ["power on virtual machine {name}", "turn on virtual machine {name}", "virtual machine start {name}", "boot virtual machine {name}", "hyper-v start {name}"]
+examples = ["power on virtual machine Ubuntu"]
+risk = "caution"
+warning = "This starts the virtual machine {name}. It uses processor time and the memory assigned to it, and anything set to run at its start-up will run inside it."
+admin = true
+changes = true
+behind = "Runs `Start-VM` for the named machine. It needs Hyper-V enabled on Windows Pro, Enterprise or Education and administrator rights. The machine starts in the background; open Hyper-V Manager to see its screen."
+run = "Start-VM -Name {name} -ErrorAction Stop"
+via = "powershell"
+slots = { name = "text" }
+done = "The virtual machine {name} was started."
+fail = "The virtual machine {name} could not be started. Check the name, that Hyper-V is turned on (Windows Pro, Enterprise or Education), and that the PC has enough free memory."
+
+[[command]]
+id = "virtual.power-off-virtual-machine"
+name = "power off virtual machine"
+summary = "Shuts down one running Hyper-V virtual machine by name."
+usage = "power off virtual machine <name>"
+patterns = ["power off virtual machine {name}", "shut down virtual machine {name}", "virtual machine stop {name}", "turn off virtual machine {name}", "hyper-v stop {name}"]
+examples = ["power off virtual machine Ubuntu"]
+risk = "caution"
+warning = "This asks the operating system inside {name} to shut down. Unsaved work inside that machine can be lost, just as when shutting down a real PC without saving first."
+admin = true
+changes = true
+behind = "Runs `Stop-VM` without the force switch, so the guest operating system gets a proper shutdown request through the Hyper-V integration services. A guest without those services, or one that ignores the request, stays running and the command reports the failure."
+run = "Stop-VM -Name {name} -ErrorAction Stop"
+via = "powershell"
+slots = { name = "text" }
+done = "The shutdown request was sent to {name}."
+fail = "The virtual machine {name} could not be shut down. Check the name and that Hyper-V is turned on; a guest without integration services may ignore the request."
+
+[[command]]
+id = "virtual.checkpoints"
+name = "virtual machine checkpoints"
+summary = "Lists the checkpoints saved for one Hyper-V virtual machine, with their dates."
+usage = "checkpoints of <name>"
+patterns = ["checkpoints of {name}", "checkpoints for virtual machine {name}", "virtual machine checkpoints {name}", "hyper-v checkpoints {name}", "snapshot list for {name}"]
+examples = ["checkpoints of Ubuntu"]
+risk = "caution"
+warning = "This only lists checkpoints and changes nothing, but the Hyper-V commands need administrator rights and the Hyper-V feature turned on, so a permission prompt appears."
+admin = true
+behind = "Runs `Get-VMSnapshot` for the named machine. Checkpoints are also called snapshots in older Hyper-V versions. It needs Hyper-V enabled on Windows Pro, Enterprise or Education."
+run = '''$c = @(Get-VMSnapshot -VMName {name} -ErrorAction Stop); if ($c.Count) { $c | Sort-Object CreationTime | Select-Object Name, CreationTime, SnapshotType | Format-Table -AutoSize } else { 'That virtual machine has no checkpoints.' }'''
+via = "powershell"
+slots = { name = "text" }
+fail = "The checkpoints of {name} could not be listed. Check the machine name, and that Hyper-V is turned on (Windows Pro, Enterprise or Education)."
+
+[[command]]
+id = "virtual.create-checkpoint"
+name = "create checkpoint"
+summary = "Creates a checkpoint of one Hyper-V virtual machine, named with the current date and time."
+usage = "checkpoint virtual machine <name>"
+patterns = ["checkpoint virtual machine {name}", "create checkpoint of {name}", "snapshot virtual machine {name}", "hyper-v checkpoint {name}", "checkpoint {name}"]
+examples = ["checkpoint virtual machine Ubuntu"]
+risk = "caution"
+warning = "This creates a checkpoint of {name}. Checkpoints use growing disk space and slow the machine down over time, and a checkpoint is not a backup if the disk itself fails."
+admin = true
+changes = true
+behind = "Runs `Checkpoint-VM` with a name built from the current date and time. It needs Hyper-V enabled on Windows Pro, Enterprise or Education and administrator rights. Production checkpoints use the guest backup service when it is available."
+run = '''Checkpoint-VM -Name {name} -SnapshotName ('Checkpoint ' + (Get-Date -Format 'yyyy-MM-dd HH:mm')) -ErrorAction Stop'''
+via = "powershell"
+slots = { name = "text" }
+done = "A checkpoint of {name} was created."
+fail = "The checkpoint of {name} could not be created. Check the machine name, free disk space, and that Hyper-V is turned on (Windows Pro, Enterprise or Education)."
+
+[[command]]
+id = "virtual.virtual-machine-memory"
+name = "virtual machine memory"
+summary = "Shows how much memory one Hyper-V virtual machine is assigned, wants, and is allowed to use."
+usage = "virtual machine memory <name>"
+patterns = ["virtual machine memory {name}", "memory of virtual machine {name}", "hyper-v memory {name}", "how much memory does {name} use"]
+examples = ["virtual machine memory Ubuntu"]
+risk = "caution"
+warning = "This only reads the memory figures of {name} and changes nothing, but the Hyper-V commands need administrator rights and the Hyper-V feature turned on, so a prompt appears."
+admin = true
+behind = "Runs `Get-VM` for the named machine and shows assigned and demanded memory plus the dynamic memory limits. It needs Hyper-V enabled on Windows Pro, Enterprise or Education."
+run = '''Get-VM -Name {name} -ErrorAction Stop | Select-Object Name, State, @{ Name = 'AssignedGB'; Expression = { [math]::Round($_.MemoryAssigned / 1GB, 1) } }, @{ Name = 'DemandGB'; Expression = { [math]::Round($_.MemoryDemand / 1GB, 1) } }, DynamicMemoryEnabled, @{ Name = 'MinimumGB'; Expression = { [math]::Round($_.MemoryMinimum / 1GB, 1) } }, @{ Name = 'MaximumGB'; Expression = { [math]::Round($_.MemoryMaximum / 1GB, 1) } } | Format-List'''
+via = "powershell"
+slots = { name = "text" }
+fail = "The memory of {name} could not be read. Check the machine name, and that Hyper-V is turned on (Windows Pro, Enterprise or Education)."
+
+[[command]]
+id = "virtual.virtual-switches"
+name = "virtual switches"
+summary = "Lists the Hyper-V virtual network switches and the real network adapter each one uses."
+usage = "virtual switches"
+patterns = ["virtual switches", "hyper-v switches", "virtual network switches", "hyper-v virtual switches", "virtual switch list"]
+examples = ["virtual switches"]
+risk = "caution"
+warning = "This only lists virtual switches and changes nothing, but the Hyper-V commands need administrator rights and the Hyper-V feature turned on, so a permission prompt appears."
+admin = true
+behind = "Runs `Get-VMSwitch`. An external switch is tied to a real network adapter; internal and private switches talk only inside this PC. It needs Hyper-V enabled on Windows Pro, Enterprise or Education."
+run = '''$s = @(Get-VMSwitch -ErrorAction Stop); if ($s.Count) { $s | Sort-Object Name | Select-Object Name, SwitchType, NetAdapterInterfaceDescription | Format-Table -AutoSize } else { 'No virtual switches exist on this PC yet.' }'''
+via = "powershell"
+fail = "The virtual switches could not be listed. Hyper-V must be turned on (Windows Pro, Enterprise or Education) and the command needs administrator rights."
+
+[[command]]
+id = "virtual.sandbox-status"
+name = "windows sandbox status"
+summary = "Shows whether the Windows Sandbox feature is turned on and whether a sandbox is running."
+usage = "windows sandbox status"
+patterns = ["windows sandbox status", "is windows sandbox enabled", "sandbox feature status", "sandbox status", "windows sandbox enabled"]
+examples = ["windows sandbox status"]
+risk = "caution"
+warning = "This only reads the Windows Sandbox feature state and changes nothing, but Windows releases feature state to administrators, so a permission prompt appears first."
+admin = true
+behind = "Reads the `Containers-DisposableClientVM` optional feature and checks for a running WindowsSandbox process. Windows Sandbox needs Windows Pro, Enterprise or Education and virtualisation turned on in the firmware."
+run = '''$f = Get-WindowsOptionalFeature -Online -FeatureName 'Containers-DisposableClientVM' -ErrorAction SilentlyContinue; if (-not $f) { 'Windows Sandbox is not available on this PC. It needs Windows Pro, Enterprise or Education.' } else { [pscustomobject]@{ SandboxFeature = $f.State; SandboxRunning = [bool](Get-Process -Name WindowsSandbox -ErrorAction SilentlyContinue) } | Format-List }'''
+via = "powershell"
+fail = "The Windows Sandbox state could not be read. It needs Windows Pro, Enterprise or Education and administrator rights."
+
+[[command]]
+id = "virtual.launch-sandbox"
+name = "launch windows sandbox"
+summary = "Opens Windows Sandbox, a clean temporary Windows desktop that is thrown away when closed."
+usage = "launch windows sandbox"
+patterns = ["launch windows sandbox", "windows sandbox", "launch sandbox", "windows sandbox app", "sandbox launch"]
+examples = ["launch windows sandbox"]
+changes = true
+behind = "Starts `WindowsSandbox.exe` if it exists. Everything inside the sandbox is deleted when it closes. If the program is missing, the Windows Sandbox feature is not turned on and the command says so instead of failing silently."
+run = '''$p = Join-Path $env:SystemRoot 'System32\WindowsSandbox.exe'; if (Test-Path -LiteralPath $p) { Start-Process -FilePath $p; 'Windows Sandbox is starting. Everything inside it is deleted when it closes.' } else { 'Windows Sandbox is not turned on. It needs Windows Pro, Enterprise or Education, with the Windows Sandbox feature enabled.' }'''
+via = "powershell"
+
+[[command]]
+id = "virtual.virtualisation-status"
+name = "virtualisation status"
+summary = "Shows whether processor virtualisation is enabled in the firmware and whether a hypervisor is already running."
+usage = "virtualisation status"
+patterns = ["virtualisation status", "virtualization status", "is virtualisation enabled", "firmware virtualisation", "hypervisor present", "cpu virtualisation"]
+examples = ["virtualisation status"]
+behind = "Reads `VirtualizationFirmwareEnabled` and second-level address translation from the processor, and `HypervisorPresent` from the computer system. When a hypervisor such as Hyper-V is already running, the firmware flag can report false even though virtualisation is on; HypervisorPresent is then the trustworthy line."
+run = '''$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1; $cs = Get-CimInstance Win32_ComputerSystem; [pscustomobject]@{ Processor = $cpu.Name; VirtualisationInFirmware = $cpu.VirtualizationFirmwareEnabled; SecondLevelAddressTranslation = $cpu.SecondLevelAddressTranslationExtensions; HypervisorPresent = $cs.HypervisorPresent } | Format-List'''
+via = "powershell"
+
+[[command]]
+id = "virtual.memory-integrity-status"
+name = "memory integrity status"
+summary = "Shows whether memory integrity, the core isolation protection, is configured on."
+usage = "memory integrity status"
+patterns = ["memory integrity status", "core isolation status", "is memory integrity on", "hvci status", "memory integrity enabled"]
+examples = ["memory integrity status"]
+behind = "Reads the `Enabled` value under the HypervisorEnforcedCodeIntegrity device guard scenario in the registry: 1 means configured on, 0 means off, and no value means it was never configured. A change needs a restart before it runs, so this shows the configured state."
+run = '''$p = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' -ErrorAction SilentlyContinue; if ($null -eq $p) { 'Memory integrity is not configured in the registry on this PC.' } elseif ($p.Enabled -eq 1) { 'Memory integrity is configured on. A restart may be needed before it runs.' } else { 'Memory integrity is configured off.' }'''
+via = "powershell"

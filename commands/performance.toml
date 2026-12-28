@@ -100,3 +100,51 @@ examples = ["page file"]
 behind = "Reads `Win32_PageFileUsage` (sizes in megabytes) and the AutomaticManagedPagefile value of `Win32_ComputerSystem`."
 run = "$p = @(Get-CimInstance Win32_PageFileUsage); if ($p.Count -eq 0) { 'This PC has no page file.' } else { $p | Format-Table Name, @{ Name = 'SizeMB'; Expression = { $_.AllocatedBaseSize } }, @{ Name = 'InUseMB'; Expression = { $_.CurrentUsage } }, @{ Name = 'PeakMB'; Expression = { $_.PeakUsage } } -AutoSize }; if ((Get-CimInstance Win32_ComputerSystem).AutomaticManagedPagefile) { 'Windows manages the page file size automatically.' } else { 'The page file size is set by hand.' }"
 via = "powershell"
+
+[[command]]
+id = "performance.image-health-scan"
+name = "image health scan"
+summary = "Scans the Windows component store thoroughly for damage, without repairing it."
+usage = "image health scan"
+patterns = ["image health scan", "deep image health scan", "scan windows image", "scan component store", "full image health scan"]
+examples = ["image health scan"]
+risk = "caution"
+warning = "This scans the whole Windows component store in an administrator window, which can take 5 to 15 minutes and keeps the disk busy. It repairs nothing; it only records what it finds."
+admin = true
+behind = "Runs `DISM /Online /Cleanup-Image /ScanHealth` in an administrator window."
+run = "DISM /Online /Cleanup-Image /ScanHealth"
+
+[[command]]
+id = "performance.performance-report"
+name = "performance report"
+summary = "Collects data for 60 seconds and builds the Windows system diagnostics report with warnings and resource figures."
+usage = "performance report"
+patterns = ["performance report", "system performance report", "system diagnostics report", "generate performance report", "system health report"]
+examples = ["performance report"]
+risk = "caution"
+warning = "This starts a 60-second data collection with administrator rights and then opens the diagnostics report. Use the PC as you normally would meanwhile so the figures mean something."
+admin = true
+changes = true
+behind = "Runs `perfmon /report` in an administrator window. The report opens in Performance Monitor and is kept under Reports > System > System Diagnostics."
+run = "perfmon /report"
+
+[[command]]
+id = "performance.top-handles"
+name = "top handles"
+summary = "Lists the 15 running processes that hold the most handles, a common sign of a resource leak."
+usage = "top handles"
+patterns = ["top handles", "top handle count", "processes by handles", "handle count", "which process has most handles", "handle leaks"]
+examples = ["top handles"]
+behind = "Reads the processes with `Get-Process` and sorts by handle count, with the number of threads beside it."
+run = "Get-Process | Sort-Object Handles -Descending | Select-Object -First 15 Id, ProcessName, Handles, @{ Name = 'Threads'; Expression = { $_.Threads.Count } } | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "performance.performance-options"
+name = "performance options"
+summary = "Opens the Performance Options window, where visual effects and the page file size (virtual memory) are set."
+usage = "performance options"
+patterns = ["performance options", "page file settings", "virtual memory settings", "change page file size", "visual effects settings", "launch performance options"]
+examples = ["performance options"]
+behind = "Starts `SystemPropertiesPerformance.exe`. Nothing changes until you press OK or Apply there; the page file is under Advanced > Virtual memory > Change."
+run = "start SystemPropertiesPerformance"

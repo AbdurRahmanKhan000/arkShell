@@ -1,0 +1,154 @@
+[[case]]
+type = "version of java"
+id = "toolchains.java-version"
+line = "cmd: java -version"
+
+[[case]]
+type = "installed dotnet sdks"
+id = "toolchains.dotnet-sdks"
+line = "cmd: dotnet --list-sdks"
+
+[[case]]
+type = "installed dotnet runtimes"
+id = "toolchains.dotnet-runtimes"
+line = "cmd: dotnet --list-runtimes"
+
+[[case]]
+type = "version of go"
+id = "toolchains.go-version"
+line = "cmd: go version"
+
+[[case]]
+type = "version of rust"
+id = "toolchains.rust-version"
+line = "ps: rustc --version; cargo --version; if (Get-Command rustup -CommandType Application -ErrorAction SilentlyContinue) { 'Installed toolchains:'; rustup toolchain list } else { 'rustup is not installed, so the installed toolchains cannot be listed.' }"
+
+[[case]]
+type = "installed node versions"
+id = "toolchains.node-versions"
+line = "ps: node --version; Get-Command node -CommandType Application -All -ErrorAction SilentlyContinue | Select-Object Name, Version, Source | Format-Table -AutoSize; if (Get-Command nvm -CommandType Application -ErrorAction SilentlyContinue) { 'Versions managed by nvm-windows:'; nvm list }"
+
+[[case]]
+type = "version of php"
+id = "toolchains.php-version"
+line = "cmd: php --version"
+
+[[case]]
+type = "version of ruby"
+id = "toolchains.ruby-version"
+line = "cmd: echo Ruby version: & ruby --version & echo gem version: & gem --version"
+
+[[case]]
+type = "lines of code in Project"
+id = "toolchains.lines-of-code"
+line = "ps: $ext = '.cs', '.py', '.js', '.ts', '.tsx', '.jsx', '.java', '.c', '.cpp', '.h', '.hpp', '.rs', '.go', '.php', '.rb', '.html', '.css', '.ps1', '.sh', '.sql', '.kt', '.swift', '.vue'; $files = Get-ChildItem -LiteralPath 'C:\\Work\\Project' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.FullName -notmatch '\\\\(node_modules|\\.git|bin|obj|\\.venv|target)\\\\' }; $total = 0; foreach ($f in $files) { $total += (Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue | Measure-Object -Line).Lines }; [pscustomobject]@{ Folder = 'C:\\Work\\Project'; SourceFiles = @($files).Count; Lines = $total } | Format-List"
+
+[[case]]
+type = "how many lines of code in My Project"
+id = "toolchains.lines-of-code"
+line = "ps: $ext = '.cs', '.py', '.js', '.ts', '.tsx', '.jsx', '.java', '.c', '.cpp', '.h', '.hpp', '.rs', '.go', '.php', '.rb', '.html', '.css', '.ps1', '.sh', '.sql', '.kt', '.swift', '.vue'; $files = Get-ChildItem -LiteralPath 'C:\\Work\\My Project' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.FullName -notmatch '\\\\(node_modules|\\.git|bin|obj|\\.venv|target)\\\\' }; $total = 0; foreach ($f in $files) { $total += (Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue | Measure-Object -Line).Lines }; [pscustomobject]@{ Folder = 'C:\\Work\\My Project'; SourceFiles = @($files).Count; Lines = $total } | Format-List"
+
+[[case]]
+type = "project folder tree Project depth 2"
+id = "toolchains.project-tree"
+line = "ps: function Show-Tree { param($p, $d) if ($d -le 0) { return }; Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin '.git', 'node_modules' } | Sort-Object @{ e = { -not $_.PSIsContainer } }, Name | ForEach-Object { ('  ' * ($script:root - $d)) + $_.Name; if ($_.PSIsContainer) { Show-Tree $_.FullName ($d - 1) } } }; $script:root = 2; 'C:\\Work\\Project'; Show-Tree 'C:\\Work\\Project' 2"
+
+[[case]]
+type = "largest source files in Project"
+id = "toolchains.largest-source-files"
+line = "ps: $ext = '.cs', '.py', '.js', '.ts', '.tsx', '.jsx', '.java', '.c', '.cpp', '.h', '.hpp', '.rs', '.go', '.php', '.rb', '.html', '.css', '.ps1', '.sh', '.sql', '.kt', '.swift', '.vue'; Get-ChildItem -LiteralPath 'C:\\Work\\Project' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() -and $_.FullName -notmatch '\\\\(node_modules|\\.git|bin|obj|\\.venv|target)\\\\' } | Sort-Object Length -Descending | Select-Object -First 20 @{ n = 'SizeKB'; e = { [math]::Round($_.Length / 1KB, 1) } }, FullName | Format-Table -AutoSize"
+
+[[case]]
+type = "dependency tree of project"
+id = "toolchains.dependency-tree"
+line = "cmd: npm list --depth=3"
+
+[[case]]
+type = "virtual environments in Project"
+id = "toolchains.virtual-environments"
+line = "ps: $v = @(Get-ChildItem -LiteralPath 'C:\\Work\\Project' -Recurse -File -Filter 'pyvenv.cfg' -Force -ErrorAction SilentlyContinue | Select-Object @{ n = 'VirtualEnvironment'; e = { $_.DirectoryName } }); if ($v.Count) { $v | Format-Table -AutoSize } else { 'No Python virtual environment was found in that folder.' }"
+
+[[case]]
+type = "version of vs code"
+id = "toolchains.editor-version"
+line = "cmd: code --version"
+
+[[case]]
+type = "app package sources"
+id = "appstore.sources"
+line = "cmd: winget source list"
+
+[[case]]
+type = "add app package source Contoso at https://packages.contoso.example/feed"
+id = "appstore.add-source"
+line = "admin: winget source add --name Contoso --arg \"https://packages.contoso.example/feed\""
+
+[[case]]
+type = "take out app package source Contoso"
+id = "appstore.remove-source"
+line = "admin: winget source remove --name Contoso"
+
+[[case]]
+type = "pin app Microsoft.VisualStudioCode to version 1.85.0"
+id = "appstore.pin-app"
+line = "cmd: winget pin add --id Microsoft.VisualStudioCode --exact --version 1.85.0"
+
+[[case]]
+type = "pinned apps"
+id = "appstore.pinned-apps"
+line = "cmd: winget pin list"
+
+[[case]]
+type = "unpin app Microsoft.VisualStudioCode"
+id = "appstore.unpin-app"
+line = "cmd: winget pin remove --id Microsoft.VisualStudioCode --exact"
+
+[[case]]
+type = "export installed apps to apps.json"
+id = "appstore.export-apps"
+line = "cmd: winget export --output \"C:\\Work\\apps.json\" --accept-source-agreements"
+
+[[case]]
+type = "export installed apps to my apps.json"
+id = "appstore.export-apps"
+line = "cmd: winget export --output \"C:\\Work\\my apps.json\" --accept-source-agreements"
+
+[[case]]
+type = "import apps from apps.json"
+id = "appstore.import-apps"
+line = "cmd: winget import --import-file \"C:\\Work\\apps.json\" --accept-package-agreements --accept-source-agreements"
+
+[[case]]
+type = "size of app Visual Studio Code on disk"
+id = "appstore.app-size"
+line = "ps: $n = 'Visual Studio Code'; $paths = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'; Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like ('*' + $n + '*') } | Select-Object @{ n = 'App'; e = { $_.DisplayName } }, Publisher, DisplayVersion, @{ n = 'SizeMB'; e = { if ($_.EstimatedSize) { [math]::Round($_.EstimatedSize / 1024, 1) } else { 'not reported' } } } | Format-Table -AutoSize"
+
+[[case]]
+type = "recently installed apps"
+id = "appstore.recently-installed"
+line = "ps: $paths = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'; Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.InstallDate -match '^\\d{8}$' } | ForEach-Object { [pscustomobject]@{ App = $_.DisplayName; Publisher = $_.Publisher; Version = $_.DisplayVersion; Installed = [datetime]::ParseExact($_.InstallDate, 'yyyyMMdd', $null) } } | Sort-Object Installed -Descending | Select-Object -First 20 | Format-Table -AutoSize"
+
+[[case]]
+type = "apps by publisher Microsoft"
+id = "appstore.apps-by-publisher"
+line = "ps: $p = 'Microsoft'; $paths = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'; Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.Publisher -like ('*' + $p + '*') } | Select-Object @{ n = 'App'; e = { $_.DisplayName } }, Publisher, DisplayVersion, InstallDate | Sort-Object App | Format-Table -AutoSize"
+
+[[case]]
+type = "apps by publisher Mozilla Corporation"
+id = "appstore.apps-by-publisher"
+line = "ps: $p = 'Mozilla Corporation'; $paths = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*', 'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'; Get-ItemProperty -Path $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and $_.Publisher -like ('*' + $p + '*') } | Select-Object @{ n = 'App'; e = { $_.DisplayName } }, Publisher, DisplayVersion, InstallDate | Sort-Object App | Format-Table -AutoSize"
+
+[[case]]
+type = "store app updates available"
+id = "appstore.store-updates"
+line = "cmd: winget upgrade --source msstore --accept-source-agreements"
+
+[[case]]
+type = "chocolatey packages"
+id = "appstore.chocolatey-packages"
+line = "cmd: choco list --local-only"
+
+[[case]]
+type = "installed scoop apps"
+id = "appstore.scoop-apps"
+line = "cmd: scoop list"

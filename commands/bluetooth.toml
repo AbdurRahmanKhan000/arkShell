@@ -62,3 +62,13 @@ examples = ["input devices"]
 behind = "Reads the connected devices of the classes Keyboard and Mouse with `Get-PnpDevice`. One physical device often appears as several entries. Nothing is changed."
 run = "Get-PnpDevice -Class Keyboard, Mouse -PresentOnly -ErrorAction SilentlyContinue | Sort-Object Class, FriendlyName | Select-Object Class, FriendlyName, Status | Format-Table -AutoSize"
 via = "powershell"
+
+[[command]]
+id = "bluetooth.game-controllers"
+name = "game controllers"
+summary = "Opens the Game Controllers window, which lists connected gamepads and joysticks and lets you test their buttons."
+usage = "game controllers"
+patterns = ["game controllers", "game controller settings", "gamepads", "joysticks", "test game controller", "test gamepad", "controller test"]
+examples = ["game controllers"]
+behind = "Starts `joy.cpl`, the classic Game Controllers window. Nothing is changed until you change it there."
+run = "start joy.cpl"

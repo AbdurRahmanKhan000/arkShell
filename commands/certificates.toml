@@ -71,3 +71,35 @@ behind = "Opens one TLS 1.2 connection to port 443 of the website, reads the cer
 run = "$h = [string](Write-Output {host}); $t = New-Object System.Net.Sockets.TcpClient; try { $t.Connect($h, 443); $s = New-Object System.Net.Security.SslStream($t.GetStream(), $false, ({ $true } -as [System.Net.Security.RemoteCertificateValidationCallback])); $s.AuthenticateAsClient($h, $null, [System.Security.Authentication.SslProtocols]::Tls12, $false); $c = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($s.RemoteCertificate); $c | Format-List Subject, Issuer, NotBefore, NotAfter, Thumbprint, @{ n = 'Names'; e = { $_.DnsNameList -join ', ' } }; Write-Output ('Days until it expires: ' + [int]($c.NotAfter - (Get-Date)).TotalDays); $s.Dispose() } catch { Write-Output ('The certificate could not be read: ' + $_.Exception.Message) } finally { $t.Close() }"
 via = "powershell"
 slots = { host = "host" }
+
+[[command]]
+id = "certificates.trusted-roots"
+name = "trusted root authorities"
+summary = "Counts and lists the root certificate authorities this computer trusts."
+usage = "trusted root authorities"
+patterns = ["trusted root authorities", "trusted root certificates", "trusted roots", "root certificates", "root authorities", "trusted certificate authorities"]
+examples = ["trusted root authorities"]
+behind = '''Reads the store `Cert:\LocalMachine\Root` (Trusted Root Certification Authorities) and prints the number of entries and each name with its end date. Nothing is changed.'''
+run = '''$r = @(Get-ChildItem -Path Cert:\LocalMachine\Root); Write-Output ('Trusted root authorities on this computer: ' + $r.Count); $r | Select-Object @{ n = 'Name'; e = { $_.GetNameInfo('SimpleName', $false) } }, NotAfter | Sort-Object Name | Format-Table -AutoSize'''
+via = "powershell"
+
+[[command]]
+id = "certificates.computer-manager"
+name = "computer certificate manager"
+summary = "Opens the certificate manager for this computer."
+usage = "computer certificate manager"
+patterns = ["computer certificate manager", "machine certificate manager", "local machine certificate manager", "manage computer certificates"]
+examples = ["computer certificate manager"]
+behind = "Opens the `certlm.msc` console; Windows may ask for administrator permission first. A certificate changes only when you act on it in that window."
+run = "start certlm.msc"
+
+[[command]]
+id = "certificates.check-file"
+name = "check certificate file"
+summary = "Prints the contents of a certificate file: subject, issuer, validity dates and extensions."
+usage = "check certificate file <file>"
+patterns = ["check certificate file {file}", "certificate file {file}", "read certificate file {file}", "inspect certificate file {file}", "dump certificate file {file}"]
+examples = ["check certificate file server.cer"]
+behind = "Runs `certutil -dump <file>`, which only reads the file and prints what it contains. Nothing is installed into any certificate store."
+run = "certutil -dump {file}"
+slots = { file = "existing" }

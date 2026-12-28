@@ -173,3 +173,38 @@ behind = "Runs `powercfg /change standby-timeout-dc` with the number of minutes.
 run = "powercfg /change standby-timeout-dc {minutes}"
 slots = { minutes = "number" }
 done = "The sleep timeout on battery is now {minutes} minutes (0 means never)."
+
+[[command]]
+id = "energy.sleep-study"
+name = "sleep study report"
+summary = "Creates the Windows sleep study report, which shows what drained the battery while the PC was asleep."
+usage = "generate sleep study"
+patterns = ["generate sleep study", "create sleep study", "standby report", "modern standby report", "battery drain during sleep"]
+examples = ["generate sleep study"]
+risk = "caution"
+warning = "This writes sleep-study.html to the user folder from an administrator window. The report is detailed only on PCs with Modern Standby; other PCs give a short report or an error."
+admin = true
+changes = true
+behind = "Runs `powercfg /sleepstudy` in an administrator window, saves the report as sleep-study.html in the user folder of the account that approved the prompt, and opens it."
+run = "powercfg /sleepstudy /output \"%USERPROFILE%\\sleep-study.html\" && start \"\" \"%USERPROFILE%\\sleep-study.html\""
+
+[[command]]
+id = "energy.last-wake"
+name = "last wake"
+summary = "Shows what woke the PC from sleep the last time."
+usage = "last wake"
+patterns = ["last wake", "last wake source", "wake source", "what woke pc", "what woke computer", "why did pc wake", "why did pc wake up"]
+examples = ["last wake"]
+behind = "Runs `powercfg /lastwake`. Windows does not always record a source; the count is then 0."
+run = "powercfg /lastwake"
+
+[[command]]
+id = "energy.fast-startup"
+name = "fast startup"
+summary = "Shows whether fast startup is switched on in Windows."
+usage = "fast startup"
+patterns = ["fast startup", "fast startup status", "is fast startup on", "is fast startup enabled", "fast boot status", "hybrid shutdown status"]
+examples = ["fast startup"]
+behind = "Reads the value HiberbootEnabled under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power. Fast startup takes effect only while hibernation is switched on."
+run = "$v = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power' -ErrorAction SilentlyContinue).HiberbootEnabled; if ($v -eq 1) { 'Fast startup is switched on. It takes effect only while hibernation is on.' } elseif ($v -eq 0) { 'Fast startup is switched off.' } else { 'This PC does not report a fast startup setting.' }"
+via = "powershell"

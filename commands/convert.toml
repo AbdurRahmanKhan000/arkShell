@@ -85,3 +85,136 @@ behind = "Uses `[DateTimeOffset]::FromUnixTimeSeconds`. A timestamp in milliseco
 run = "$d = [DateTimeOffset]::FromUnixTimeSeconds({seconds}); [pscustomobject]@{ 'Local time' = $d.LocalDateTime.ToString('dddd, d MMMM yyyy, HH:mm:ss'); 'UTC' = $d.UtcDateTime.ToString('dddd, d MMMM yyyy, HH:mm:ss') } | Format-List"
 via = "powershell"
 slots = { seconds = "math" }
+
+[[command]]
+id = "convert.percent-adjust"
+name = "percent up and down"
+summary = "Adds a percentage to a number and takes it off, for example a price with 17 percent tax and with a 17 percent discount."
+usage = "add <percent> percent to <value>"
+patterns = ["add {percent} percent to {value}", "take {percent} percent off {value}", "increase {value} by {percent} percent", "decrease {value} by {percent} percent", "reduce {value} by {percent} percent", "discount of {percent} percent on {value}", "plus and minus {percent} percent of {value}"]
+examples = ["add 17 percent to 2400", "take 20 percent off 1500"]
+behind = "Calculates the percentage amount, the increased value and the reduced value in one go and rounds each to two decimal places."
+run = "$v = ({value}); $p = ({percent}); [pscustomobject]@{ 'Starting value' = $v; 'Percentage amount' = [math]::Round($v * $p / 100, 2); 'Increased value' = [math]::Round($v * (100 + $p) / 100, 2); 'Reduced value' = [math]::Round($v * (100 - $p) / 100, 2) } | Format-List"
+via = "powershell"
+slots = { value = "math", percent = "math" }
+
+[[command]]
+id = "convert.binary-to-decimal"
+name = "binary to decimal"
+summary = "Converts a binary number, written with the digits 0 and 1, to an ordinary decimal number."
+usage = "binary <digits> to decimal"
+patterns = ["binary {value} to decimal", "binary to decimal {value}", "decimal of binary {value}", "binary {value} as number"]
+examples = ["binary 101101 to decimal"]
+behind = "Reads the digits with `[Convert]::ToInt64` in base 2. Up to 62 binary digits are accepted."
+run = "$v = ({value}).Trim(); if ($v -match '^[01]+$' -and $v.Length -le 62) { [Convert]::ToInt64($v, 2) } else { 'A binary number has only the digits 0 and 1, at most 62 of them.' }"
+via = "powershell"
+
+[[command]]
+id = "convert.hex-to-decimal"
+name = "hex to decimal"
+summary = "Converts a hexadecimal number, with or without 0x in front, to an ordinary decimal number."
+usage = "hex <digits> to decimal"
+patterns = ["hex {value} to decimal", "hex to decimal {value}", "hexadecimal {value} to decimal", "decimal of hex {value}", "hex {value} as number"]
+examples = ["hex 1F4 to decimal"]
+behind = "Reads the digits with `[Convert]::ToInt64` in base 16. Up to 15 hexadecimal digits are accepted."
+run = "$v = ({value}).Trim() -replace '^0[xX]', ''; if ($v -match '^[0-9a-fA-F]+$' -and $v.Length -le 15) { [Convert]::ToInt64($v, 16) } else { 'A hexadecimal number has only the digits 0 to 9 and the letters A to F, at most 15 of them.' }"
+via = "powershell"
+
+[[command]]
+id = "convert.html-encode"
+name = "html encode"
+summary = "Converts text so that it can be shown inside a web page as written, for example < becomes &lt;."
+usage = "html encode <text>"
+patterns = ["html encode {text}", "encode html {text}", "encode {text} for html", "html escape {text}", "escape html {text}"]
+examples = ["html encode <b>Total</b>"]
+behind = "Uses `[System.Net.WebUtility]::HtmlEncode`, which replaces < > & and quotation marks with their HTML entities."
+run = "[System.Net.WebUtility]::HtmlEncode({text})"
+via = "powershell"
+
+[[command]]
+id = "convert.html-decode"
+name = "html decode"
+summary = "Converts HTML entities back to ordinary characters, for example &amp; becomes &."
+usage = "html decode <text>"
+patterns = ["html decode {text}", "decode html {text}", "decode {text} from html", "html unescape {text}", "unescape html {text}"]
+examples = ["html decode &lt;b&gt;Total&lt;/b&gt;"]
+behind = "Uses `[System.Net.WebUtility]::HtmlDecode`."
+run = "[System.Net.WebUtility]::HtmlDecode({text})"
+via = "powershell"
+
+[[command]]
+id = "convert.uppercase"
+name = "uppercase"
+summary = "Prints a piece of text in capital letters."
+usage = "uppercase <text>"
+patterns = ["uppercase {text}", "upper case {text}", "capitals {text}", "text {text} in capitals", "text {text} in upper case", "capitalise {text}", "capitalize {text}"]
+examples = ["uppercase quarterly report"]
+behind = "Uses the `ToUpper` method of the text."
+run = "({text}).ToUpper()"
+via = "powershell"
+
+[[command]]
+id = "convert.lowercase"
+name = "lowercase"
+summary = "Prints a piece of text in small letters."
+usage = "lowercase <text>"
+patterns = ["lowercase {text}", "lower case {text}", "small letters {text}", "text {text} in small letters", "text {text} in lower case"]
+examples = ["lowercase QUARTERLY REPORT"]
+behind = "Uses the `ToLower` method of the text."
+run = "({text}).ToLower()"
+via = "powershell"
+
+[[command]]
+id = "convert.text-length"
+name = "text length"
+summary = "Counts the characters and words of a piece of text you type. Put the text in double quotes to keep its spacing exactly as typed."
+usage = "text length <text>"
+patterns = ["text length {text}", "length of text {text}", "text length of {text}", "count characters in text {text}", "how long is text {text}"]
+examples = ["text length The quick brown fox"]
+behind = "Reads the `Length` of the text and counts its words by splitting at spaces."
+run = "$t = {text}; [pscustomobject]@{ Characters = $t.Length; Words = @($t -split ' +' | Where-Object { $_ }).Count } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "convert.unix-now"
+name = "unix time now"
+summary = "Shows the present moment as a Unix timestamp, the number of seconds since 1 January 1970 UTC."
+usage = "unix time now"
+patterns = ["unix time now", "unix timestamp now", "current unix time", "current unix timestamp", "epoch time now"]
+examples = ["unix time now"]
+behind = "Reads `[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()`."
+run = "[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()"
+via = "powershell"
+
+[[command]]
+id = "convert.date-to-unix"
+name = "date to unix time"
+summary = "Converts a date, with or without a time of day, to a Unix timestamp in seconds. The date is read as the local time of this PC."
+usage = "unix time of <date>"
+patterns = ["unix time of {date}", "unix timestamp of {date}", "timestamp of date {date}", "convert date {date} to unix time", "epoch of {date}"]
+examples = ["unix time of 2026-12-25"]
+behind = "Reads the date with `[datetime]::Parse`, which follows the date format of Windows, so the form 2026-12-25 or 2026-12-25 14:30 is the safest."
+run = "([DateTimeOffset][datetime]::Parse({date})).ToUnixTimeSeconds()"
+via = "powershell"
+
+[[command]]
+id = "convert.hex-to-rgb"
+name = "colour to rgb"
+summary = "Converts a six-digit colour code such as 03371B, with or without # in front, to its red, green and blue values."
+usage = "colour <code> to rgb"
+patterns = ["colour {hex} to rgb", "colour code {hex} to rgb", "rgb of colour {hex}", "rgb of color {hex}", "hex colour {hex} to rgb", "hex color {hex} to rgb"]
+examples = ["colour 03371B to rgb"]
+behind = "Splits the code into three pairs of hexadecimal digits and converts each pair to a number from 0 to 255."
+run = "$h = ({hex}).Trim().TrimStart('#'); if ($h -match '^[0-9a-fA-F]+$' -and $h.Length -eq 6) { 'rgb(' + [Convert]::ToInt32($h.Substring(0, 2), 16) + ', ' + [Convert]::ToInt32($h.Substring(2, 2), 16) + ', ' + [Convert]::ToInt32($h.Substring(4, 2), 16) + ')' } else { 'Type a six-digit colour code, for example: colour 03371B to rgb' }"
+via = "powershell"
+
+[[command]]
+id = "convert.rgb-to-hex"
+name = "rgb to colour"
+summary = "Converts red, green and blue values from 0 to 255 to a six-digit colour code."
+usage = "rgb <red> <green> <blue> to hex"
+patterns = ["rgb {values} to hex", "rgb {values} to colour", "rgb {values} to color", "hex of rgb {values}", "colour code of rgb {values}"]
+examples = ["rgb 3 55 27 to hex"]
+behind = "Takes three whole numbers separated by spaces or commas and writes each one as two hexadecimal digits."
+run = "$p = @(({values}) -split '[ ,]+' | Where-Object { $_ }); if ($p.Count -eq 3 -and -not ($p | Where-Object { $_ -notmatch '^[0-9]+$' -or $_.Length -gt 3 -or [int]$_ -gt 255 })) { '#' + (($p | ForEach-Object { ([int]$_).ToString('X2') }) -join '') } else { 'Type three numbers from 0 to 255, for example: rgb 3 55 27 to hex' }"
+via = "powershell"

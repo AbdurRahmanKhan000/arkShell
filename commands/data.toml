@@ -100,3 +100,63 @@ behind = "Searches the file with `Select-String`, which reads the pattern as a r
 run = "$m = @(Select-String -LiteralPath {file} -Pattern {pattern}); if ($m.Count -eq 0) { 'No line matches.' } else { $m | ForEach-Object { ([string]$_.LineNumber).PadLeft(5) + '  ' + $_.Line }; 'Matching lines: ' + $m.Count }"
 via = "powershell"
 slots = { file = "existing" }
+
+[[command]]
+id = "data.csv-values"
+name = "csv values of"
+summary = "Lists the different values found in one column of a CSV file and how many rows carry each of them."
+usage = "csv values of <column> in <file>"
+patterns = ["csv values of {column} in {file}", "csv distinct values of {column} in {file}", "csv unique values of {column} in {file}", "csv count by {column} in {file}", "csv group {file} by {column}"]
+examples = ["csv values of Region in sales.csv"]
+behind = "Reads the file with `Import-Csv` and groups the rows with `Group-Object`, most frequent value first."
+run = "$c = {column}; Import-Csv -LiteralPath {file} | Group-Object -Property $c | Sort-Object Count -Descending | Select-Object Count, @{ n = 'Value'; e = { $_.Name } } | Format-Table -AutoSize"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.json-keys"
+name = "json keys"
+summary = "Lists the top-level property names of a JSON file with the kind of value each one holds."
+usage = "json keys of <file>"
+patterns = ["json keys of {file}", "json keys in {file}", "json properties of {file}", "json fields of {file}", "json structure of {file}"]
+examples = ["json keys of package.json"]
+behind = "Reads the file with `ConvertFrom-Json` and lists the properties of the result. When the file holds a list, the properties of its first item are shown."
+run = "$o = Get-Content -Raw -Encoding UTF8 -LiteralPath {file} | ConvertFrom-Json; if ($o -is [array]) { 'The file holds a list of ' + $o.Count + ' items. Properties of the first item:'; $o = $o[0] }; $o.PSObject.Properties | Select-Object Name, @{ n = 'Kind'; e = { if ($null -eq $_.Value) { 'null' } else { $_.Value.GetType().Name } } } | Format-Table -AutoSize"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.format-xml"
+name = "pretty print xml"
+summary = "Prints an XML file with line breaks and indentation so it is easy to read. The file is not changed."
+usage = "pretty print xml <file>"
+patterns = ["pretty print xml {file}", "pretty xml {file}", "tidy xml {file}", "beautify xml {file}", "xml format {file}"]
+examples = ["pretty print xml config.xml"]
+behind = "Loads the file into a .NET `XmlDocument` and writes it out again with an indenting `XmlTextWriter`. External references inside the file are not fetched."
+run = "$x = New-Object System.Xml.XmlDocument; $x.XmlResolver = $null; $x.Load({file}); $w = New-Object System.IO.StringWriter; $t = New-Object System.Xml.XmlTextWriter($w); $t.Formatting = 'Indented'; $x.WriteTo($t); $t.Flush(); $w.ToString()"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "data.hex-view"
+name = "first bytes"
+summary = "Shows the first bytes of a file in hexadecimal, 16 per line, with the readable characters beside them."
+usage = "first <number> bytes of <file>"
+patterns = ["first {count} bytes of {file}", "first {count} bytes in {file}", "hex of first {count} bytes of {file}", "hex view of first {count} bytes of {file}", "hex dump {count} bytes of {file}"]
+examples = ["first 64 bytes of photo.jpg"]
+behind = "Reads only the requested bytes with `Get-Content -Encoding Byte -TotalCount` and prints offset, byte values and text. Bytes that are not plain characters are shown as a dot."
+run = "$b = [byte[]]@(Get-Content -LiteralPath {file} -Encoding Byte -TotalCount {count}); if ($b.Length -eq 0) { 'The file is empty.' }; for ($i = 0; $i -lt $b.Length; $i += 16) { $r = $b[$i..([math]::Min($i + 15, $b.Length - 1))]; $i.ToString('X8') + '  ' + (($r | ForEach-Object { $_.ToString('X2') }) -join ' ').PadRight(49) + (-join ($r | ForEach-Object { if ($_ -ge 32 -and $_ -le 126) { [char]$_ } else { '.' } })) }"
+via = "powershell"
+slots = { count = "number", file = "existing" }
+
+[[command]]
+id = "data.line-endings"
+name = "line endings of"
+summary = "Shows whether a text file ends its lines the Windows way (CRLF), the Unix way (LF) or with a mixture."
+usage = "line endings of <file>"
+patterns = ["line endings of {file}", "line endings in {file}", "line ending type of {file}", "newlines of {file}", "is {file} crlf or lf"]
+examples = ["line endings of script.sh"]
+behind = "Reads the file and counts the line breaks of each kind: CRLF (carriage return and line feed), LF alone and CR alone."
+run = "$t = [IO.File]::ReadAllText({file}); $w = [regex]::Matches($t, '\\r\\n').Count; $u = [regex]::Matches($t, '(?<!\\r)\\n').Count; $m = [regex]::Matches($t, '\\r(?!\\n)').Count; [pscustomobject]@{ 'Windows (CRLF)' = $w; 'Unix (LF)' = $u; 'Old Mac (CR)' = $m; Verdict = if ($w + $u + $m -eq 0) { 'No line breaks' } elseif ($u + $m -eq 0) { 'Windows line endings' } elseif ($w + $m -eq 0) { 'Unix line endings' } elseif ($w + $u -eq 0) { 'Old Mac line endings' } else { 'Mixed line endings' } } | Format-List"
+via = "powershell"
+slots = { file = "existing" }

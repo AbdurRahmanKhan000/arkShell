@@ -52,9 +52,9 @@ fn there_are_exactly_the_planned_commands() {
     assert_eq!(count("power"), 8);
     // The groups written entirely in the lists.
     let listed = reg.commands.iter().filter(|c| c.run.is_some()).count();
-    assert_eq!(listed, 420);
-    assert_eq!(reg.commands.len(), 519);
-    assert_eq!(reg.groups.len(), 52);
+    assert_eq!(listed, 811);
+    assert_eq!(reg.commands.len(), 910);
+    assert_eq!(reg.groups.len(), 74);
 }
 
 #[test]
@@ -262,7 +262,14 @@ fn an_unfinished_command_offers_choices_or_shows_how_to_type_it() {
     let reg = reg();
     assert_eq!(
         names(&reg, understand::partial(&reg, "top")),
-        ["top memory", "top cpu", "first lines", "top disk"]
+        [
+            "top memory",
+            "top cpu",
+            "first lines",
+            "top disk",
+            "top handles",
+            "word frequency"
+        ]
     );
     assert_eq!(
         names(&reg, understand::partial(&reg, "kill")),
@@ -418,4 +425,46 @@ fn empty_input_is_nothing() {
         assert_eq!(understand::fuzzy(&reg, line), None, "`{line}`");
     }
     assert_eq!(understand::partial(&reg, ""), None);
+}
+
+#[test]
+fn tab_completion_covers_the_new_groups() {
+    use arkshell::editor::{complete, phrase_opening, CompletionSource};
+    let reg = reg();
+    let mut phrases: Vec<String> = Vec::new();
+    for command in &reg.commands {
+        phrases.push(command.name.clone());
+        for pattern in &command.patterns {
+            let opening = phrase_opening(pattern);
+            if !opening.is_empty() {
+                phrases.push(opening);
+            }
+        }
+    }
+    phrases.sort();
+    phrases.dedup();
+    let mut groups: Vec<String> = vec!["all".to_string()];
+    groups.extend(reg.groups.iter().map(|g| g.id.clone()));
+    groups.sort();
+    groups.dedup();
+    let source = CompletionSource {
+        phrases,
+        groups,
+        folder: std::path::PathBuf::from("."),
+        history: Vec::new(),
+    };
+    // A command from a 0.6.0 group completes by its opening words.
+    let done = complete("mirror fold", 11, &source, false).expect("mirror folder completes");
+    assert_eq!(done.line, "mirror folder ");
+    let done = complete("battery hea", 11, &source, false).expect("battery health completes");
+    assert!(
+        done.line.starts_with("battery health"),
+        "unexpected completion: {}",
+        done.line
+    );
+    // A 0.6.0 group completes after `help`.
+    let done = complete("help mainte", 11, &source, false).expect("maintenance group completes");
+    assert_eq!(done.line, "help maintenance ");
+    let done = complete("help clust", 10, &source, false).expect("cluster group completes");
+    assert_eq!(done.line, "help cluster ");
 }

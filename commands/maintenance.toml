@@ -1,0 +1,215 @@
+# Maintenance: sizes of caches and leftover folders, and clearing them safely.
+
+[group]
+id = "maintenance"
+title = "Maintenance"
+summary = "Space used by temporary files, caches and dumps, cleared when you choose."
+
+[[command]]
+id = "maintenance.temp-files-size"
+name = "temp files size"
+summary = "Shows how many temporary files there are and how much space they use, in your temp folder and the Windows temp folder."
+usage = "temp files size"
+patterns = ["temp files size", "temporary files size", "temp folder size", "how big is temp folder", "size of temporary files"]
+examples = ["temp files size"]
+behind = "Counts and measures the files under your `%TEMP%` folder and `C:\\Windows\\Temp` with `Get-ChildItem`. Files Windows will not let your account read are skipped, so the Windows folder figure can be low. Nothing is deleted; the existing clean temp command does that."
+run = '''$paths = @($env:TEMP, 'C:\Windows\Temp'); foreach ($p in $paths) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeMB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Format-Table -AutoSize'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.recycle-bin-size"
+name = "recycle bin size"
+summary = "Shows how many deleted files are waiting in the Recycle Bin and how much space they use across all drives."
+usage = "recycle bin size"
+patterns = ["recycle bin size", "how big is recycle bin", "size of recycle bin", "recycle bin contents size", "how much is in recycle bin"]
+examples = ["recycle bin size"]
+behind = "Measures the files in the `$Recycle.Bin` folder of every local drive that your account can read. Other user accounts have their own bins, which are not counted. Nothing is emptied; the existing empty recycle bin command does that."
+run = '''$f = @(foreach ($d in Get-PSDrive -PSProvider FileSystem) { Get-ChildItem -LiteralPath (Join-Path $d.Root '$Recycle.Bin') -Recurse -File -Force -ErrorAction SilentlyContinue }); [pscustomobject]@{ Files = $f.Count; SizeMB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) } | Format-List'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.update-cache-size"
+name = "update cache size"
+summary = "Shows how much space the downloaded Windows Update files waiting to be installed are using."
+usage = "update cache size"
+patterns = ["windows update cache size", "size of update cache", "how big is update cache", "downloaded updates size", "downloaded update files size"]
+examples = ["windows update cache size"]
+risk = "caution"
+warning = "This only measures the Windows Update download folder and deletes nothing, but Windows keeps that folder for administrators, so a permission prompt appears first."
+admin = true
+behind = "Measures `C:\\Windows\\SoftwareDistribution\\Download` in an administrator window. A large figure is normal while an update is downloading or waiting for a restart."
+run = '''$p = 'C:\Windows\SoftwareDistribution\Download'; if (Test-Path -LiteralPath $p) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeMB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) } | Format-List } else { 'The Windows Update download folder was not found.' }'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.delivery-optimisation-size"
+name = "delivery optimisation cache size"
+summary = "Shows how much space the Delivery Optimisation cache of downloaded update parts is using."
+usage = "delivery optimisation cache size"
+patterns = ["delivery optimisation cache size", "delivery optimization cache size", "delivery optimisation size", "how big is delivery optimisation cache", "cache size for delivery optimisation"]
+examples = ["delivery optimisation cache size"]
+risk = "caution"
+warning = "This only measures the Delivery Optimisation cache folders and deletes nothing, but Windows keeps them for administrators and system accounts, so a permission prompt appears."
+admin = true
+behind = "Measures both places Windows keeps the Delivery Optimisation cache: under `SoftwareDistribution` and under the Network Service profile. Delivery Optimisation shares update parts with other PCs, so some cache is expected."
+run = '''$paths = @('C:\Windows\SoftwareDistribution\DeliveryOptimization', 'C:\Windows\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache'); foreach ($p in $paths) { if (Test-Path -LiteralPath $p) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeMB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) } } else { [pscustomobject]@{ Folder = $p; Files = 0; SizeMB = 0 } } } | Format-Table -AutoSize'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.component-store-analysis"
+name = "component store analysis"
+summary = "Analyses the Windows component store and reports its size and whether a clean-up is recommended."
+usage = "component store analysis"
+patterns = ["component store analysis", "analyse component store", "analyze component store", "component store size", "winsxs size", "how big is winsxs"]
+examples = ["component store analysis"]
+risk = "caution"
+warning = "This only analyses the component store and removes nothing, but it needs administrator rights and can take several minutes. Leave the window open until the report appears."
+admin = true
+behind = "Runs `dism /Online /Cleanup-Image /AnalyzeComponentStore`. The report gives the real size of the WinSxS component store and says whether Windows recommends cleaning it; the folder size in Explorer overstates it because of hard links."
+run = "dism /Online /Cleanup-Image /AnalyzeComponentStore"
+fail = "The component store analysis did not finish. It needs administrator rights and a healthy Windows image; try again after a restart."
+
+[[command]]
+id = "maintenance.clear-update-cache"
+name = "clear update cache"
+summary = "Deletes the downloaded Windows Update files so Windows downloads them again from scratch."
+usage = "clear update cache"
+patterns = ["clear update cache", "clear windows update cache", "empty update cache", "reset windows update cache", "clear downloaded updates"]
+examples = ["clear update cache"]
+risk = "critical"
+warning = "This stops the Windows Update service, deletes every downloaded update file, then restarts the service. Do not run it while an update is installing; the next update downloads again from the start."
+confirm_word = "UPDATE"
+admin = true
+changes = true
+behind = "Stops the `wuauserv` service, deletes the contents of `C:\\Windows\\SoftwareDistribution\\Download`, and restarts the service in a finally block so it runs again even if a file cannot be deleted. Files still locked by another service stay behind. Update history and installed updates are untouched."
+run = '''$was = (Get-Service -Name wuauserv).Status; try { Stop-Service -Name wuauserv -Force -ErrorAction Stop; Get-ChildItem -LiteralPath 'C:\Windows\SoftwareDistribution\Download' -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue; 'The Windows Update download cache was cleared. Locked files, if any, were left behind.' } finally { if ($was -eq 'Running') { Start-Service -Name wuauserv -ErrorAction SilentlyContinue } }'''
+via = "powershell"
+fail = "The Windows Update service could not be stopped, so the cache was not cleared. Wait until no update is installing, restart the PC, and try again."
+
+[[command]]
+id = "maintenance.clear-thumbnail-cache"
+name = "clear thumbnail cache"
+summary = "Deletes the cached picture and video thumbnails so Explorer builds them again."
+usage = "clear thumbnail cache"
+patterns = ["clear thumbnail cache", "thumbnail cache clear", "empty thumbnail cache", "reset thumbnail cache", "rebuild thumbnail cache"]
+examples = ["clear thumbnail cache"]
+risk = "caution"
+warning = "This deletes your cached thumbnails. Folders of pictures and videos open more slowly the first time afterwards while Explorer rebuilds them; your actual files are not touched."
+changes = true
+behind = "Deletes the `thumbcache_*.db` files in your `Microsoft\\Windows\\Explorer` local app data folder. Files Explorer is using at that moment stay behind and can be cleared after a restart."
+run = '''Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer') -Filter 'thumbcache_*.db' -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; 'Thumbnail cache files that were not in use were deleted. Explorer rebuilds them as folders are opened.';'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.rebuild-icon-cache"
+name = "rebuild icon cache"
+summary = "Deletes the cached icons and restarts Explorer so every icon is drawn again from scratch."
+usage = "rebuild icon cache"
+patterns = ["rebuild icon cache", "clear icon cache", "reset icon cache", "icon cache rebuild", "fix blank icons"]
+examples = ["rebuild icon cache"]
+risk = "caution"
+warning = "This closes Explorer, so the taskbar, desktop icons and every open Explorer window disappear for a few seconds, then Explorer restarts and icons are redrawn. Save work in Explorer windows first."
+changes = true
+behind = "Stops `explorer.exe`, deletes the `iconcache_*.db` files and the older `IconCache.db`, then starts Explorer again in a finally block so the desktop returns even if a file cannot be deleted. This is the standard cure for blank or wrong icons."
+run = '''try { Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer') -Filter 'iconcache_*.db' -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'IconCache.db') -Force -ErrorAction SilentlyContinue; 'The icon cache was cleared. Icons may take a moment to reappear.' } finally { if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe } }'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.crash-dumps"
+name = "crash dumps"
+summary = "Lists the crash dump files Windows saved after blue screens and app crashes, with their sizes and dates."
+usage = "crash dumps"
+patterns = ["crash dumps", "crash dump list", "memory dump files", "blue screen dumps", "minidump files", "how big are crash dumps"]
+examples = ["crash dumps"]
+risk = "caution"
+warning = "This only lists crash dump files and deletes nothing, but the Windows minidump folder is kept for administrators, so a permission prompt appears first."
+admin = true
+behind = "Lists `C:\\Windows\\Minidump\\*.dmp`, `C:\\Windows\\MEMORY.DMP` and the per-user `CrashDumps` folder of the account that approved the prompt, newest first. These are the files a technician reads to find why the PC crashed."
+run = '''$files = @(); $files += @(Get-ChildItem -LiteralPath 'C:\Windows\Minidump' -Filter '*.dmp' -File -ErrorAction SilentlyContinue); $files += @(Get-ChildItem -LiteralPath 'C:\Windows\MEMORY.DMP' -File -ErrorAction SilentlyContinue); $files += @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'CrashDumps') -Filter '*.dmp' -File -ErrorAction SilentlyContinue); if ($files.Count) { $files | Sort-Object LastWriteTime -Descending | Select-Object FullName, @{ Name = 'SizeMB'; Expression = { [math]::Round($_.Length / 1MB, 1) } }, LastWriteTime | Format-Table -AutoSize } else { 'No crash dump files were found.' }'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.clear-crash-dumps"
+name = "clear crash dumps"
+summary = "Deletes the saved crash dump files from blue screens and app crashes."
+usage = "clear crash dumps"
+patterns = ["clear crash dumps", "crash dumps clear", "empty crash dumps", "memory dumps clear", "clear minidumps"]
+examples = ["clear crash dumps"]
+risk = "caution"
+warning = "This permanently deletes the crash dump files. They are the evidence used to find why the PC blue-screened, so keep them if you still want that fault diagnosed."
+admin = true
+changes = true
+behind = "Deletes `C:\\Windows\\Minidump\\*.dmp`, `C:\\Windows\\MEMORY.DMP` and the `CrashDumps` folder files of the account that approved the prompt. A large MEMORY.DMP can free several gigabytes."
+run = '''Get-ChildItem -LiteralPath 'C:\Windows\Minidump' -Filter '*.dmp' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath 'C:\Windows\MEMORY.DMP' -Force -ErrorAction SilentlyContinue; Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'CrashDumps') -Filter '*.dmp' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; 'Crash dump files were deleted. Files in use, if any, were left behind.';'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.memory-dump-settings"
+name = "memory dump settings"
+summary = "Shows what kind of dump file Windows writes when the PC blue-screens, and where it writes it."
+usage = "memory dump settings"
+patterns = ["memory dump settings", "crash dump settings", "dump file settings", "blue screen dump settings", "crash control settings"]
+examples = ["memory dump settings"]
+behind = "Reads the `CrashControl` registry values: CrashDumpEnabled (0 none, 1 complete, 2 kernel, 3 small minidump, 7 automatic), the dump file path, the minidump folder, and whether the PC restarts by itself after a crash."
+run = '''$p = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'; $p | Select-Object CrashDumpEnabled, DumpFile, MinidumpDir, AutoReboot, Overwrite | Format-List; 'CrashDumpEnabled: 0 = none, 1 = complete, 2 = kernel, 3 = small (minidump), 7 = automatic.';'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.search-index-status"
+name = "search index status"
+summary = "Shows whether the Windows Search service is running and how large the search index file is."
+usage = "search index status"
+patterns = ["search index status", "windows search index size", "search index size", "how big is search index", "indexing status"]
+examples = ["search index status"]
+risk = "caution"
+warning = "This only reads the Windows Search service and index file and changes nothing, but the index folder is kept for administrators, so a permission prompt appears first."
+admin = true
+behind = "Reads the `WSearch` service state and measures `Windows.edb` in `C:\\ProgramData\\Microsoft\\Search\\Data\\Applications\\Windows`, the default index location. If the index was moved, the size shown is for the old location."
+run = '''$s = Get-Service -Name WSearch -ErrorAction SilentlyContinue; $f = Get-Item -LiteralPath 'C:\ProgramData\Microsoft\Search\Data\Applications\Windows\Windows.edb' -ErrorAction SilentlyContinue; [pscustomobject]@{ Service = if ($s) { $s.Status } else { 'Not found' }; StartType = if ($s) { $s.StartType } else { 'Not found' }; IndexSizeMB = if ($f) { [math]::Round($f.Length / 1MB, 1) } else { 'Not found in the default location' }; IndexModified = if ($f) { $f.LastWriteTime } else { 'Not found' } } | Format-List'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.rebuild-search-index"
+name = "rebuild search index"
+summary = "Deletes the Windows Search index file so Windows builds the index again from scratch."
+usage = "rebuild search index"
+patterns = ["rebuild search index", "reset windows search index", "clear search index", "rebuild windows search", "fix windows search index"]
+examples = ["rebuild search index"]
+risk = "caution"
+warning = "This deletes the search index. Searching files and Outlook mail is incomplete and the PC works harder until Windows finishes rebuilding it, which can take hours on a large disk."
+admin = true
+changes = true
+behind = "Stops the `WSearch` service, deletes `Windows.edb` from its default location, and restarts the service in a finally block if it was running. Windows then re-indexes in the background. If the index was moved to another folder, nothing is deleted and the command says so."
+run = '''$was = (Get-Service -Name WSearch).Status; try { if ($was -eq 'Running') { Stop-Service -Name WSearch -Force -ErrorAction Stop }; if (Test-Path -LiteralPath 'C:\ProgramData\Microsoft\Search\Data\Applications\Windows\Windows.edb') { Remove-Item -LiteralPath 'C:\ProgramData\Microsoft\Search\Data\Applications\Windows\Windows.edb' -Force -ErrorAction Stop; 'The search index file was deleted. Windows will rebuild the index in the background.' } else { 'No search index file was found in the default location, so nothing was deleted.' } } finally { if ($was -eq 'Running') { Start-Service -Name WSearch -ErrorAction SilentlyContinue } }'''
+via = "powershell"
+fail = "The search index could not be rebuilt: the Windows Search service would not stop, or the index file would not delete. Restart the PC and try again."
+
+[[command]]
+id = "maintenance.windows-old-size"
+name = "windows.old size"
+summary = "Shows how much space the previous Windows installation in the Windows.old folder is using."
+usage = "windows.old size"
+patterns = ["windows.old size", "how big is windows.old", "previous windows size", "old windows folder size", "windows old folder size"]
+examples = ["windows.old size"]
+risk = "caution"
+warning = "This only measures the Windows.old folder and deletes nothing, but parts of it are kept for administrators, so a permission prompt appears for a true figure."
+admin = true
+behind = "Measures `C:\\Windows.old` in an administrator window. Windows keeps it for about ten days after an upgrade so you can go back, then removes it by itself."
+run = '''$p = 'C:\Windows.old'; if (Test-Path -LiteralPath $p) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeGB = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1GB, 2) } | Format-List } else { 'There is no Windows.old folder on drive C.' }'''
+via = "powershell"
+
+[[command]]
+id = "maintenance.remove-windows-old"
+name = "remove windows.old"
+summary = "Deletes the previous Windows installation in Windows.old and frees the space it uses."
+usage = "windows.old removal"
+patterns = ["windows.old removal", "get rid of windows.old", "clear windows.old", "windows.old cleanup", "previous windows removal"]
+examples = ["windows.old removal"]
+risk = "critical"
+warning = "This permanently deletes Windows.old. You can no longer go back to the previous version of Windows, and any files left in the old user folders inside it are lost for good."
+confirm_word = "REMOVE"
+admin = true
+changes = true
+behind = "Takes ownership of `C:\\Windows.old` with `takeown`, grants administrators full control with `icacls`, then deletes the folder with `rd /S /Q`. It can take a long time on a large folder, and a few files may survive until after a restart."
+run = '''if not exist C:\Windows.old echo No Windows.old folder was found on drive C. & if exist C:\Windows.old takeown /F C:\Windows.old /R /A /D Y >nul & if exist C:\Windows.old icacls C:\Windows.old /grant administrators:F /T /C /Q >nul & if exist C:\Windows.old rd /S /Q C:\Windows.old & if exist C:\Windows.old echo Some of Windows.old could not be removed. Restart the PC and try again, or use Storage settings.'''
+fail = "Windows.old could not be fully removed. Restart the PC and try again, or remove it through Settings, System, Storage, Temporary files."

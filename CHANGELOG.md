@@ -2,6 +2,17 @@
 
 All notable changes to arkShell are listed here.
 
+## 0.6.0 - 2026-12-28
+
+391 more commands, filling the gaps between Command Prompt/PowerShell and arkShell so raw Windows lines are rarely needed. 910 commands in 74 groups (667 safe, 221 caution, 22 critical); the watch-list grows from 110 to 151 dangerous raw commands. Passthrough of normal CMD and PowerShell lines is unchanged.
+
+### Added
+
+- **22 new groups:** Everyday folders, Web, Pictures, Documents, Maintenance, Virtual machines, Kubernetes, Cloud accounts, Writing tools, Dates, File operations, File types, Protection, Sign-ins, Network tools, Peripherals, Developer toolchains, App packages, Machine details, Battery, Classic Windows tools and PowerShell helpers.
+- **90 commands held back from 0.4.0, reviewed and kept:** more Docker, Git, WSL, runtime, converter, data, file-tool, report, boot, energy, performance, storage, audio, display, certificate, connection, feature and service commands. Settings-page openers and near-duplicates from that draft set were left out.
+- **Watch-list:** 41 more dangerous raw forms are stopped first, including `kubectl delete`, `az group delete`, `Invoke-Expression`, `cipher /e`, `compact /c`, `curl -o`, `winget source add`, `Remove-VM`, `taskkill /f` and `cmdkey /delete`, each with its own warning.
+- Tab completion covers every new command and group, as it reads the same command lists.
+
 ## 0.5.0 - 2026-12-14
 
 Tab completion, and the delivered program file is sealed. Still 519 commands in 52 groups (373 safe, 127 caution, 19 critical); no command was added or removed.

@@ -1,0 +1,172 @@
+# Everyday folders: open the folders people use every day, and list recent files and folder paths.
+
+[group]
+id = "folders"
+title = "Everyday folders"
+summary = "Open Downloads, Documents, Desktop and other everyday folders; recent files."
+
+[[command]]
+id = "folders.downloads"
+name = "downloads folder"
+summary = "Opens your Downloads folder in File Explorer."
+usage = "downloads folder"
+patterns = ["downloads folder", "browse downloads", "downloads in explorer", "folder of downloads", "downloads"]
+examples = ["downloads folder"]
+changes = true
+behind = "Opens `shell:Downloads` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. Nothing is changed."
+run = "explorer.exe shell:Downloads"
+via = "cmd"
+
+[[command]]
+id = "folders.documents"
+name = "documents folder"
+summary = "Opens your Documents folder in File Explorer."
+usage = "documents folder"
+patterns = ["documents folder", "browse documents", "documents in explorer", "folder of documents", "documents"]
+examples = ["documents folder"]
+changes = true
+behind = "Opens `shell:Personal` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. Nothing is changed."
+run = "explorer.exe shell:Personal"
+via = "cmd"
+
+[[command]]
+id = "folders.desktop"
+name = "desktop folder"
+summary = "Opens your Desktop folder in File Explorer."
+usage = "desktop folder"
+patterns = ["desktop folder", "browse desktop", "desktop in explorer", "folder of desktop", "desktop"]
+examples = ["desktop folder"]
+changes = true
+behind = "Opens `shell:Desktop` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. This is the folder behind the desktop icons, not the desktop itself."
+run = "explorer.exe shell:Desktop"
+via = "cmd"
+
+[[command]]
+id = "folders.pictures"
+name = "pictures folder"
+summary = "Opens your Pictures folder in File Explorer."
+usage = "pictures folder"
+patterns = ["pictures folder", "browse pictures", "pictures in explorer", "folder of pictures", "pictures", "photos folder"]
+examples = ["pictures folder"]
+changes = true
+behind = "Opens `shell:My Pictures` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. Nothing is changed."
+run = "explorer.exe \"shell:My Pictures\""
+via = "cmd"
+
+[[command]]
+id = "folders.music"
+name = "music folder"
+summary = "Opens your Music folder in File Explorer."
+usage = "music folder"
+patterns = ["music folder", "browse music", "music in explorer", "folder of music", "music"]
+examples = ["music folder"]
+changes = true
+behind = "Opens `shell:My Music` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. Nothing is changed."
+run = "explorer.exe \"shell:My Music\""
+via = "cmd"
+
+[[command]]
+id = "folders.videos"
+name = "videos folder"
+summary = "Opens your Videos folder in File Explorer."
+usage = "videos folder"
+patterns = ["videos folder", "browse videos", "videos in explorer", "folder of videos", "videos"]
+examples = ["videos folder"]
+changes = true
+behind = "Opens `shell:My Video` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. Nothing is changed."
+run = "explorer.exe \"shell:My Video\""
+via = "cmd"
+
+[[command]]
+id = "folders.recent"
+name = "recent files folder"
+summary = "Opens your Recent files folder in File Explorer."
+usage = "recent files folder"
+patterns = ["recent files folder", "browse recent files", "recent files in explorer", "recent folder", "recent items folder", "folder of recent files"]
+examples = ["recent files folder"]
+changes = true
+behind = "Opens `shell:Recent` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. The folder holds shortcuts to recently opened files and folders; deleting a shortcut there does not delete the file itself."
+run = "explorer.exe shell:Recent"
+via = "cmd"
+
+[[command]]
+id = "folders.home"
+name = "home folder"
+summary = "Opens your home folder in File Explorer."
+usage = "home folder"
+patterns = ["home folder", "browse home", "home in explorer", "user folder", "profile folder", "folder of user profile"]
+examples = ["home folder"]
+changes = true
+behind = "Opens `shell:Profile` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. This is your own user profile folder, which holds Documents, Desktop and the other personal folders."
+run = "explorer.exe shell:Profile"
+via = "cmd"
+
+[[command]]
+id = "folders.temp"
+name = "temp folder"
+summary = "Opens the temporary folder of your user account in File Explorer."
+usage = "temp folder"
+patterns = ["temp folder", "temporary folder", "browse temp folder", "temp in explorer", "folder of temporary files"]
+examples = ["temp folder"]
+changes = true
+behind = "Opens the folder named by the TEMP setting of your account in File Explorer. Programs keep working files there; this command only opens the folder and deletes nothing."
+run = "explorer.exe \"%TEMP%\""
+via = "cmd"
+
+[[command]]
+id = "folders.appdata"
+name = "appdata folder"
+summary = "Opens your AppData folder in File Explorer."
+usage = "appdata folder"
+patterns = ["appdata folder", "browse appdata", "appdata in explorer", "roaming appdata folder", "application data folder"]
+examples = ["appdata folder"]
+changes = true
+behind = "Opens `shell:AppData` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. This is the roaming part of AppData, where many programs keep your settings; changing files there can break a program's settings."
+run = "explorer.exe shell:AppData"
+via = "cmd"
+
+[[command]]
+id = "folders.program-files"
+name = "program files folder"
+summary = "Opens your Program Files folder in File Explorer."
+usage = "program files folder"
+patterns = ["program files folder", "browse program files", "program files in explorer", "installed programs folder", "program files location"]
+examples = ["program files folder"]
+changes = true
+behind = "Opens `shell:ProgramFiles` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. Most installed programs live there; Windows asks for administrator permission before anything in it can be changed."
+run = "explorer.exe shell:ProgramFiles"
+via = "cmd"
+
+[[command]]
+id = "folders.windows"
+name = "windows folder"
+summary = "Opens your Windows folder in File Explorer."
+usage = "windows folder"
+patterns = ["windows folder", "browse windows", "windows in explorer", "system folder", "browse windows folder"]
+examples = ["windows folder"]
+changes = true
+behind = "Opens `shell:Windows` in File Explorer, so Windows itself finds the folder even when it has been moved or redirected, for example to OneDrive. Windows itself lives there; this command only opens the folder and changes nothing."
+run = "explorer.exe shell:Windows"
+via = "cmd"
+
+[[command]]
+id = "folders.recent-list"
+name = "recent files"
+summary = "Lists the twenty most recently opened files and folders that Windows recorded, newest first, with the real location of each."
+usage = "recent files"
+patterns = ["recent files", "recent documents", "recently opened files", "recent files list", "last opened files"]
+examples = ["recent files"]
+behind = "Reads the shortcuts in the Recent folder of your account with `Get-ChildItem`, follows each shortcut to its target with `WScript.Shell`, and prints the name, the time it was last opened and the target path. Nothing is opened or changed."
+run = "$d = Join-Path $env:APPDATA 'Microsoft\\Windows\\Recent'; if (Test-Path -LiteralPath $d) { $shell = New-Object -ComObject WScript.Shell; Get-ChildItem -LiteralPath $d -Filter '*.lnk' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 20 | ForEach-Object { $target = ''; try { $target = $shell.CreateShortcut($_.FullName).TargetPath } catch { }; [PSCustomObject]@{ Name = $_.BaseName; 'Last opened' = $_.LastWriteTime; Target = $target } } | Format-Table -AutoSize } else { 'Windows has not recorded any recent files for this account yet.' }"
+via = "powershell"
+
+[[command]]
+id = "folders.paths"
+name = "folder paths"
+summary = "Shows the real path of each everyday folder of your account, so a folder moved to OneDrive or another drive is easy to find."
+usage = "folder paths"
+patterns = ["folder paths", "paths of folders", "folder locations", "known folder paths", "personal folder paths"]
+examples = ["folder paths"]
+behind = "Asks Windows for each known folder with `[Environment]::GetFolderPath`, which follows folders that were moved or redirected, and reads the Downloads folder through the Windows shell. Nothing is changed."
+run = "$dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $items = [ordered]@{ 'Downloads' = $dl; 'Documents' = [Environment]::GetFolderPath('MyDocuments'); 'Desktop' = [Environment]::GetFolderPath('Desktop'); 'Pictures' = [Environment]::GetFolderPath('MyPictures'); 'Music' = [Environment]::GetFolderPath('MyMusic'); 'Videos' = [Environment]::GetFolderPath('MyVideos'); 'Home' = [Environment]::GetFolderPath('UserProfile'); 'AppData (roaming)' = [Environment]::GetFolderPath('ApplicationData'); 'Program Files' = [Environment]::GetFolderPath('ProgramFiles'); 'Windows' = [Environment]::GetFolderPath('Windows'); 'Temp' = [IO.Path]::GetTempPath() }; $items.GetEnumerator() | ForEach-Object { [PSCustomObject]@{ Folder = $_.Key; Path = $_.Value } } | Format-Table -AutoSize"
+via = "powershell"

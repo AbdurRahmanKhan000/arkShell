@@ -886,3 +886,333 @@ flags_any = ["set"]
 flags_all = ["winhttp"]
 risk = "caution"
 warning = "This changes the proxy that Windows services use for the internet. A wrong address stops Windows Update and sign-in services from connecting until it is corrected."
+
+# Added in 0.6.0.
+
+[[watch]]
+id = "raw.kubectl-delete-namespace"
+title = "kubectl delete namespace"
+programs = ["kubectl", "kubectl.exe"]
+flags_all = ["delete", "namespace"]
+risk = "critical"
+confirm_word = "DELETE"
+warning = "This deletes the namespace and everything inside it, including pods, services and stored data. It cannot be undone, and finalizers can leave it stuck for a long time."
+
+[[watch]]
+id = "raw.kubectl-delete"
+title = "kubectl delete"
+programs = ["kubectl", "kubectl.exe"]
+flags_all = ["delete"]
+risk = "caution"
+warning = "This deletes the named cluster resources at once. Workloads served by them go offline, and anything not kept in a file or repository must be recreated by hand."
+
+[[watch]]
+id = "raw.kubectl-apply"
+title = "kubectl apply or create"
+programs = ["kubectl", "kubectl.exe"]
+flags_any = ["apply", "create"]
+risk = "caution"
+warning = "This creates or changes cluster resources in the current context. Check the current context first, or the change can land in a production cluster."
+
+[[watch]]
+id = "raw.kubectl-use-context"
+title = "kubectl config use-context"
+programs = ["kubectl", "kubectl.exe"]
+flags_all = ["config", "use-context"]
+risk = "caution"
+warning = "This changes which cluster every later kubectl command acts on. A later delete or scale then hits that cluster, so confirm the context name before going on."
+
+[[watch]]
+id = "raw.kubectl-scale"
+title = "kubectl scale"
+programs = ["kubectl", "kubectl.exe"]
+flags_all = ["scale"]
+risk = "caution"
+warning = "This changes how many replicas of the workload run, and zero stops it completely. Whatever it serves can go offline and in-memory work in the pods is lost."
+
+[[watch]]
+id = "raw.az-account-set"
+title = "az account set"
+programs = ["az", "az.cmd"]
+flags_all = ["account", "set"]
+risk = "caution"
+warning = "This changes the default Azure subscription. Later create, change and delete commands act there, with its billing and resources, until it is switched back."
+
+[[watch]]
+id = "raw.az-group-delete"
+title = "az group delete"
+programs = ["az", "az.cmd"]
+flags_all = ["group", "delete"]
+risk = "critical"
+confirm_word = "DELETE"
+warning = "This deletes the resource group and every Azure resource inside it. Databases, disks and sites in the group are erased and cannot be restored."
+
+[[watch]]
+id = "raw.gcloud-config-set"
+title = "gcloud config set"
+programs = ["gcloud", "gcloud.cmd"]
+flags_all = ["config", "set"]
+risk = "caution"
+warning = "This changes the default Google Cloud project or account. Later commands then create, change or delete resources there until it is changed back."
+
+[[watch]]
+id = "raw.gh-auth-logout"
+title = "gh auth logout"
+programs = ["gh", "gh.exe"]
+flags_all = ["auth", "logout"]
+risk = "caution"
+warning = "This signs the GitHub CLI out on this PC. Commands that need your GitHub account stop working until you sign in again in a terminal."
+
+[[watch]]
+id = "raw.cipher-efs"
+title = "cipher /e or /d (Windows command)"
+programs = ["cipher", "cipher.exe"]
+flags_any = ["/e", "/d"]
+risk = "caution"
+warning = "This changes EFS encryption for the folders and files you named. Without a backed-up encryption certificate and key, encrypted files can become unreadable for good."
+
+[[watch]]
+id = "raw.compact-change"
+title = "compact /c or /u (Windows command)"
+programs = ["compact", "compact.exe"]
+flags_any = ["/c", "/u", "/exe", "/compactos"]
+risk = "caution"
+warning = "This rewrites files with NTFS compression or removes it, and a whole drive can take a very long time. Check the folder named before you continue."
+
+[[watch]]
+id = "raw.subst-delete"
+title = "subst /d (Windows command)"
+programs = ["subst", "subst.exe"]
+flags_any = ["/d"]
+risk = "caution"
+warning = "This removes the substituted drive letter at once. Programs using that letter will lose their path, although the files themselves stay put."
+
+[[watch]]
+id = "raw.expand-extract"
+title = "expand -F (Windows command)"
+programs = ["expand", "expand.exe"]
+flags_any = ["-f:*", "-f"]
+risk = "caution"
+warning = "This extracts files from a cabinet file into the folder you named. Files already there with the same names may be overwritten without being kept."
+
+[[watch]]
+id = "raw.xcopy-yes"
+title = "xcopy /y (Windows command)"
+programs = ["xcopy", "xcopy.exe"]
+flags_any = ["/y"]
+risk = "caution"
+warning = "With /y, xcopy overwrites destination files without asking, including newer versions. There is no Recycle Bin step, so an overwritten file cannot be brought back."
+
+[[watch]]
+id = "raw.copy-move-yes"
+title = "copy or move /y (Windows command)"
+programs = ["copy", "move"]
+flags_any = ["/y"]
+risk = "caution"
+warning = "With /y, this overwrites the destination file without asking. If that file held the newer or only copy of your work, it is replaced at once and cannot be restored."
+
+[[watch]]
+id = "raw.copy-move-item-force"
+title = "Copy-Item or Move-Item -Force (PowerShell)"
+programs = ["copy-item", "move-item", "cp", "mv"]
+flags_any = ["-force"]
+risk = "caution"
+warning = "With -Force, this replaces destination files without asking and can overwrite read-only files. An overwritten destination version is gone; nothing goes to the Recycle Bin."
+
+[[watch]]
+id = "raw.curl-download"
+title = "curl -o (download)"
+programs = ["curl", "curl.exe"]
+flags_any = ["-o", "--output", "--output-dir"]
+risk = "caution"
+warning = "This downloads a file from the internet and replaces a file of the same name in this folder without asking. Only download from sources you trust, and check the saved name before opening it."
+
+[[watch]]
+id = "raw.invoke-webrequest-outfile"
+title = "Invoke-WebRequest -OutFile (PowerShell)"
+programs = ["invoke-webrequest", "iwr", "wget"]
+flags_any = ["-outfile"]
+risk = "caution"
+warning = "This downloads a file from the internet and replaces the destination file without asking. Only download from sources you trust, and check the saved name before opening it."
+
+[[watch]]
+id = "raw.invoke-expression"
+title = "Invoke-Expression (PowerShell)"
+programs = ["invoke-expression", "iex"]
+risk = "critical"
+confirm_word = "EXECUTE"
+warning = "This runs code as a command on this PC with your permissions, and code piped in from the internet is a common way to install unwanted software. There is no undo once it has run."
+
+[[watch]]
+id = "raw.certutil-urlcache"
+title = "certutil -urlcache (Windows command)"
+programs = ["certutil", "certutil.exe"]
+flags_any = ["-urlcache"]
+risk = "caution"
+warning = "certutil with -urlcache downloads a file from the internet and replaces the target file without asking. Only fetch files from sources you trust."
+
+[[watch]]
+id = "raw.bitsadmin-transfer"
+title = "bitsadmin /transfer (Windows command)"
+programs = ["bitsadmin", "bitsadmin.exe", "start-bitstransfer"]
+flags_any = ["/transfer"]
+risk = "caution"
+warning = "This downloads a file in the background and replaces the destination file without asking. The transfer can keep running after this window closes."
+
+[[watch]]
+id = "raw.remove-vm"
+title = "Remove-VM (PowerShell)"
+programs = ["remove-vm"]
+risk = "caution"
+warning = "This deletes the virtual machine registration from Hyper-V. Its virtual hard disks usually stay on disk, but the machine, its settings and checkpoints are gone."
+
+[[watch]]
+id = "raw.restore-vmsnapshot"
+title = "Restore-VMSnapshot (PowerShell)"
+programs = ["restore-vmsnapshot"]
+risk = "caution"
+warning = "This rolls the virtual machine back to the checkpoint. Everything changed inside the machine since that checkpoint, including files and updates, is lost."
+
+[[watch]]
+id = "raw.remove-vmsnapshot"
+title = "Remove-VMSnapshot (PowerShell)"
+programs = ["remove-vmsnapshot"]
+risk = "caution"
+warning = "This deletes the checkpoint and merges its differencing disk. You can no longer roll the machine back to that point, and the merge can take a long time."
+
+[[watch]]
+id = "raw.stop-vm-force"
+title = "Stop-VM -TurnOff or -Force (PowerShell)"
+programs = ["stop-vm"]
+flags_any = ["-turnoff", "-force"]
+risk = "caution"
+warning = "This cuts power to the virtual machine without shutting the guest down. Unsaved work inside it is lost and its file system may need repair at next start."
+
+[[watch]]
+id = "raw.dism-component-cleanup"
+title = "dism /StartComponentCleanup (Windows command)"
+programs = ["dism", "dism.exe"]
+flags_any = ["/startcomponentcleanup"]
+risk = "caution"
+warning = "This removes superseded component versions from WinSxS. It can run for a long time, and some updates can no longer be uninstalled afterwards."
+
+[[watch]]
+id = "raw.cleanmgr-preset"
+title = "cleanmgr /sagerun (Windows command)"
+programs = ["cleanmgr", "cleanmgr.exe"]
+flags_any = ["/sagerun", "/verylowdisk"]
+risk = "caution"
+warning = "This runs Disk Clean-up with preset choices and deletes without asking per file type. Check what the preset includes before letting it clear update and dump files."
+
+[[watch]]
+id = "raw.taskkill-force"
+title = "taskkill /f (Windows command)"
+programs = ["taskkill", "taskkill.exe"]
+flags_any = ["/f"]
+risk = "caution"
+warning = "With /f, taskkill force-closes the named program at once. Unsaved work in it is lost, and force-closing Explorer removes the taskbar and desktop until it restarts."
+
+[[watch]]
+id = "raw.cmdkey-delete"
+title = "cmdkey /delete (Windows command)"
+programs = ["cmdkey", "cmdkey.exe"]
+flags_any = ["/delete"]
+risk = "caution"
+warning = "This deletes a saved credential from Windows Credential Manager. Programs and network shares that used it will ask for the password again, and it cannot be recovered."
+
+[[watch]]
+id = "raw.mpcmdrun-restore"
+title = "MpCmdRun -Restore (Defender)"
+programs = ["mpcmdrun", "mpcmdrun.exe"]
+flags_any = ["-restore"]
+risk = "critical"
+confirm_word = "RESTORE"
+warning = "Without -ListAll, this restores quarantined items that Defender judged harmful back onto this PC. Only restore a file you are certain is safe."
+
+[[watch]]
+id = "raw.auditpol-set"
+title = "auditpol /set (Windows command)"
+programs = ["auditpol", "auditpol.exe"]
+flags_any = ["/set"]
+risk = "caution"
+warning = "This changes which events Windows records in the security log. Turning auditing off can hide sign-ins and changes, and the missing records cannot be recreated."
+
+[[watch]]
+id = "raw.arp-delete"
+title = "arp -d (Windows command)"
+programs = ["arp", "arp.exe"]
+flags_any = ["-d"]
+risk = "caution"
+warning = "This clears entries from the ARP cache that maps network addresses to devices. Connections can pause or fail until the entries are learned again."
+
+[[watch]]
+id = "raw.winget-source-change"
+title = "winget source add or remove"
+programs = ["winget", "winget.exe"]
+flags_all = ["source"]
+flags_any = ["add", "remove", "reset"]
+risk = "caution"
+warning = "This changes where winget looks for apps to install. A source you do not trust can offer harmful packages under familiar names to every later install."
+
+[[watch]]
+id = "raw.winget-import"
+title = "winget import"
+programs = ["winget", "winget.exe"]
+flags_all = ["import"]
+risk = "caution"
+warning = "This installs every app listed in the import file. Check the file first, because a list from someone else can install software you never chose."
+
+[[watch]]
+id = "raw.choco-scoop-uninstall"
+title = "choco or scoop uninstall"
+programs = ["choco", "choco.exe", "scoop"]
+flags_any = ["uninstall"]
+risk = "caution"
+warning = "This removes the named package and the program it installed. Settings or data kept inside the package folder can go with it and cannot be restored."
+
+[[watch]]
+id = "raw.rustup-uninstall"
+title = "rustup uninstall"
+programs = ["rustup", "rustup.exe"]
+flags_any = ["uninstall"]
+risk = "caution"
+warning = "This removes a Rust toolchain, or rustup itself with self uninstall. Projects that need that compiler stop building until it is installed again."
+
+[[watch]]
+id = "raw.nvm-uninstall"
+title = "nvm uninstall"
+programs = ["nvm", "nvm.exe"]
+flags_any = ["uninstall"]
+risk = "caution"
+warning = "This removes that Node.js version and the global packages installed under it. Projects pinned to that version stop running until it is installed again."
+
+[[watch]]
+id = "raw.date-time-set"
+title = "date or time (Windows command)"
+programs = ["date", "time"]
+risk = "caution"
+warning = "Typed without /t, date and time do not just show the clock: they prompt to set it. A wrong system clock breaks sign-ins, certificates and scheduled tasks."
+
+[[watch]]
+id = "raw.rename-computer"
+title = "Rename-Computer (PowerShell)"
+programs = ["rename-computer"]
+risk = "caution"
+warning = "This renames this PC. The new name applies after a restart, and shares or remote connections that use the old name will stop finding this PC."
+
+[[watch]]
+id = "raw.powercfg-set-value"
+title = "powercfg set value index"
+programs = ["powercfg", "powercfg.exe"]
+flags_any = ["/setacvalueindex", "/setdcvalueindex", "/setactive", "-setacvalueindex", "-setdcvalueindex", "-setactive"]
+risk = "caution"
+warning = "This rewrites a setting in the active power plan, such as what the lid or power button does. The change applies at once and is not shown in the usual Settings pages."
+
+[[watch]]
+id = "raw.powercfg-hibernate-size"
+title = "powercfg /hibernate /size"
+programs = ["powercfg", "powercfg.exe"]
+flags_all = ["/hibernate"]
+flags_any = ["/size", "-size"]
+risk = "caution"
+warning = "This changes the size of the hibernation file. Too small a file can stop hibernation and fast startup from working until the size is restored."

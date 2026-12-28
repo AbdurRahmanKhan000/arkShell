@@ -1,0 +1,171 @@
+# Cases for the Kubernetes and cloud account groups.
+
+[[case]]
+type = "cluster current context"
+id = "cluster.current-context"
+line = "cmd: kubectl config current-context"
+
+[[case]]
+type = "cluster contexts"
+id = "cluster.contexts"
+line = "cmd: kubectl config get-contexts"
+
+[[case]]
+type = "switch cluster context minikube"
+id = "cluster.switch-context"
+line = "cmd: kubectl config use-context minikube"
+
+[[case]]
+type = "use cluster context docker-desktop"
+id = "cluster.switch-context"
+line = "cmd: kubectl config use-context docker-desktop"
+
+[[case]]
+type = "cluster namespaces"
+id = "cluster.namespaces"
+line = "cmd: kubectl get namespaces"
+
+[[case]]
+type = "cluster pods"
+id = "cluster.pods"
+line = "cmd: kubectl get pods"
+
+[[case]]
+type = "pods in namespace kube-system"
+id = "cluster.pods-in-namespace"
+line = "cmd: kubectl get pods --namespace kube-system"
+
+[[case]]
+type = "cluster pods in production"
+id = "cluster.pods-in-namespace"
+line = "cmd: kubectl get pods --namespace production"
+
+[[case]]
+type = "namespace services default"
+id = "cluster.services-in-namespace"
+line = "cmd: kubectl get services --namespace default"
+
+[[case]]
+type = "cluster services in staging"
+id = "cluster.services-in-namespace"
+line = "cmd: kubectl get services --namespace staging"
+
+[[case]]
+type = "cluster deployments"
+id = "cluster.deployments"
+line = "cmd: kubectl get deployments"
+
+[[case]]
+type = "cluster nodes"
+id = "cluster.nodes"
+line = "cmd: kubectl get nodes"
+
+[[case]]
+type = "pod logs web-7d9f4c6b5-x2abc"
+id = "cluster.pod-logs"
+line = "cmd: kubectl logs web-7d9f4c6b5-x2abc --tail 50"
+
+[[case]]
+type = "logs of pod api-5c8d7f9a1-q7xyz"
+id = "cluster.pod-logs"
+line = "cmd: kubectl logs api-5c8d7f9a1-q7xyz --tail 50"
+
+[[case]]
+type = "describe pod web-7d9f4c6b5-x2abc"
+id = "cluster.describe-pod"
+line = "cmd: kubectl describe pod web-7d9f4c6b5-x2abc"
+
+[[case]]
+type = "pod delete web-7d9f4c6b5-x2abc"
+id = "cluster.delete-pod"
+line = "cmd: kubectl delete pod web-7d9f4c6b5-x2abc"
+
+[[case]]
+type = "scale deployment web to 3"
+id = "cluster.scale-deployment"
+line = "cmd: kubectl scale deployment web --replicas=3"
+
+[[case]]
+type = "scale deployment api to 0 replicas"
+id = "cluster.scale-deployment"
+line = "cmd: kubectl scale deployment api --replicas=0"
+
+[[case]]
+type = "cluster version"
+id = "cluster.version"
+line = "cmd: kubectl version"
+
+[[case]]
+type = "cluster config path"
+id = "cluster.config-path"
+line = "ps: if ($env:KUBECONFIG) { $env:KUBECONFIG } else { Join-Path $HOME '.kube\\config' }"
+
+[[case]]
+type = "github account"
+id = "cloud.github-account"
+line = "ps: gh api user | ConvertFrom-Json | Format-List login, name, html_url, public_repos, followers, following"
+
+[[case]]
+type = "github sign in status"
+id = "cloud.github-sign-in-status"
+line = "cmd: gh auth status"
+
+[[case]]
+type = "github repos"
+id = "cloud.github-repos"
+line = "cmd: gh repo list --limit 30"
+
+[[case]]
+type = "github notifications count"
+id = "cloud.github-notifications"
+line = "cmd: gh api notifications?per_page=100 --jq length"
+
+[[case]]
+type = "azure account"
+id = "cloud.azure-account"
+line = "cmd: az account show"
+
+[[case]]
+type = "azure subscriptions"
+id = "cloud.azure-subscriptions"
+line = "cmd: az account list --output table"
+
+[[case]]
+type = "azure resource groups"
+id = "cloud.azure-resource-groups"
+line = "cmd: az group list --output table"
+
+[[case]]
+type = "switch azure subscription 00000000-1111-2222-3333-444444444444"
+id = "cloud.azure-switch-subscription"
+line = "cmd: az account set --subscription 00000000-1111-2222-3333-444444444444"
+
+[[case]]
+type = "use azure subscription Production"
+id = "cloud.azure-switch-subscription"
+line = "cmd: az account set --subscription Production"
+
+[[case]]
+type = "identity on aws"
+id = "cloud.aws-identity"
+line = "cmd: aws sts get-caller-identity"
+
+[[case]]
+type = "profiles on aws"
+id = "cloud.aws-profiles"
+line = "cmd: aws configure list-profiles"
+
+[[case]]
+type = "region on aws"
+id = "cloud.aws-region"
+line = "cmd: aws configure get region"
+
+[[case]]
+type = "google cloud account"
+id = "cloud.google-account"
+line = "cmd: gcloud auth list"
+
+[[case]]
+type = "google cloud projects"
+id = "cloud.google-projects"
+line = "cmd: gcloud projects list"
