@@ -185,8 +185,7 @@ pub struct ConsoleFacts {
 static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 
 /// Called when Ctrl+C is pressed.
-#[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn note_interrupt() {
+pub fn note_interrupt() {
     INTERRUPTED.store(true, Ordering::SeqCst);
 }
 

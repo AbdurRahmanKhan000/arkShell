@@ -7,6 +7,10 @@ use std::path::{Path, PathBuf};
 pub const SETTINGS_FILE: &str = "settings.toml";
 pub const MIN_HISTORY: usize = 10;
 pub const MAX_HISTORY: usize = 10_000;
+/// Text size of the custom window when nothing was chosen.
+pub const DEFAULT_TEXT_SIZE: i32 = 13;
+pub const MIN_TEXT_SIZE: i32 = 11;
+pub const MAX_TEXT_SIZE: i32 = 24;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
@@ -23,6 +27,11 @@ pub struct Config {
     pub font: String,
     /// The text size chosen with the font commands. Zero leaves it alone.
     pub font_size: i16,
+    /// Window colours: "dark" (default), "light" or "system" (follow
+    /// the Windows setting).
+    pub window_theme: String,
+    /// Text size in the custom window, in points.
+    pub window_text_size: i32,
 }
 
 impl Default for Config {
@@ -34,6 +43,8 @@ impl Default for Config {
             keep_font: false,
             font: String::new(),
             font_size: 0,
+            window_theme: "dark".to_string(),
+            window_text_size: DEFAULT_TEXT_SIZE,
         }
     }
 }
@@ -60,6 +71,14 @@ pub const KEYS: &[(&str, &str)] = &[
     (
         "font_size",
         "Text size kept for the next start. Change it with `font size <number>`.",
+    ),
+    (
+        "window_theme",
+        "Window colours: dark, light or system (follow Windows).",
+    ),
+    (
+        "window_text_size",
+        "Text size in the window: 11 to 24. Change it with `bigger text` or `smaller text`.",
     ),
 ];
 
@@ -129,6 +148,25 @@ impl Config {
                 }
                 Ok(())
             }
+            "window_theme" => {
+                let wanted = value.trim().to_lowercase();
+                match wanted.as_str() {
+                    "dark" | "light" | "system" => {
+                        self.window_theme = wanted;
+                        Ok(())
+                    }
+                    _ => Err("The window theme accepts dark, light or system.".to_string()),
+                }
+            }
+            "window_text_size" | "text_size" => match value.parse::<i32>() {
+                Ok(n) if (MIN_TEXT_SIZE..=MAX_TEXT_SIZE).contains(&n) => {
+                    self.window_text_size = n;
+                    Ok(())
+                }
+                _ => Err(format!(
+                    "The window text size must be a number from {MIN_TEXT_SIZE} to {MAX_TEXT_SIZE}."
+                )),
+            },
             _ => Err(format!(
                 "There is no setting named \"{key}\". Type `settings` to see them."
             )),
@@ -151,20 +189,24 @@ impl Config {
             } else {
                 self.font_size.to_string()
             }),
+            "window_theme" => Some(self.window_theme.clone()),
+            "window_text_size" => Some(self.window_text_size.to_string()),
             _ => None,
         }
     }
 
     pub fn to_text(&self) -> String {
         format!(
-            "# Settings of {}. Change them here or with the `settings` command.\ntheme = \"{}\"\nbanner = {}\nhistory_limit = {}\nkeep_font = {}\nfont = \"{}\"\nfont_size = {}\n",
+            "# Settings of {}. Change them here or with the `settings` command.\ntheme = \"{}\"\nbanner = {}\nhistory_limit = {}\nkeep_font = {}\nfont = \"{}\"\nfont_size = {}\nwindow_theme = \"{}\"\nwindow_text_size = {}\n",
             brand::NAME,
             self.theme,
             self.banner,
             self.history_limit,
             self.keep_font,
             self.font,
-            self.font_size
+            self.font_size,
+            self.window_theme,
+            self.window_text_size
         )
     }
 
@@ -204,6 +246,37 @@ impl Config {
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
         std::fs::create_dir_all(dir)?;
         std::fs::write(dir.join(SETTINGS_FILE), self.to_text())
+    }
+}
+
+/// A few settings changed in the window's settings panel, handed to a
+/// running session so its next save does not undo them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ConfigPatch {
+    pub theme: Option<String>,
+    pub banner: Option<bool>,
+    pub keep_font: Option<bool>,
+    pub window_theme: Option<String>,
+    pub window_text_size: Option<i32>,
+}
+
+impl ConfigPatch {
+    pub fn apply(&self, config: &mut Config) {
+        if let Some(v) = &self.theme {
+            config.theme = v.clone();
+        }
+        if let Some(v) = self.banner {
+            config.banner = v;
+        }
+        if let Some(v) = self.keep_font {
+            config.keep_font = v;
+        }
+        if let Some(v) = &self.window_theme {
+            config.window_theme = v.clone();
+        }
+        if let Some(v) = self.window_text_size {
+            config.window_text_size = v.clamp(MIN_TEXT_SIZE, MAX_TEXT_SIZE);
+        }
     }
 }
 
@@ -286,6 +359,26 @@ mod tests {
         let c = Config::from_text("theme = \"ember\"\nbanner = \"sometimes\"\nextra = 1\n");
         assert_eq!(c.theme, "ember");
         assert!(c.banner);
+    }
+
+    #[test]
+    fn window_settings_round_trip() {
+        let mut c = Config::default();
+        assert_eq!(c.window_theme, "dark");
+        assert_eq!(c.window_text_size, DEFAULT_TEXT_SIZE);
+        c.set("window theme", "light").unwrap();
+        c.set("window_text_size", "18").unwrap();
+        assert_eq!(Config::from_text(&c.to_text()), c);
+        assert!(c.set("window_theme", "neon").is_err());
+        assert!(c.set("window_text_size", "99").is_err());
+        let patch = ConfigPatch {
+            window_theme: Some("system".to_string()),
+            window_text_size: Some(99),
+            ..ConfigPatch::default()
+        };
+        patch.apply(&mut c);
+        assert_eq!(c.window_theme, "system");
+        assert_eq!(c.window_text_size, MAX_TEXT_SIZE);
     }
 
     #[test]

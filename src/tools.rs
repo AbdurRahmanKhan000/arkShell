@@ -94,7 +94,13 @@ fn start_error(error: std::io::Error) -> ToolError {
 impl Tools for SystemTools {
     #[cfg(windows)]
     fn capture(&mut self, program: &str, tail: &str) -> ToolResult<ToolOutput> {
+        use std::os::windows::process::CommandExt;
+        // CREATE_NO_WINDOW: a quietly captured tool must not flash a
+        // console window of its own, above all inside the custom window
+        // where the program itself has no console.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let output = command(program, tail)
+            .creation_flags(CREATE_NO_WINDOW)
             .stdin(std::process::Stdio::null())
             .output()
             .map_err(start_error)?;
@@ -119,6 +125,16 @@ impl Tools for SystemTools {
 
     #[cfg(windows)]
     fn stream(&mut self, program: &str, tail: &str, folder: &Path) -> ToolResult<i32> {
+        // Inside the custom window the tool runs in the tab, where its
+        // output and questions are seen live.
+        if crate::host::has_host() {
+            let line = crate::host::tool_line(program, tail);
+            return match crate::host::run_child(&line, folder) {
+                Some(Ok(code)) => Ok(code),
+                Some(Err(e)) => Err(start_error(e)),
+                None => Err(ToolError::Other("The window is not ready.".to_string())),
+            };
+        }
         let status = command(program, tail)
             .current_dir(folder)
             .status()

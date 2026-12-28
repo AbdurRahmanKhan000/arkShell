@@ -21,6 +21,26 @@ pub fn decode_tool_output(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+/// No console to attach to without Windows.
+pub fn attach_console() -> bool {
+    true
+}
+
+/// Standard input and output exist on this system.
+pub fn std_handles_present() -> bool {
+    true
+}
+
+/// Shows a plain message; without a window it goes to the error output.
+pub fn show_message(_title: &str, text: &str) {
+    eprintln!("{text}");
+}
+
+/// Whether Windows is set to light colours. Unknown without Windows.
+pub fn windows_light_theme() -> Option<bool> {
+    None
+}
+
 pub fn clear_screen() -> &'static str {
     "\x1b[2J\x1b[3J\x1b[H"
 }

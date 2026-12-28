@@ -2,6 +2,26 @@
 
 All notable changes to arkShell are listed here.
 
+## 0.7.0 - 2026-12-28
+
+The custom window. arkShell now opens in its own window instead of borrowing the Windows console. All 910 commands in 74 groups, their warnings and the watch-list are unchanged; only the face around them is new.
+
+### Added
+
+- **Its own window with tabs in the title bar.** Each tab keeps its own folder and history. New tab with the **+** button or Ctrl+Shift+T, close with the tab's **x** or Ctrl+Shift+W, switch with Ctrl+Tab or Ctrl+1 to Ctrl+9.
+- **Dark theme by default, light theme, or follow Windows**, chosen in the settings panel (gear icon or Ctrl+,) and remembered. Text size, banner on/off and keep-font are there too. "Ask before risky commands" is always on and cannot be switched off.
+- **Warning cards.** A risky command shows its own warning in an amber card (red for critical) with clickable buttons beside the typed answer. Enter alone still means no, and critical commands still need their typed word.
+- **Completion suggestions as you type**, with a one-line explanation and the risk level; Tab completes, Up and Down choose, Esc closes. Completion only fills in text.
+- **Find in output** (Ctrl+F or the search icon), proper scrolling with scroll-back, text selection and copy (Ctrl+Shift+C), and paste (Ctrl+V).
+- **Command Prompt and PowerShell programs run inside the tab** under a Windows pseudo-console, so interactive programs and their colours behave as they do in a console. On Windows versions without a pseudo-console, plain pipes are used instead.
+- The status bar shows the current folder only.
+- **The console face remains**: start with `--console`, or pipe input or output, and arkShell behaves as 0.6.0 did, so scripts are unchanged. `--window` forces the window.
+
+### Changed
+
+- New settings `window_theme` (dark, light or system) and `window_text_size` (11 to 24). `bigger text`, `smaller text`, `font size`, `font name` and `theme` now change the window and are remembered.
+- The program is a window program: double-clicking opens the window with no console behind it. `--version`, `--help` and `-c` still print in the console they were started from.
+
 ## 0.6.0 - 2026-12-28
 
 391 more commands, filling the gaps between Command Prompt/PowerShell and arkShell so raw Windows lines are rarely needed. 910 commands in 74 groups (667 safe, 221 caution, 22 critical); the watch-list grows from 110 to 151 dangerous raw commands. Passthrough of normal CMD and PowerShell lines is unchanged.

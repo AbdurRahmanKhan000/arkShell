@@ -453,6 +453,41 @@ pub fn clears_screen(line: &str) -> bool {
 /// Runs a line through `cmd.exe` or PowerShell in the given folder and
 /// waits for it. The child shares the console. Returns the exit code.
 pub fn run(line: &str, folder: &Path, via: Via) -> std::io::Result<i32> {
+    // Inside the custom window the child runs under the window's
+    // pseudo-console, so it is seen and answered in the tab.
+    if crate::host::has_host() {
+        #[cfg(windows)]
+        {
+            return match via {
+                Via::Cmd => {
+                    let shell = std::env::var("ComSpec").unwrap_or_else(|_| "cmd.exe".to_string());
+                    let command_line =
+                        format!("{} /d /s /c \"{line}\"", crate::host::quote_program(&shell));
+                    crate::host::run_child(&command_line, folder)
+                        .unwrap_or_else(|| Err(std::io::Error::other("the window is not ready")))
+                }
+                Via::PowerShell => {
+                    let mut last = None;
+                    for shell in ["powershell.exe", "pwsh.exe"] {
+                        let command_line = format!(
+                            "{shell} -NoLogo -NoProfile -EncodedCommand {}",
+                            crate::host::powershell_encoded(line)
+                        );
+                        match crate::host::run_child(&command_line, folder) {
+                            Some(Ok(code)) => return Ok(code),
+                            Some(Err(e)) => last = Some(e),
+                            None => break,
+                        }
+                    }
+                    Err(last.unwrap_or_else(|| std::io::Error::other("PowerShell was not found")))
+                }
+            };
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = (line, folder, via);
+        }
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

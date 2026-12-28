@@ -112,6 +112,11 @@ impl<'a> Session<'a> {
         self.guard.check(self.console.as_mut())
     }
 
+    /// True when the session runs in the custom window.
+    pub fn in_window(&self) -> bool {
+        self.io.is_window()
+    }
+
     pub fn theme(&self) -> Theme {
         ui::theme_by_name(&self.config.theme).unwrap_or(ui::THEMES[0])
     }
@@ -239,7 +244,13 @@ impl<'a> Session<'a> {
         groups.extend(self.reg.groups.iter().map(|g| g.id.clone()));
         groups.sort();
         groups.dedup();
+        self.io.note_folder(&self.folder.clone());
         while !self.exit_requested {
+            // Settings changed in the window's panel join this session
+            // before the next prompt, so a later save keeps them.
+            while let Some(patch) = self.io.take_config_patch() {
+                patch.apply(&mut self.config);
+            }
             let prompt = ui::prompt(&self.theme(), self.io.colour(), &self.folder);
             let source = CompletionSource {
                 phrases: phrases.clone(),
@@ -261,6 +272,7 @@ impl<'a> Session<'a> {
     /// is given back the look it had, should a program have changed it.
     pub fn execute_line(&mut self, line: &str) {
         self.dispatch_line(line);
+        self.io.note_folder(&self.folder.clone());
         let repair = self.keep_console();
         // `chcp 65001` typed by the user is undone like any other change
         // of the code page; that deserves a word of explanation.

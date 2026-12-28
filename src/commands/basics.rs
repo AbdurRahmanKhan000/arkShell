@@ -102,7 +102,7 @@ fn show_settings(s: &mut Session) {
         let value = s.config.get(key).unwrap_or_default();
         let line = format!(
             "{}  {}  {}",
-            s.paint(Style::Accent, &ui::fit(key, 14)),
+            s.paint(Style::Accent, &ui::fit(key, 17)),
             ui::fit(&value, 10),
             s.paint(Style::Dim, about)
         );
@@ -123,6 +123,7 @@ fn settings(s: &mut Session, args: &Args) -> CmdResult {
         s.config = Config::default();
         s.history.set_limit(s.config.history_limit);
         s.save_config();
+        s.io.window_action("settings-reset");
         s.say_styled(Style::Good, "All settings are back to their defaults.");
         return Ok(());
     }
@@ -140,6 +141,22 @@ fn settings(s: &mut Session, args: &Args) -> CmdResult {
         key
     };
     let now = s.config.get(&key).unwrap_or_default();
+    // The custom window follows settings that change how it looks.
+    match key.as_str() {
+        "window_theme" => {
+            s.io.window_action(&format!("window-theme:{now}"));
+        }
+        "window_text_size" => {
+            s.io.window_action(&format!("text-size:{now}"));
+        }
+        "theme" => {
+            s.io.window_action(&format!("theme:{now}"));
+        }
+        "banner" | "keep_font" => {
+            s.io.window_action(&format!("{key}:{now}"));
+        }
+        _ => {}
+    }
     s.say_styled(Style::Good, &format!("{key} is now {now}."));
     Ok(())
 }
@@ -149,6 +166,8 @@ fn theme(s: &mut Session, args: &Args) -> CmdResult {
         Some(name) => {
             s.config.set("theme", name)?;
             s.save_config();
+            let action = format!("theme:{}", s.config.theme);
+            s.io.window_action(&action);
             let text = format!("The theme is now {}.", s.config.theme);
             s.say_styled(Style::Good, &text);
         }

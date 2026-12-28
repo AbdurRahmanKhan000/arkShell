@@ -10,18 +10,19 @@
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square" alt="Windows 10 and 11" />
   <img src="https://img.shields.io/badge/Commands-910-5FD7FF?style=flat-square" alt="910 commands" />
   <img src="https://img.shields.io/badge/Built%20with-Rust-875FFF?style=flat-square" alt="Built with Rust" />
-  <img src="https://img.shields.io/badge/Size-under%202%20MB-brightgreen?style=flat-square" alt="Under 2 MB" />
+  <img src="https://img.shields.io/badge/Size-under%203%20MB-brightgreen?style=flat-square" alt="Under 3 MB" />
   <img src="https://img.shields.io/badge/Telemetry-None-lightgrey?style=flat-square" alt="No telemetry" />
 </p>
 
-<p align="center">arkShell is a small, fast command line for Windows. You write <code>make folder Reports</code>, <code>kill port 3000</code> or <code>my ip</code>, and it runs the right Windows command for you. Everything you already know from Command Prompt and PowerShell still works inside it.</p>
+<p align="center">arkShell is a small, fast shell for Windows with its own window and tabs. You write <code>make folder Reports</code>, <code>kill port 3000</code> or <code>my ip</code>, and it runs the right Windows command for you. Everything you already know from Command Prompt and PowerShell still works inside it.</p>
 
 ![arkShell start screen](docs/images/start.png)
 
 ## Why arkShell
 
-- **Plain words.** No switches to remember. Small typing mistakes are understood, and Tab completes commands and file names.
-- **Safe by design.** Risky commands stop and explain themselves before anything happens.
+- **Its own window.** Tabs in the title bar, dark and light themes, find-in-output, and a settings panel. The old console face is still there with `--console`.
+- **Plain words.** No switches to remember. Small typing mistakes are understood, and Tab completes commands and file names, with suggestions as you type.
+- **Safe by design.** Risky commands stop and explain themselves before anything happens, with clear Yes and No buttons beside the typed answer.
 - **Fast and light.** One program file, no installation, no account.
 - **Nothing hidden.** `explain <command>` shows the real Windows command behind every easy one.
 - **Private.** No telemetry and no updater.
@@ -43,8 +44,8 @@ Dangerous raw Windows commands such as `format`, `del /s` and `shutdown /s` get 
 ## Get started
 
 1. Download [`arkShell.exe`](https://github.com/AbdurRahmanKhan000/arkShell/releases/latest) from the latest release and put it in any folder.
-2. Double-click it. Windows may show an "unknown publisher" notice. Choose **More info**, then **Run anyway**.
-3. Type `help`.
+2. Double-click it. Windows may show an "unknown publisher" notice. Choose **More info**, then **Run anyway**. The arkShell window opens.
+3. Type `help`. Open more tabs with the **+** button or Ctrl+Shift+T; the gear opens settings.
 
 ## A few commands
 

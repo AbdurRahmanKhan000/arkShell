@@ -3,6 +3,7 @@
 //! The shell leaves the font alone unless one of these commands is used.
 
 use super::Handler;
+use crate::config;
 use crate::console::{self, FontInfo, Host};
 use crate::shell::{CmdResult, Session};
 use crate::ui::Style;
@@ -54,7 +55,52 @@ fn current(s: &mut Session) -> Result<FontInfo, String> {
     }
 }
 
+/// In the custom window the text size is the window's own setting; it
+/// is remembered for the next start.
+fn window_size(s: &mut Session, size: i32) -> CmdResult {
+    if !(config::MIN_TEXT_SIZE..=config::MAX_TEXT_SIZE).contains(&size) {
+        return Err(format!(
+            "The text size in this window must be a whole number from {} to {}.",
+            config::MIN_TEXT_SIZE,
+            config::MAX_TEXT_SIZE
+        ));
+    }
+    s.config.window_text_size = size;
+    s.save_config();
+    s.io.window_action(&format!("text-size:{size}"));
+    s.say_styled(Style::Good, &format!("The text size is now {size}."));
+    Ok(())
+}
+
 fn show(s: &mut Session, _args: &Args) -> CmdResult {
+    if s.in_window() {
+        s.blank();
+        let face = if s.config.font.is_empty() {
+            "Cascadia Mono".to_string()
+        } else {
+            s.config.font.clone()
+        };
+        s.say(&format!(
+            "Font in this window: {face}, text size {}.",
+            s.config.window_text_size
+        ));
+        s.blank();
+        s.say_styled(
+            Style::Dim,
+            &format!(
+                "Change the size:  font size <{} to {}>, bigger text, smaller text",
+                config::MIN_TEXT_SIZE,
+                config::MAX_TEXT_SIZE
+            ),
+        );
+        s.say_styled(
+            Style::Dim,
+            "Change the font:  font name <font>   for example Cascadia Mono, Consolas",
+        );
+        s.say_styled(Style::Dim, "Go back:          reset font");
+        s.blank();
+        return Ok(());
+    }
     let font = current(s)?;
     s.blank();
     s.say(&format!("Font in this window: {}", font.describe()));
@@ -109,6 +155,17 @@ fn apply(s: &mut Session, wish: &FontInfo) -> CmdResult {
 }
 
 fn size(s: &mut Session, args: &Args) -> CmdResult {
+    if s.in_window() {
+        let wanted = args.get("size").unwrap_or_default().trim();
+        let size: i32 = wanted.parse().map_err(|_| {
+            format!(
+                "The text size in this window must be a whole number from {} to {}.",
+                config::MIN_TEXT_SIZE,
+                config::MAX_TEXT_SIZE
+            )
+        })?;
+        return window_size(s, size);
+    }
     let height = console::parse_font_size(args.get("size").unwrap_or_default())?;
     let font = current(s)?;
     let wish = console::resized(&font, height)?;
@@ -117,12 +174,29 @@ fn size(s: &mut Session, args: &Args) -> CmdResult {
 
 fn name(s: &mut Session, args: &Args) -> CmdResult {
     let face = console::parse_font_name(args.get("name").unwrap_or_default())?;
+    if s.in_window() {
+        s.config.font = face.clone();
+        if s.config.keep_font {
+            s.save_config();
+        }
+        s.io.window_action(&format!("font:{face}"));
+        s.say_styled(Style::Good, &format!("The font is now {face}."));
+        return Ok(());
+    }
     let font = current(s)?;
     let wish = console::renamed(&font, &face);
     apply(s, &wish)
 }
 
 fn step(s: &mut Session, change: i16) -> CmdResult {
+    if s.in_window() {
+        let size = (s.config.window_text_size + i32::from(change))
+            .clamp(config::MIN_TEXT_SIZE, config::MAX_TEXT_SIZE);
+        if size == s.config.window_text_size {
+            return Err(format!("The text is already at size {size}."));
+        }
+        return window_size(s, size);
+    }
     let font = current(s)?;
     let height = font.height + change;
     if height > console::MAX_FONT_SIZE {
@@ -152,6 +226,20 @@ fn smaller(s: &mut Session, _args: &Args) -> CmdResult {
 }
 
 fn reset(s: &mut Session, _args: &Args) -> CmdResult {
+    if s.in_window() {
+        s.config.font.clear();
+        s.config.window_text_size = config::DEFAULT_TEXT_SIZE;
+        s.save_config();
+        s.io.window_action("reset-font");
+        s.say_styled(
+            Style::Good,
+            &format!(
+                "The font is back to Cascadia Mono, text size {}.",
+                config::DEFAULT_TEXT_SIZE
+            ),
+        );
+        return Ok(());
+    }
     let font = current(s)?;
     let Some(start) = s.guard.start_font().cloned() else {
         return Err(console::FontProblem::NotReported.message());

@@ -1,13 +1,33 @@
 //! Window title, banner, colours and prompt, and the input/output layer.
 
 use crate::brand;
+use crate::config::ConfigPatch;
 use crate::editor::{self, CompletionSource};
 use std::collections::VecDeque;
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
 
-/// Where the shell reads from and writes to. The real console and the
-/// scripted console used by the tests both implement this.
+/// A risky command the window shows as a card with buttons. The text is
+/// the command's own warning, exactly as the console prints it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConfirmRequest {
+    /// True for a critical command (red card, typed word).
+    pub critical: bool,
+    /// What is about to run, for example `delete report.txt`.
+    pub title: String,
+    /// Facts found before asking, when there are any.
+    pub detail: Option<String>,
+    /// The command's own reason.
+    pub warning: String,
+    /// The word to type for a critical action.
+    pub confirm_word: Option<String>,
+    /// True when Windows will ask for administrator permission afterwards.
+    pub admin: bool,
+}
+
+/// Where the shell reads from and writes to. The real console, the
+/// custom window and the scripted console used by the tests all
+/// implement this.
 pub trait Io {
     fn write(&mut self, text: &str);
     /// Reads one line. `None` means the input has ended.
@@ -31,6 +51,29 @@ pub trait Io {
     /// Width of the window in characters, when it is known.
     fn width(&self) -> Option<usize> {
         None
+    }
+    /// True when this is the custom window, not a console.
+    fn is_window(&self) -> bool {
+        false
+    }
+    /// Shows a risky command as a card with buttons and waits for the
+    /// answer. `None` means this output cannot do that; the caller then
+    /// asks with plain text, exactly as the console does.
+    fn confirm(&mut self, _request: &ConfirmRequest) -> Option<bool> {
+        None
+    }
+    /// Tells the window the current folder (tab title and status bar).
+    fn note_folder(&mut self, _folder: &Path) {}
+    /// Settings changed in the window's settings panel, waiting to be
+    /// taken into this session.
+    fn take_config_patch(&mut self) -> Option<ConfigPatch> {
+        None
+    }
+    /// Asks the window to change how it looks, for example
+    /// `text-size:17`, `theme:paper` or `font:Cascadia Mono`. Returns
+    /// false when there is no window to ask.
+    fn window_action(&mut self, _action: &str) -> bool {
+        false
     }
 }
 

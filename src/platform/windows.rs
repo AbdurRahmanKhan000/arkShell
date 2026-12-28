@@ -26,10 +26,11 @@ use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW,
 };
 use windows_sys::Win32::System::Console::{
-    GetConsoleCP, GetConsoleMode, GetConsoleOutputCP, GetConsoleScreenBufferInfo, GetConsoleWindow,
-    GetCurrentConsoleFontEx, GetStdHandle, ReadConsoleInputW, SetConsoleCP, SetConsoleCtrlHandler,
-    SetConsoleMode, SetConsoleOutputCP, SetConsoleTitleW, SetCurrentConsoleFontEx,
-    CONSOLE_FONT_INFOEX, CONSOLE_SCREEN_BUFFER_INFO, INPUT_RECORD, STD_INPUT_HANDLE,
+    AllocConsole, AttachConsole, GetConsoleCP, GetConsoleMode, GetConsoleOutputCP,
+    GetConsoleScreenBufferInfo, GetConsoleWindow, GetCurrentConsoleFontEx, GetStdHandle,
+    ReadConsoleInputW, SetConsoleCP, SetConsoleCtrlHandler, SetConsoleMode, SetConsoleOutputCP,
+    SetConsoleTitleW, SetCurrentConsoleFontEx, SetStdHandle, CONSOLE_FONT_INFOEX,
+    CONSOLE_SCREEN_BUFFER_INFO, INPUT_RECORD, STD_ERROR_HANDLE, STD_INPUT_HANDLE,
     STD_OUTPUT_HANDLE,
 };
 use windows_sys::Win32::System::Diagnostics::Debug::SetErrorMode;
@@ -37,6 +38,7 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows_sys::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
 use windows_sys::Win32::System::Threading::{
     GetCurrentProcess, GetProcessTimes, GetSystemTimes, OpenProcess, OpenProcessToken,
     TerminateProcess,
@@ -49,7 +51,8 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindow, GetWindowLongW, GetWindowTextLengthW, GetWindowTextW,
-    GetWindowThreadProcessId, IsHungAppWindow, IsWindowVisible, IsZoomed, ShowWindow,
+    GetWindowThreadProcessId, IsHungAppWindow, IsWindowVisible, IsZoomed, MessageBoxW, ShowWindow,
+    MB_ICONINFORMATION, MB_OK,
 };
 
 // Values from the Windows headers, named here so the code below reads clearly.
@@ -204,6 +207,118 @@ fn enable_colour_codes() -> bool {
         }
         mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING != 0
             || SetConsoleMode(output, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) != 0
+    }
+}
+
+/// The program is a window program, so Windows gives it no console of
+/// its own. For `--console`, `--version` and friends it joins the
+/// console it was started from, or makes one when there is none (a
+/// double-clicked shortcut). Standard handles that were missing are
+/// pointed at the console before anything is printed.
+pub fn attach_console() -> bool {
+    const ATTACH_PARENT_PROCESS: u32 = 0xffff_ffff;
+    // SAFETY: plain console calls. Handles opened here are given to
+    // Windows as the standard handles and stay open for the process.
+    unsafe {
+        let which = [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE];
+        let saved: Vec<HANDLE> = which.iter().map(|&w| GetStdHandle(w)).collect();
+        let present = |handle: HANDLE| !handle.is_null() && handle != INVALID_HANDLE_VALUE;
+        // Started from a console, a pipe or a file: the handles given
+        // to the program are the right ones. Joining or making a
+        // console here would steal output from scripts.
+        if saved.iter().all(|&h| present(h)) {
+            return true;
+        }
+        if GetConsoleWindow().is_null() && AttachConsole(ATTACH_PARENT_PROCESS) == 0 {
+            AllocConsole();
+        }
+        // Making a console can replace the standard handles; put back
+        // any the program was given, and fill the missing ones from
+        // the console.
+        for (index, &handle) in saved.iter().enumerate() {
+            if present(handle) {
+                SetStdHandle(which[index], handle);
+            }
+        }
+        for (which, name, access) in [
+            (STD_INPUT_HANDLE, "CONIN$", GENERIC_READ),
+            (STD_OUTPUT_HANDLE, "CONOUT$", GENERIC_WRITE),
+            (STD_ERROR_HANDLE, "CONOUT$", GENERIC_WRITE),
+        ] {
+            let current = GetStdHandle(which);
+            if !present(current) {
+                let wide_name = wide(name);
+                let handle = CreateFileW(
+                    wide_name.as_ptr(),
+                    access,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    null(),
+                    OPEN_EXISTING,
+                    0,
+                    null_mut(),
+                );
+                if present(handle) {
+                    SetStdHandle(which, handle);
+                }
+            }
+        }
+        !GetConsoleWindow().is_null()
+    }
+}
+
+/// True when standard input and output were given to the program (a
+/// console, a pipe or a file). A double-clicked window program has
+/// neither, which is how the start-up tells the two apart.
+pub fn std_handles_present() -> bool {
+    // SAFETY: reading the standard handles only.
+    unsafe {
+        [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE].iter().all(|&which| {
+            let handle = GetStdHandle(which);
+            !handle.is_null() && handle != INVALID_HANDLE_VALUE
+        })
+    }
+}
+
+/// Shows one plain message in a small window. Used when the custom
+/// window cannot start and there is no console to print to.
+pub fn show_message(title: &str, text: &str) {
+    let title = wide(title);
+    let text = wide(text);
+    // SAFETY: both strings are zero-terminated and outlive the call.
+    unsafe {
+        MessageBoxW(
+            null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONINFORMATION,
+        );
+    }
+}
+
+/// Whether Windows itself is set to light colours for apps, when the
+/// setting can be read.
+pub fn windows_light_theme() -> Option<bool> {
+    let key = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
+    let name = wide("AppsUseLightTheme");
+    let mut value: u32 = 0;
+    let mut size: u32 = 4;
+    // SAFETY: the strings are zero-terminated; `value` and `size` are
+    // valid places for the result.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_DWORD,
+            null_mut(),
+            &mut value as *mut u32 as *mut c_void,
+            &mut size,
+        )
+    };
+    if status == 0 {
+        Some(value != 0)
+    } else {
+        None
     }
 }
 

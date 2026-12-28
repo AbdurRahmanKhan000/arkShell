@@ -2,7 +2,7 @@
 
 pub use crate::registry::Risk;
 use crate::registry::{Registry, WatchSpec};
-use crate::ui::{Io, Style, Theme};
+use crate::ui::{ConfirmRequest, Io, Style, Theme};
 use crate::understand::Args;
 
 /// Puts the typed values into a warning, for example `{drive}` becomes `E`.
@@ -42,6 +42,31 @@ pub fn is_yes(reply: &str) -> bool {
 /// Shows the warning and asks. Returns true only when the user agreed.
 /// A safe action is never asked about.
 pub fn confirm(io: &mut dyn Io, theme: &Theme, question: &Question) -> bool {
+    if question.risk == Risk::Safe {
+        return true;
+    }
+    // The custom window shows the same warning as a card with buttons;
+    // the answer rules (Enter means no, typed word for critical) are
+    // the same there. Every other output asks with plain text below.
+    let request = ConfirmRequest {
+        critical: question.risk == Risk::Critical,
+        title: question.title.to_string(),
+        detail: question.detail.map(|d| d.to_string()),
+        warning: question.warning.to_string(),
+        confirm_word: question.confirm_word.map(|w| w.to_string()),
+        admin: question.admin,
+    };
+    if let Some(agreed) = io.confirm(&request) {
+        if !agreed {
+            io.write(&format!(
+                "  {}\n\n",
+                theme.paint(Style::Dim, "Cancelled. Nothing was changed.", io.colour())
+            ));
+        } else {
+            io.write("\n");
+        }
+        return agreed;
+    }
     let colour = io.colour();
     let style = match question.risk {
         Risk::Safe => return true,
