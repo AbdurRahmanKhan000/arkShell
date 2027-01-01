@@ -15,7 +15,7 @@ The developer-friendly interface, chosen from design pictures and built as appro
 - **Time-and-result note.** Every finished command carries a small note at the right of its line: `0.4 s · ok`, `3.1 s · exit 1` in red when it failed, `cancelled` when you said no at a warning. Time spent reading a warning is not counted.
 - **Right-click menu** in the window: Copy, Paste, Select all, Find in output, Search history, Clear, New tab, Close tab.
 - **Busy dot on tabs.** A green dot marks a tab where something is running.
-- The banner in the window is one quiet line; the big logo banner stays in the console face.
+- **The ARK logo banner is on the page**, as in earlier versions: every new tab opens with the pixel logo and the name, version, tagline, folder and hint beside it, and `clear` keeps it at the top. The banner can still be switched off in settings.
 
 ## 0.7.0 - 2026-12-28
 

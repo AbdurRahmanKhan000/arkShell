@@ -190,6 +190,8 @@ pub struct ScriptIo {
     pub colour: bool,
     pub blocks: bool,
     pub width: Option<usize>,
+    /// True when the test pretends this is the custom window.
+    pub window: bool,
 }
 
 impl ScriptIo {
@@ -223,6 +225,10 @@ impl Io for ScriptIo {
 
     fn width(&self) -> Option<usize> {
         self.width
+    }
+
+    fn is_window(&self) -> bool {
+        self.window
     }
 }
 
@@ -471,19 +477,6 @@ pub fn banner(theme: &Theme, look: BannerLook, folder: &Path) -> String {
     }
     out.push('\n');
     out
-}
-
-/// The one-line banner of the custom window: mini logo text, name,
-/// version, tagline and the help hint, all on one line.
-pub fn one_line_banner(theme: &Theme, colour: bool) -> String {
-    format!(
-        "\n  {} {} {}  {}  \u{b7}  type {} to begin\n\n",
-        theme.paint(Style::Accent, "ARK", colour),
-        theme.paint(Style::Accent, brand::NAME, colour),
-        theme.paint(Style::Dim, crate::VERSION, colour),
-        theme.paint(Style::Dim, brand::TAGLINE, colour),
-        theme.paint(Style::Accent, "help", colour),
-    )
 }
 
 /// The custom window's two-line prompt: the folder and, inside a Git

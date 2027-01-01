@@ -209,16 +209,12 @@ impl<'a> Session<'a> {
     }
 
     /// Writes the start banner, unless it is switched off. The banner
-    /// shows the current folder and follows the theme and window width.
+    /// is the pixel ARK logo with the name, version, tagline, current
+    /// folder and hint beside it, on the page in the custom window
+    /// exactly as in the console face. It follows the theme and the
+    /// window width.
     pub fn show_banner(&mut self) {
         if !self.config.banner {
-            return;
-        }
-        if self.io.is_window() {
-            // The custom window's banner is one quiet line; the big
-            // logo banner stays in the console face.
-            let banner = ui::one_line_banner(&self.theme(), self.io.colour());
-            self.io.write(&banner);
             return;
         }
         let look = ui::BannerLook {
@@ -700,5 +696,88 @@ fn apply_brand(reg: &mut Registry) {
         swap(&mut command.summary);
         swap(&mut command.behind);
         swap(&mut command.usage);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::ScriptIo;
+
+    /// A pretend custom window: colours and block characters on, wide
+    /// enough for the logo and its text, as the real window reports.
+    fn window_io() -> ScriptIo {
+        ScriptIo {
+            colour: true,
+            blocks: true,
+            width: Some(120),
+            window: true,
+            ..ScriptIo::default()
+        }
+    }
+
+    fn folder() -> PathBuf {
+        PathBuf::from("C:\\Users\\Ali\\Projects")
+    }
+
+    /// The output without its colour codes.
+    fn strip(text: &str) -> String {
+        let mut out = String::new();
+        let mut chars = text.chars();
+        while let Some(c) = chars.next() {
+            if c == '\x1b' {
+                for d in chars.by_ref() {
+                    if d == 'm' {
+                        break;
+                    }
+                }
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn the_window_banner_shows_the_big_logo_on_the_page() {
+        let mut io = window_io();
+        {
+            let mut session = Session::new(&mut io, None, folder()).unwrap();
+            session.show_banner();
+        }
+        // The five logo rows: 39 filled pixels, two characters each,
+        // in the theme's colour run.
+        assert_eq!(io.output.matches('\u{2588}').count(), 2 * 39);
+        assert!(io.output.contains("\x1b[38;2;"));
+        let text = strip(&io.output);
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 7, "{text}");
+        assert!(lines[1].ends_with(&format!("{} {}", brand::NAME, crate::VERSION)));
+        assert!(lines[2].ends_with(brand::TAGLINE));
+        assert!(lines[4].ends_with("C:\\Users\\Ali\\Projects"));
+        assert!(lines[5].ends_with("Type help to see what you can do, or exit to close."));
+    }
+
+    #[test]
+    fn the_banner_toggle_hides_the_logo_in_the_window() {
+        let mut io = window_io();
+        {
+            let mut session = Session::new(&mut io, None, folder()).unwrap();
+            session.config.banner = false;
+            session.show_banner();
+        }
+        assert!(io.output.is_empty());
+    }
+
+    #[test]
+    fn clear_keeps_the_logo_at_the_top_in_the_window() {
+        let mut io = window_io();
+        {
+            let mut session = Session::new(&mut io, None, folder()).unwrap();
+            session.clear_screen();
+        }
+        assert!(io.output.starts_with(platform::clear_screen()));
+        assert_eq!(io.output.matches('\u{2588}').count(), 2 * 39);
+        assert!(strip(&io.output).contains(brand::TAGLINE));
     }
 }
