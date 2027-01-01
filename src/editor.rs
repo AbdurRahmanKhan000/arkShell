@@ -11,6 +11,7 @@
 //! Completion only ever fills in text. It never runs anything, so it can
 //! never guess on a dangerous command.
 
+use crate::interface::HistoryEntry;
 use std::path::{Path, PathBuf};
 
 /// One key press, as the editor understands it.
@@ -48,6 +49,8 @@ pub struct CompletionSource {
     pub folder: PathBuf,
     /// Earlier lines, oldest first, for the Up and Down keys.
     pub history: Vec<String>,
+    /// The same lines with the times they ran, for Ctrl+R search.
+    pub history_timed: Vec<HistoryEntry>,
 }
 
 /// The result of one Tab press.
@@ -397,6 +400,14 @@ impl LineEditor {
         self.cursor = self.text.len();
     }
 
+    /// Replaces the whole line, cursor at the end. Used when the
+    /// history search or a menu puts a command on the prompt.
+    pub fn set_text(&mut self, text: &str) {
+        self.set(text);
+        self.history_at = None;
+        self.last_tab = None;
+    }
+
     /// Handles one key. Returns the finished line on Enter, and `None`
     /// while typing continues. `list` receives matches to show after a
     /// Tab press that could not fill in more.
@@ -633,6 +644,7 @@ mod tests {
                 .collect(),
             folder: PathBuf::from("."),
             history: vec!["list".into(), "disk space".into()],
+            history_timed: Vec::new(),
         }
     }
 

@@ -11,6 +11,7 @@ pub mod help;
 pub mod history;
 pub mod host;
 pub mod integrity;
+pub mod interface;
 pub mod platform;
 pub mod registry;
 pub mod risk;

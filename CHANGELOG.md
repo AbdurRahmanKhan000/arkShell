@@ -2,6 +2,21 @@
 
 All notable changes to arkShell are listed here.
 
+## 0.8.0 - 2027-01-01
+
+The developer-friendly interface, chosen from design pictures and built as approved. All 910 commands in 74 groups, their warnings and the watch-list are unchanged; the window around them is what grew up.
+
+### Added
+
+- **Two-line prompt.** The current folder and, inside a Git repository, the branch (`git:main`, or `git:main*` when files have changed) sit on the line above where you type. Outside a repository only the folder shows.
+- **Syntax colours while typing.** The command, its values (numbers, quoted text, paths) and its switches (`--oneline`, `-3`, `/s`) each get their own colour, and the colours stay in the scroll-back.
+- **Ghost suggestion.** The newest earlier command that starts with what you typed is shown faintly after the cursor; the Right arrow accepts it. Nothing runs until you press Enter.
+- **History search with Ctrl+R.** A slim bar searches earlier commands as you type, newest first, with when each ran. Up and Down choose, Enter fills the prompt (nothing runs yet), Esc puts back what you had typed. History now remembers the time each command ran, in the same plain `history.txt` file on this PC; files from older versions are read as they are.
+- **Time-and-result note.** Every finished command carries a small note at the right of its line: `0.4 s · ok`, `3.1 s · exit 1` in red when it failed, `cancelled` when you said no at a warning. Time spent reading a warning is not counted.
+- **Right-click menu** in the window: Copy, Paste, Select all, Find in output, Search history, Clear, New tab, Close tab.
+- **Busy dot on tabs.** A green dot marks a tab where something is running.
+- The banner in the window is one quiet line; the big logo banner stays in the console face.
+
 ## 0.7.0 - 2026-12-28
 
 The custom window. arkShell now opens in its own window instead of borrowing the Windows console. All 910 commands in 74 groups, their warnings and the watch-list are unchanged; only the face around them is new.

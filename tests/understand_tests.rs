@@ -452,6 +452,7 @@ fn tab_completion_covers_the_new_groups() {
         groups,
         folder: std::path::PathBuf::from("."),
         history: Vec::new(),
+        history_timed: Vec::new(),
     };
     // A command from a 0.6.0 group completes by its opening words.
     let done = complete("mirror fold", 11, &source, false).expect("mirror folder completes");

@@ -6,6 +6,7 @@ use crate::config::Config;
 use crate::console::{self, ConsoleControl, Guard};
 use crate::editor::{phrase_opening, CompletionSource};
 use crate::history::History;
+use crate::interface::{self, Outcome as CmdOutcome};
 use crate::platform;
 use crate::registry::{CommandSpec, PatTok, Registry, Risk};
 use crate::risk::{self, Question};
@@ -15,6 +16,7 @@ use crate::tools::{SystemTools, Tools};
 use crate::ui::{self, Io, Style, Theme};
 use crate::understand::{self, Args, Match, Outcome};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 /// Result of a command: nothing, or a message for the user.
 pub type CmdResult = Result<(), String>;
@@ -36,6 +38,11 @@ pub struct Session<'a> {
     pub temp_override: Option<PathBuf>,
     pub exit_requested: bool,
     pub last_exit_code: i32,
+    /// How the last command ended, for its time-and-result note.
+    pub last_outcome: CmdOutcome,
+    /// Time spent waiting for the user to answer a question during
+    /// the current command; not counted in its duration.
+    confirm_wait: Duration,
     /// The Windows tools the commands use. Tests put prepared answers here.
     pub tools: Box<dyn Tools>,
     /// The exact item a command found while it looked at the situation
@@ -69,6 +76,8 @@ impl<'a> Session<'a> {
             temp_override: None,
             exit_requested: false,
             last_exit_code: 0,
+            last_outcome: CmdOutcome::Ok,
+            confirm_wait: Duration::ZERO,
             tools: Box::new(SystemTools),
             picked: None,
             console: Box::new(console::NoConsole),
@@ -205,6 +214,13 @@ impl<'a> Session<'a> {
         if !self.config.banner {
             return;
         }
+        if self.io.is_window() {
+            // The custom window's banner is one quiet line; the big
+            // logo banner stays in the console face.
+            let banner = ui::one_line_banner(&self.theme(), self.io.colour());
+            self.io.write(&banner);
+            return;
+        }
         let look = ui::BannerLook {
             colour: self.io.colour(),
             blocks: self.io.blocks(),
@@ -251,12 +267,18 @@ impl<'a> Session<'a> {
             while let Some(patch) = self.io.take_config_patch() {
                 patch.apply(&mut self.config);
             }
-            let prompt = ui::prompt(&self.theme(), self.io.colour(), &self.folder);
+            let prompt = if self.io.is_window() {
+                let git = interface::git_info(&self.folder);
+                ui::window_prompt(&self.theme(), self.io.colour(), &self.folder, git.as_ref())
+            } else {
+                ui::prompt(&self.theme(), self.io.colour(), &self.folder)
+            };
             let source = CompletionSource {
                 phrases: phrases.clone(),
                 groups: groups.clone(),
                 folder: self.folder.clone(),
-                history: self.history.entries().to_vec(),
+                history: self.history.commands(),
+                history_timed: self.history.timed_entries().to_vec(),
             };
             match self.io.read_command(&prompt, &source) {
                 Some(line) => self.execute_line(&line),
@@ -271,7 +293,19 @@ impl<'a> Session<'a> {
     /// Understands one typed line and acts on it. Afterwards the console
     /// is given back the look it had, should a program have changed it.
     pub fn execute_line(&mut self, line: &str) {
+        self.last_exit_code = 0;
+        self.last_outcome = CmdOutcome::Ok;
+        self.confirm_wait = Duration::ZERO;
+        let started = Instant::now();
         self.dispatch_line(line);
+        if !line.trim().is_empty() {
+            if self.last_outcome == CmdOutcome::Ok && self.last_exit_code != 0 {
+                self.last_outcome = CmdOutcome::Exit(self.last_exit_code);
+            }
+            let took = started.elapsed().saturating_sub(self.confirm_wait);
+            let outcome = self.last_outcome;
+            self.io.command_finished(took, outcome);
+        }
         self.io.note_folder(&self.folder.clone());
         let repair = self.keep_console();
         // `chcp 65001` typed by the user is undone like any other change
@@ -446,7 +480,10 @@ impl<'a> Session<'a> {
                 .and_then(|i| list.get(i).cloned())
         };
         match chosen {
-            None => self.say_styled(Style::Dim, "Nothing was run."),
+            None => {
+                self.last_outcome = CmdOutcome::Cancelled;
+                self.say_styled(Style::Dim, "Nothing was run.")
+            }
             Some(m) if m.complete => self.run_match(&m),
             Some(m) => {
                 // The command was named without its details. Run it when it
@@ -472,11 +509,22 @@ impl<'a> Session<'a> {
         }
     }
 
+    /// Asks a warning question, keeping the waiting time out of the
+    /// command's duration note.
+    fn confirm(&mut self, question: &Question) -> bool {
+        let theme = self.theme();
+        let started = Instant::now();
+        let agreed = risk::confirm(self.io, &theme, question);
+        self.confirm_wait += started.elapsed();
+        agreed
+    }
+
     /// Runs one of the shell's own commands, asking first when it is risky.
     pub fn run_match(&mut self, m: &Match) {
         let command: CommandSpec = self.reg.commands[m.index].clone();
         let handler = commands::handler(&command.id);
         if handler.is_none() && command.run.is_none() {
+            self.last_outcome = CmdOutcome::Exit(1);
             self.say(&format!(
                 "The command \"{}\" is not available in this version.",
                 command.name
@@ -497,6 +545,7 @@ impl<'a> Session<'a> {
         let detail = match looked {
             Ok(detail) => detail,
             Err(message) => {
+                self.last_outcome = CmdOutcome::Exit(1);
                 self.say(&message);
                 return;
             }
@@ -513,8 +562,8 @@ impl<'a> Session<'a> {
                 confirm_word: command.confirm_word.as_deref(),
                 admin: command.admin && !platform::is_elevated(),
             };
-            let theme = self.theme();
-            if !risk::confirm(self.io, &theme, &question) {
+            if !self.confirm(&question) {
+                self.last_outcome = CmdOutcome::Cancelled;
                 return;
             }
         }
@@ -524,6 +573,10 @@ impl<'a> Session<'a> {
             None => template::run(self, &command, &m.args),
         };
         if let Err(message) = result {
+            if self.last_exit_code == 0 {
+                self.last_exit_code = 1;
+            }
+            self.last_outcome = CmdOutcome::Exit(self.last_exit_code);
             self.say(&message);
         }
     }
@@ -566,6 +619,7 @@ impl<'a> Session<'a> {
             },
         };
         if let Err(message) = result {
+            self.last_outcome = CmdOutcome::Exit(1);
             self.say(&message);
         }
     }
@@ -581,15 +635,19 @@ impl<'a> Session<'a> {
                 confirm_word: entry.confirm_word.as_deref(),
                 admin: false,
             };
-            let theme = self.theme();
-            if !risk::confirm(self.io, &theme, &question) {
+            if !self.confirm(&question) {
+                self.last_outcome = CmdOutcome::Cancelled;
                 return;
             }
         }
         let folder = self.folder.clone();
         match self.tools.raw(via, line, &folder) {
-            Ok(code) => self.last_exit_code = code,
+            Ok(code) => {
+                self.last_exit_code = code;
+                self.last_outcome = CmdOutcome::Exit(code);
+            }
             Err(e) => {
+                self.last_outcome = CmdOutcome::Exit(1);
                 let shell = match via {
                     Via::Cmd => "the Windows command processor",
                     Via::PowerShell => "PowerShell",
@@ -600,6 +658,7 @@ impl<'a> Session<'a> {
     }
 
     fn unknown(&mut self, line: &str) {
+        self.last_outcome = CmdOutcome::Exit(1);
         let (word, _) = runner::first_word(line);
         self.say(&format!(
             "\"{word}\" is not a command of {}, and Windows has no command or program with that name.",

@@ -20,6 +20,7 @@ use crate::brand;
 use crate::config::{self, Config, ConfigPatch};
 use crate::editor::{self, CompletionSource, Key, LineEditor};
 use crate::host::ChildHost;
+use crate::interface::{self, HistorySearch, MenuAction, Outcome, SpanKind};
 use crate::platform;
 use crate::registry::{Registry, Risk};
 use crate::shell::Session;
@@ -40,10 +41,11 @@ use windows_sys::Win32::Foundation::{
 };
 use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
 use windows_sys::Win32::Graphics::Gdi::{
-    BeginPaint, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontW, CreatePen,
-    CreateSolidBrush, DeleteDC, DeleteObject, Ellipse, EndPaint, FillRect, GetStockObject,
-    GetTextExtentPoint32W, GetTextMetricsW, InvalidateRect, LineTo, MoveToEx, Rectangle, RoundRect,
-    SelectObject, SetBkMode, SetTextColor, TextOutW, HDC, HFONT, PAINTSTRUCT, SRCCOPY, TEXTMETRICW,
+    BeginPaint, BitBlt, ClientToScreen, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontW,
+    CreatePen, CreateSolidBrush, DeleteDC, DeleteObject, Ellipse, EndPaint, FillRect,
+    GetStockObject, GetTextExtentPoint32W, GetTextMetricsW, InvalidateRect, LineTo, MoveToEx,
+    Rectangle, RoundRect, SelectObject, SetBkMode, SetTextColor, TextOutW, HDC, HFONT, PAINTSTRUCT,
+    SRCCOPY, TEXTMETRICW,
 };
 use windows_sys::Win32::Storage::FileSystem::{ReadFile, WriteFile};
 use windows_sys::Win32::System::Console::{
@@ -68,18 +70,19 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     VK_RETURN, VK_RIGHT, VK_SHIFT, VK_TAB, VK_UP,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect, GetCursorPos,
-    GetMessageW, GetWindowLongPtrW, GetWindowRect, IsZoomed, LoadCursorW, LoadIconW, PostMessageW,
-    PostQuitMessage, RegisterClassW, SetForegroundWindow, SetTimer, SetWindowLongPtrW,
-    SetWindowPos, ShowWindow, TranslateMessage, CREATESTRUCTW, CW_USEDEFAULT, GWLP_USERDATA,
-    HCURSOR, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP,
-    HTTOPLEFT, HTTOPRIGHT, IDC_ARROW, IDC_IBEAM, IDI_APPLICATION, MINMAXINFO, MSG,
+    AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
+    DispatchMessageW, GetClientRect, GetCursorPos, GetMessageW, GetWindowLongPtrW, GetWindowRect,
+    IsZoomed, LoadCursorW, LoadIconW, PostMessageW, PostQuitMessage, RegisterClassW,
+    SetForegroundWindow, SetTimer, SetWindowLongPtrW, SetWindowPos, ShowWindow, TrackPopupMenu,
+    TranslateMessage, CREATESTRUCTW, CW_USEDEFAULT, GWLP_USERDATA, HCURSOR, HTBOTTOM, HTBOTTOMLEFT,
+    HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IDC_ARROW,
+    IDC_IBEAM, IDI_APPLICATION, MF_GRAYED, MF_SEPARATOR, MF_STRING, MINMAXINFO, MSG,
     NCCALCSIZE_PARAMS, SM_CXFRAME, SM_CXPADDEDBORDER, SWP_NOZORDER, SW_MAXIMIZE, SW_MINIMIZE,
-    SW_RESTORE, SW_SHOW, WM_APP, WM_CHAR, WM_CLOSE, WM_DESTROY, WM_DPICHANGED, WM_ERASEBKGND,
-    WM_GETMINMAXINFO, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP,
-    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDBLCLK, WM_PAINT,
-    WM_SETCURSOR, WM_SETFOCUS, WM_SETTINGCHANGE, WM_SIZE, WM_SYSKEYDOWN, WM_TIMER, WNDCLASSW,
-    WS_OVERLAPPEDWINDOW,
+    SW_RESTORE, SW_SHOW, TPM_LEFTALIGN, TPM_RETURNCMD, WM_APP, WM_CHAR, WM_CLOSE, WM_DESTROY,
+    WM_DPICHANGED, WM_ERASEBKGND, WM_GETMINMAXINFO, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONDBLCLK,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCALCSIZE, WM_NCHITTEST,
+    WM_NCLBUTTONDBLCLK, WM_PAINT, WM_RBUTTONDOWN, WM_SETCURSOR, WM_SETFOCUS, WM_SETTINGCHANGE,
+    WM_SIZE, WM_SYSKEYDOWN, WM_TIMER, WNDCLASSW, WS_OVERLAPPEDWINDOW,
 };
 
 /// Message a tab worker sends to wake the window.
@@ -164,6 +167,7 @@ enum ToUi {
     Folder(PathBuf),
     ChildStarted,
     ChildEnded,
+    CommandFinished(Duration, Outcome),
     WindowAction(String),
     Error(String),
     Closed,
@@ -352,6 +356,10 @@ impl Io for WindowIo {
         self.link.send(ToUi::WindowAction(action.to_string()));
         true
     }
+
+    fn command_finished(&mut self, duration: Duration, outcome: Outcome) {
+        self.link.send(ToUi::CommandFinished(duration, outcome));
+    }
 }
 
 /// Runs child programs in one tab under a pseudo-console.
@@ -426,6 +434,9 @@ struct Palette {
     selection: u32,
     find_hit: u32,
     scrollbar: u32,
+    good: u32,
+    argument: u32,
+    flag: u32,
 }
 
 fn rgb(r: u8, g: u8, b: u8) -> u32 {
@@ -454,6 +465,9 @@ impl Palette {
             selection: rgb(30, 64, 95),
             find_hit: rgb(120, 90, 10),
             scrollbar: rgb(71, 85, 105),
+            good: rgb(110, 220, 140),
+            argument: rgb(250, 204, 21),
+            flag: rgb(196, 160, 255),
         }
     }
 
@@ -478,6 +492,9 @@ impl Palette {
             selection: rgb(191, 219, 254),
             find_hit: rgb(253, 224, 71),
             scrollbar: rgb(156, 163, 175),
+            good: rgb(21, 128, 61),
+            argument: rgb(180, 110, 0),
+            flag: rgb(124, 58, 237),
         }
     }
 
@@ -540,6 +557,12 @@ struct Tab {
     dropdown: Vec<DropItem>,
     dropdown_open: bool,
     dropdown_at: Option<usize>,
+    /// The Ctrl+R history search, while it is open.
+    history_search: Option<HistorySearch>,
+    /// Time-and-result notes by grid line: (line, text, failed).
+    notes: Vec<(usize, String, bool)>,
+    /// Grid line of the command now running, for its note.
+    pending_note: Option<usize>,
     to_worker: Sender<ToWorker>,
     from_worker: Receiver<ToUi>,
     link: Arc<TabLink>,
@@ -563,6 +586,11 @@ impl Tab {
 
     fn send(&self, message: ToWorker) {
         let _ = self.to_worker.send(message);
+    }
+
+    /// True while something is running in this tab (the green dot).
+    fn is_running(&self) -> bool {
+        matches!(self.mode, Mode::Busy | Mode::Child)
     }
 }
 
@@ -588,6 +616,8 @@ struct Layout {
     card_no: RECT,
     card_yes: RECT,
     dropdown: RECT,
+    history_panel: RECT,
+    history_bar: RECT,
 }
 
 fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
@@ -613,6 +643,7 @@ struct Fonts {
     ui: HFONT,
     ui_bold: HFONT,
     ui_small: HFONT,
+    mono_small: HFONT,
     cell_w: i32,
     cell_h: i32,
 }
@@ -726,6 +757,9 @@ impl App {
             dropdown: Vec::new(),
             dropdown_open: false,
             dropdown_at: None,
+            history_search: None,
+            notes: Vec::new(),
+            pending_note: None,
             to_worker,
             from_worker,
             link: link.clone(),
@@ -869,6 +903,7 @@ impl App {
                 old.ui,
                 old.ui_bold,
                 old.ui_small,
+                old.mono_small,
             ] {
                 if !font.is_null() {
                     DeleteObject(font);
@@ -881,6 +916,7 @@ impl App {
             self.fonts.ui = make("Segoe UI", 10, 400, false, false);
             self.fonts.ui_bold = make("Segoe UI Semibold", 10, 600, false, false);
             self.fonts.ui_small = make("Segoe UI", 9, 400, false, false);
+            self.fonts.mono_small = make(&mono_face, (size - 2).max(8), 400, false, true);
             // Measure one character cell. If the chosen font is missing,
             // Windows substitutes another and the measure follows it.
             SelectObject(dc, self.fonts.mono);
@@ -1029,7 +1065,7 @@ impl App {
             title_h + self.scale(52),
         );
         // Warning card along the bottom of the terminal.
-        let card_w = self.scale(780).min(width - self.scale(32));
+        let card_w = self.scale(920).min(width - self.scale(32));
         let card_h = self.scale(196);
         layout.card = rect(
             self.scale(16),
@@ -1037,7 +1073,7 @@ impl App {
             self.scale(16) + card_w,
             layout.terminal.bottom - self.scale(14),
         );
-        let btn_w = self.scale(168);
+        let btn_w = self.scale(150);
         let btn_h = self.scale(36);
         layout.card_no = rect(
             layout.card.right - btn_w * 2 - self.scale(28),
@@ -1088,6 +1124,9 @@ impl App {
         self.draw_status_bar(dc);
         if self.find_open {
             self.draw_find_bar(dc);
+        }
+        if self.tab().is_some_and(|t| t.history_search.is_some()) {
+            self.draw_history(dc);
         }
         if let Some(tab) = self.tab() {
             if let Mode::Question { .. } = tab.mode {
@@ -1162,6 +1201,24 @@ impl App {
                 self.scale(16),
                 &shown,
             );
+            if tab.is_running() {
+                // Green dot: something is running in this tab.
+                let cx = close_rect.left - self.scale(12);
+                let cy = (tab_rect.top + tab_rect.bottom) / 2;
+                let r = self.scale(4);
+                // SAFETY: drawing a small filled circle on our window.
+                unsafe {
+                    let brush = CreateSolidBrush(p.good);
+                    let pen = CreatePen(0, 1, p.good);
+                    let old_brush = SelectObject(dc, brush);
+                    let old_pen = SelectObject(dc, pen);
+                    Ellipse(dc, cx - r, cy - r, cx + r, cy + r);
+                    SelectObject(dc, old_brush);
+                    SelectObject(dc, old_pen);
+                    DeleteObject(brush);
+                    DeleteObject(pen);
+                }
+            }
             draw_cross(dc, close_rect, p.dim, self.scale(5));
         }
         // New tab, find, settings.
@@ -1277,9 +1334,10 @@ impl App {
         };
         // The prompt sits where the output ended, and stays visible.
         if matches!(tab.mode, Mode::Prompt) && tab.scroll_top.is_none() {
+            // Two prompt lines: folder/branch, then the typed line.
             let prompt_row = tab.grid.scrollback.len() + tab.grid.cursor_y;
-            if prompt_row >= top + text_rows {
-                top = prompt_row + 1 - text_rows;
+            if prompt_row + 1 >= top + text_rows {
+                top = prompt_row + 2 - text_rows.min(prompt_row + 2);
             }
         }
         (
@@ -1320,51 +1378,134 @@ impl App {
                 tab.grid.line_text(index).to_lowercase()
             };
             self.draw_cells(dc, cells, origin_x, y, index, &needle, &line_text);
+            // The small time-and-result note at the right of the
+            // command line it belongs to.
+            if let Some((_, note, failed)) = tab.notes.iter().find(|(line, _, _)| *line == index) {
+                let note_w = text_width(dc, self.fonts.mono_small, note);
+                let note_x = layout.terminal.right - self.scale(30) - note_w;
+                let line_w = tab.grid.line_text(index).chars().count() as i32 * self.fonts.cell_w;
+                if note_x > origin_x + line_w + self.scale(16) {
+                    fill(
+                        dc,
+                        &rect(
+                            note_x - self.scale(6),
+                            y,
+                            note_x + note_w + self.scale(4),
+                            y + self.fonts.cell_h,
+                        ),
+                        p.window,
+                    );
+                    text(
+                        dc,
+                        self.fonts.mono_small,
+                        if *failed { p.danger } else { p.good },
+                        note_x,
+                        y + self.scale(2),
+                        note,
+                    );
+                }
+            }
         }
         // Prompt line, or the typed answer after a plain question, or
         // the cursor where a program left it.
         match &tab.mode {
             Mode::Prompt => {
                 let prompt_row = tab.grid.scrollback.len() + tab.grid.cursor_y;
-                if prompt_row < top || prompt_row >= top + text_rows {
+                if prompt_row < top || prompt_row + 1 >= top + text_rows {
                     // Scrolled away from the prompt; nothing to draw.
                     return self.draw_scrollbar(dc, total_lines, top, text_rows);
                 }
                 let y = origin_y + (prompt_row - top) as i32 * self.fonts.cell_h;
-                let prompt = term::strip_escapes(&tab.prompt);
-                let prompt_shown = if prompt.is_empty() {
-                    format!("{}>", brand::NAME)
-                } else {
-                    prompt
+                // First line: folder, and the Git branch when there
+                // is one. Second line: > and what is typed.
+                let stripped = term::strip_escapes(&tab.prompt);
+                let mut lines = stripped.lines();
+                let first = lines.next().unwrap_or_default().to_string();
+                let (folder_text, git_text) = match first.split_once("  git:") {
+                    Some((folder, rest)) => (folder.to_string(), Some(format!("git:{rest}"))),
+                    None => (first, None),
                 };
-                text(
-                    dc,
-                    self.fonts.mono_bold,
-                    p.accent,
-                    origin_x,
-                    y,
-                    &prompt_shown,
-                );
-                let prompt_w = text_width(dc, self.fonts.mono, &prompt_shown);
+                let folder_shown = if folder_text.is_empty() {
+                    tab.folder.display().to_string()
+                } else {
+                    folder_text
+                };
+                text(dc, self.fonts.mono, p.accent, origin_x, y, &folder_shown);
+                if let Some(git) = git_text {
+                    let git_x =
+                        origin_x + (folder_shown.chars().count() as i32 + 2) * self.fonts.cell_w;
+                    text(dc, self.fonts.mono, p.good, git_x, y, &git);
+                }
+                let y = y + self.fonts.cell_h;
+                text(dc, self.fonts.mono_bold, p.accent, origin_x, y, ">");
+                let prompt_w = self.fonts.cell_w * 2;
                 let typed = tab.editor.text();
                 // A long line slides left so the cursor stays visible.
                 let room = ((layout.terminal.right - origin_x - prompt_w)
                     / self.fonts.cell_w.max(1))
                 .max(10) as usize;
                 let skip = tab.editor.cursor().saturating_sub(room.saturating_sub(2));
-                let shown: String = typed.chars().skip(skip).collect();
-                text(
-                    dc,
-                    self.fonts.mono,
-                    p.text,
-                    origin_x + prompt_w + self.fonts.cell_w,
-                    y,
-                    &shown,
-                );
+                // Syntax colours: command, values, switches.
+                let chars: Vec<char> = typed.chars().collect();
+                for span in interface::classify(&typed, &tab.source.phrases) {
+                    if span.end <= skip {
+                        continue;
+                    }
+                    let from = span.start.max(skip);
+                    let piece: String = chars[from..span.end].iter().collect();
+                    let (font, colour) = match span.kind {
+                        SpanKind::Command => (self.fonts.mono_bold, p.text),
+                        SpanKind::Argument => (self.fonts.mono, p.argument),
+                        SpanKind::Flag => (self.fonts.mono, p.flag),
+                        SpanKind::Plain => (self.fonts.mono, p.text),
+                    };
+                    text(
+                        dc,
+                        font,
+                        colour,
+                        origin_x + prompt_w + (from - skip) as i32 * self.fonts.cell_w,
+                        y,
+                        &piece,
+                    );
+                }
+                // Ghost suggestion from history, faint after the
+                // typed text; Right arrow accepts it.
+                let ghost = if tab.editor.cursor() == chars.len() && !tab.dropdown_open {
+                    interface::ghost(&typed, &tab.source.history)
+                } else {
+                    None
+                };
+                if let Some(ghost) = ghost {
+                    let ghost_x =
+                        origin_x + prompt_w + (chars.len() - skip) as i32 * self.fonts.cell_w;
+                    let room_px = layout.terminal.right - ghost_x - self.scale(30);
+                    if room_px > self.fonts.cell_w * 4 {
+                        let shown: String = ghost
+                            .chars()
+                            .take((room_px / self.fonts.cell_w.max(1)) as usize)
+                            .collect();
+                        text(dc, self.fonts.mono, p.dim, ghost_x, y, &shown);
+                        let hint = "Right arrow accepts";
+                        let hint_x = ghost_x
+                            + shown.chars().count() as i32 * self.fonts.cell_w
+                            + self.scale(18);
+                        if hint_x + text_width(dc, self.fonts.ui_small, hint)
+                            < layout.terminal.right - self.scale(30)
+                        {
+                            text(
+                                dc,
+                                self.fonts.ui_small,
+                                p.dim,
+                                hint_x,
+                                y + self.scale(3),
+                                hint,
+                            );
+                        }
+                    }
+                }
                 if self.blink_on && self.focused && !self.settings_open {
                     let cursor_x = origin_x
                         + prompt_w
-                        + self.fonts.cell_w
                         + (tab.editor.cursor() - skip) as i32 * self.fonts.cell_w;
                     fill(
                         dc,
@@ -1809,6 +1950,140 @@ impl App {
         );
     }
 
+    /// The Ctrl+R history search: a slim bar above the status bar
+    /// with the fragment being typed, and the matching commands
+    /// above it, newest first, with when they ran.
+    fn draw_history(&mut self, dc: HDC) {
+        let p = self.palette;
+        let layout = self.layout.clone();
+        let Some(search) = self.tab().and_then(|t| t.history_search.clone()) else {
+            return;
+        };
+        let search = &search;
+        let matches = search.matches();
+        let selected = search.selected();
+        let shown = matches.len().min(6);
+        // Keep the selected match in view.
+        let first = selected
+            .saturating_sub(shown.saturating_sub(1))
+            .min(matches.len().saturating_sub(shown));
+        let bar_h = self.scale(38);
+        let bar = rect(
+            layout.terminal.left + self.scale(14),
+            layout.terminal.bottom - bar_h - self.scale(10),
+            layout.terminal.right - self.scale(14),
+            layout.terminal.bottom - self.scale(10),
+        );
+        let row_h = self.scale(30);
+        let panel_w = self.scale(760).min(layout.width - self.scale(28));
+        let panel = rect(
+            bar.left,
+            bar.top - self.scale(8) - row_h * shown.max(1) as i32 - self.scale(12),
+            bar.left + panel_w,
+            bar.top - self.scale(8),
+        );
+        self.layout.history_bar = bar;
+        self.layout.history_panel = panel;
+        rounded(dc, &panel, self.scale(10), p.panel, p.border);
+        let now = platform::local_time(std::time::SystemTime::now());
+        if matches.is_empty() {
+            text(
+                dc,
+                self.fonts.ui,
+                p.dim,
+                panel.left + self.scale(16),
+                panel.top + self.scale(10),
+                "No earlier command matches.",
+            );
+        }
+        for (row, entry) in matches.iter().skip(first).take(shown).enumerate() {
+            let index = first + row;
+            let y = panel.top + self.scale(6) + row as i32 * row_h;
+            if index == selected {
+                rounded(
+                    dc,
+                    &rect(
+                        panel.left + self.scale(6),
+                        y,
+                        panel.right - self.scale(6),
+                        y + row_h,
+                    ),
+                    self.scale(7),
+                    p.hover,
+                    p.hover,
+                );
+            }
+            text(
+                dc,
+                self.fonts.mono,
+                if index == selected { p.accent } else { p.text },
+                panel.left + self.scale(16),
+                y + self.scale(6),
+                &clip_text(&entry.command, 72),
+            );
+            if let Some(at) = entry.at {
+                let when = platform::local_time(
+                    std::time::UNIX_EPOCH + Duration::from_secs(at.max(0) as u64),
+                );
+                let label = interface::history_time_label(when, now);
+                let label_w = text_width(dc, self.fonts.ui_small, &label);
+                text(
+                    dc,
+                    self.fonts.ui_small,
+                    p.dim,
+                    panel.right - label_w - self.scale(16),
+                    y + self.scale(8),
+                    &label,
+                );
+            }
+        }
+        rounded(dc, &bar, self.scale(9), p.panel, p.accent);
+        let label = "history search (Ctrl+R):";
+        text(
+            dc,
+            self.fonts.mono,
+            p.flag,
+            bar.left + self.scale(14),
+            bar.top + self.scale(10),
+            label,
+        );
+        let query_x =
+            bar.left + self.scale(14) + (label.chars().count() as i32 + 1) * self.fonts.cell_w;
+        text(
+            dc,
+            self.fonts.mono_bold,
+            p.text,
+            query_x,
+            bar.top + self.scale(10),
+            &search.query,
+        );
+        if self.blink_on && self.focused {
+            let cursor_x = query_x + search.query.chars().count() as i32 * self.fonts.cell_w;
+            fill(
+                dc,
+                &rect(
+                    cursor_x,
+                    bar.top + self.scale(9),
+                    cursor_x + self.scale(2),
+                    bar.bottom - self.scale(9),
+                ),
+                p.accent,
+            );
+        }
+        let footer = "Enter fills the prompt \u{2014} nothing runs yet  \u{b7}  Up / Down choose  \u{b7}  Esc closes";
+        let footer_w = text_width(dc, self.fonts.ui_small, footer);
+        if bar.right - footer_w - self.scale(16) > query_x + self.scale(120) {
+            text(
+                dc,
+                self.fonts.ui_small,
+                p.dim,
+                bar.right - footer_w - self.scale(16),
+                bar.top + self.scale(12),
+                footer,
+            );
+        }
+    }
+
     fn draw_settings(&mut self, dc: HDC) {
         let p = self.palette;
         let panel = self.layout.settings_panel;
@@ -2249,10 +2524,30 @@ impl App {
             while let Ok(message) = self.tabs[index].from_worker.try_recv() {
                 match message {
                     ToUi::Output(text) => {
+                        if text.contains("\x1b[3J") || text.contains("\x1b[2J") {
+                            self.tabs[index].notes.clear();
+                            self.tabs[index].pending_note = None;
+                        }
                         self.tabs[index].grid.feed(&text);
                     }
                     ToUi::ChildOutput(bytes) => {
+                        let text = String::from_utf8_lossy(&bytes);
+                        if text.contains("\x1b[3J") || text.contains("\x1b[2J") {
+                            self.tabs[index].notes.clear();
+                            self.tabs[index].pending_note = None;
+                        }
                         self.tabs[index].grid.feed_bytes(&bytes);
+                    }
+                    ToUi::CommandFinished(duration, outcome) => {
+                        let tab = &mut self.tabs[index];
+                        if let Some(line) = tab.pending_note.take() {
+                            let (note, failed) = interface::timing_note(duration, outcome);
+                            tab.notes.retain(|(at, _, _)| *at != line);
+                            tab.notes.push((line, note, failed));
+                            if tab.notes.len() > 300 {
+                                tab.notes.drain(..tab.notes.len() - 300);
+                            }
+                        }
                     }
                     ToUi::Prompt { prompt, source } => {
                         let tab = &mut self.tabs[index];
@@ -2542,20 +2837,60 @@ impl App {
             .map(|command| command.risk)
     }
 
+    /// The typed line with its syntax colours, as escape codes for
+    /// the grid, so the scroll-back keeps the colours it was typed
+    /// with.
+    fn coloured_line(tab: &Tab, line: &str) -> String {
+        let chars: Vec<char> = line.chars().collect();
+        let mut out = String::new();
+        let mut at = 0usize;
+        for span in interface::classify(line, &tab.source.phrases) {
+            if span.start > at {
+                out.extend(&chars[at..span.start]);
+            }
+            let code = match span.kind {
+                SpanKind::Command => "\x1b[1m",
+                SpanKind::Argument => "\x1b[38;5;221m",
+                SpanKind::Flag => "\x1b[38;5;141m",
+                SpanKind::Plain => "",
+            };
+            out.push_str(code);
+            out.extend(&chars[span.start..span.end]);
+            if !code.is_empty() {
+                out.push_str("\x1b[0m");
+            }
+            at = span.end;
+        }
+        if at < chars.len() {
+            out.extend(&chars[at..]);
+        }
+        out
+    }
+
     /// Sends the typed line to the session and echoes it into the grid,
-    /// as a console would.
+    /// as a console would: folder/branch line, then the command line,
+    /// which is where its time-and-result note will sit.
     fn commit_line(&mut self) {
         let Some(tab) = self.tabs.get_mut(self.active) else {
             return;
         };
         let line = tab.editor.text();
-        let prompt = term::strip_escapes(&tab.prompt);
-        let prompt = if prompt.is_empty() {
-            format!("{}> ", brand::NAME)
+        let prompt = tab.prompt.clone();
+        let first = prompt.lines().next().unwrap_or_default().to_string();
+        let command_row = tab.grid.scrollback.len() + tab.grid.cursor_y + 1;
+        let coloured = Self::coloured_line(tab, &line);
+        tab.grid
+            .feed(&format!("{first}\r\n\x1b[38;5;81m>\x1b[0m {coloured}\r\n"));
+        tab.pending_note = if line.trim().is_empty() {
+            None
         } else {
-            format!("{prompt} ")
+            Some(command_row)
         };
-        tab.grid.feed(&format!("{prompt}{line}\r\n"));
+        if matches!(line.trim().to_lowercase().as_str(), "clear" | "cls") {
+            tab.notes.clear();
+            tab.pending_note = None;
+        }
+        tab.history_search = None;
         tab.scroll_top = None;
         tab.selection = None;
         tab.dropdown_open = false;
@@ -2787,7 +3122,163 @@ fn key_down(key: i32) -> bool {
 }
 
 impl App {
+    /// Opens the Ctrl+R history search on the active tab, or moves
+    /// to the next older match when it is already open.
+    fn open_history_search(&mut self) {
+        let Some(tab) = self.tabs.get_mut(self.active) else {
+            return;
+        };
+        if !matches!(tab.mode, Mode::Prompt) {
+            return;
+        }
+        if let Some(search) = &mut tab.history_search {
+            search.move_down();
+        } else {
+            let typed = tab.editor.text();
+            tab.history_search = Some(HistorySearch::open(
+                tab.source.history_timed.clone(),
+                &typed,
+            ));
+            tab.dropdown_open = false;
+            tab.dropdown_at = None;
+        }
+        self.invalidate();
+    }
+
+    /// Enter in the history search: fill the prompt, run nothing.
+    fn history_choose(&mut self) {
+        let Some(tab) = self.tabs.get_mut(self.active) else {
+            return;
+        };
+        let Some(search) = tab.history_search.take() else {
+            return;
+        };
+        if let Some(command) = search.chosen() {
+            tab.editor.set_text(&command);
+        }
+        self.refresh_dropdown();
+        self.invalidate();
+    }
+
+    /// Esc in the history search: put back what was typed before.
+    fn history_cancel(&mut self) {
+        let Some(tab) = self.tabs.get_mut(self.active) else {
+            return;
+        };
+        if let Some(search) = tab.history_search.take() {
+            let original = search.cancelled();
+            tab.editor.set_text(&original);
+        }
+        self.refresh_dropdown();
+        self.invalidate();
+    }
+
+    /// The right-click menu, drawn by Windows itself.
+    fn on_right_click(&mut self, x: i32, y: i32) {
+        self.mouse = (x, y);
+        if y < self.layout.title_bar.bottom || y >= self.layout.status_bar.top {
+            return;
+        }
+        let (has_selection, at_prompt, can_paste) = match self.tab() {
+            Some(tab) => (
+                tab.selection.is_some(),
+                matches!(tab.mode, Mode::Prompt),
+                matches!(tab.mode, Mode::Prompt | Mode::Answer | Mode::Child),
+            ),
+            None => return,
+        };
+        let items = MenuAction::menu(has_selection, at_prompt, can_paste);
+        // SAFETY: a popup menu owned by this call; every label string
+        // outlives it, and the menu is destroyed before returning.
+        let chosen = unsafe {
+            let menu = CreatePopupMenu();
+            if menu.is_null() {
+                return;
+            }
+            let mut labels: Vec<Vec<u16>> = Vec::new();
+            for (index, item) in items.iter().enumerate() {
+                match item {
+                    None => {
+                        AppendMenuW(menu, MF_SEPARATOR, 0, null());
+                    }
+                    Some((action, enabled)) => {
+                        let label = wide(action.label());
+                        let flags = MF_STRING | if *enabled { 0 } else { MF_GRAYED };
+                        AppendMenuW(menu, flags, index + 1, label.as_ptr());
+                        labels.push(label);
+                    }
+                }
+            }
+            let mut point = POINT { x, y };
+            ClientToScreen(self.hwnd, &mut point);
+            let picked = TrackPopupMenu(
+                menu,
+                TPM_LEFTALIGN | TPM_RETURNCMD,
+                point.x,
+                point.y,
+                0,
+                self.hwnd,
+                null(),
+            );
+            DestroyMenu(menu);
+            picked
+        };
+        if chosen <= 0 {
+            self.invalidate();
+            return;
+        }
+        let Some(Some((action, _))) = items.get(chosen as usize - 1) else {
+            return;
+        };
+        match action {
+            MenuAction::Copy => self.copy_selection(),
+            MenuAction::Paste => self.paste(),
+            MenuAction::SelectAll => {
+                if let Some(tab) = self.tab_mut() {
+                    let total = tab.grid.total_lines();
+                    if total > 0 {
+                        tab.selection = Some((0, 0, total - 1, tab.grid.cols));
+                    }
+                }
+            }
+            MenuAction::Clear => {
+                if let Some(tab) = self.tab_mut() {
+                    tab.editor.set_text("clear");
+                }
+                self.commit_line();
+                return;
+            }
+            MenuAction::Find => self.find_open = true,
+            MenuAction::HistorySearch => {
+                self.open_history_search();
+                return;
+            }
+            MenuAction::NewTab => {
+                let folder = self
+                    .tab()
+                    .map(|t| t.folder.clone())
+                    .unwrap_or_else(|| self.start_folder.clone());
+                self.new_tab(folder);
+                return;
+            }
+            MenuAction::CloseTab => {
+                self.close_tab(self.active);
+                return;
+            }
+        }
+        self.invalidate();
+    }
+
     fn on_char(&mut self, c: char) {
+        if self.tab().is_some_and(|t| t.history_search.is_some()) {
+            if let Some(tab) = self.tab_mut() {
+                if let Some(search) = &mut tab.history_search {
+                    search.type_char(c);
+                }
+            }
+            self.invalidate();
+            return;
+        }
         if self.find_open {
             if !c.is_control() {
                 let source = CompletionSource::default();
@@ -2893,6 +3384,43 @@ impl App {
             }
             return;
         }
+        if ctrl && vk == 0x52 && !self.find_open && !self.settings_open {
+            // Ctrl+R: search earlier commands.
+            self.open_history_search();
+            return;
+        }
+        if self.tab().is_some_and(|t| t.history_search.is_some()) {
+            match vk {
+                VK_RETURN => self.history_choose(),
+                VK_ESCAPE => self.history_cancel(),
+                VK_BACK => {
+                    if let Some(tab) = self.tab_mut() {
+                        if let Some(search) = &mut tab.history_search {
+                            search.backspace();
+                        }
+                    }
+                    self.invalidate();
+                }
+                VK_UP => {
+                    if let Some(tab) = self.tab_mut() {
+                        if let Some(search) = &mut tab.history_search {
+                            search.move_up();
+                        }
+                    }
+                    self.invalidate();
+                }
+                VK_DOWN => {
+                    if let Some(tab) = self.tab_mut() {
+                        if let Some(search) = &mut tab.history_search {
+                            search.move_down();
+                        }
+                    }
+                    self.invalidate();
+                }
+                _ => {}
+            }
+            return;
+        }
         if self.find_open {
             match vk {
                 VK_ESCAPE => {
@@ -2987,8 +3515,8 @@ impl App {
                     } else {
                         let line = tab.editor.text();
                         if is_prompt {
-                            let prompt = term::strip_escapes(&tab.prompt);
-                            tab.grid.feed(&format!("{prompt} {line}^C\r\n"));
+                            let first = tab.prompt.lines().next().unwrap_or_default().to_string();
+                            tab.grid.feed(&format!("{first}\r\n> {line}^C\r\n"));
                         } else {
                             tab.grid.feed(&format!("{line}^C\r\n"));
                             tab.send(ToWorker::Answer(String::new()));
@@ -3049,6 +3577,18 @@ impl App {
                     }
                     VK_PRIOR | VK_NEXT => {
                         self.scroll_by(if vk == VK_PRIOR { -10 } else { 10 });
+                    }
+                    VK_RIGHT
+                        if is_prompt
+                            && tab.editor.cursor() == tab.editor.text().chars().count()
+                            && interface::ghost(&tab.editor.text(), &tab.source.history)
+                                .is_some() =>
+                    {
+                        let typed = tab.editor.text();
+                        if let Some(ghost) = interface::ghost(&typed, &tab.source.history) {
+                            tab.editor.set_text(&format!("{typed}{ghost}"));
+                        }
+                        self.refresh_dropdown();
                     }
                     _ => {
                         let key = match vk {
@@ -3246,6 +3786,32 @@ impl App {
                     return;
                 }
             }
+        }
+        // History search matches.
+        if self.tab().is_some_and(|t| t.history_search.is_some())
+            && inside(&layout.history_panel, x, y)
+        {
+            let row_h = self.scale(30);
+            let row = ((y - layout.history_panel.top - self.scale(6)) / row_h).max(0) as usize;
+            if let Some(tab) = self.tab_mut() {
+                if let Some(search) = &mut tab.history_search {
+                    // Rows are drawn from the first visible match.
+                    let matches = search.matches().len();
+                    let shown = matches.min(6);
+                    let first = search
+                        .selected()
+                        .saturating_sub(shown.saturating_sub(1))
+                        .min(matches.saturating_sub(shown));
+                    for _ in 0..(first + row).saturating_sub(search.selected()) {
+                        search.move_down();
+                    }
+                    for _ in 0..search.selected().saturating_sub(first + row) {
+                        search.move_up();
+                    }
+                }
+            }
+            self.history_choose();
+            return;
         }
         // Completion dropdown.
         if let Some(tab) = self.tab() {
@@ -3543,6 +4109,13 @@ unsafe extern "system" fn window_proc(
                 let y = ((lparam >> 16) & 0xffff) as i16 as i32;
                 app.compute_layout();
                 app.on_mouse_down(x, y);
+                0
+            }
+            WM_RBUTTONDOWN => {
+                let x = (lparam & 0xffff) as i16 as i32;
+                let y = ((lparam >> 16) & 0xffff) as i16 as i32;
+                app.compute_layout();
+                app.on_right_click(x, y);
                 0
             }
             WM_MOUSEMOVE => {

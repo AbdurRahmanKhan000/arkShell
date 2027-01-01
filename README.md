@@ -14,18 +14,19 @@
   <img src="https://img.shields.io/badge/Telemetry-None-lightgrey?style=flat-square" alt="No telemetry" />
 </p>
 
-<p align="center">arkShell is a small, fast shell for Windows with its own window and tabs. You write <code>make folder Reports</code>, <code>kill port 3000</code> or <code>my ip</code>, and it runs the right Windows command for you. Everything you already know from Command Prompt and PowerShell still works inside it.</p>
+<p align="center">arkShell is a small, fast shell for Windows with its own window and tabs. You write <code>make folder Reports</code>, <code>kill port 3000</code> or <code>my ip</code>, and it runs the right Windows command for you. Everything you already know from Command Prompt and PowerShell still works inside it. The prompt shows your folder and Git branch, commands are coloured as you type, and each finished command carries a small note of how long it took and whether it worked.</p>
 
 ![arkShell start screen](docs/images/start.png)
 
 ## Why arkShell
 
-- **Its own window.** Tabs in the title bar, dark and light themes, find-in-output, and a settings panel. The old console face is still there with `--console`.
+- **Its own window.** Tabs in the title bar (a green dot marks a tab that is busy), dark and light themes, find-in-output, a right-click menu, and a settings panel. The old console face is still there with `--console`.
+- **A developer's prompt.** The folder and Git branch sit above the line you type (`git:main*` when files have changed). Commands, values and switches are coloured as you type, a faint suggestion from your history completes with the Right arrow, and **Ctrl+R** searches earlier commands. Every finished command shows a quiet note at the right, such as `0.4 s · ok` or `3.1 s · exit 1`.
 - **Plain words.** No switches to remember. Small typing mistakes are understood, and Tab completes commands and file names, with suggestions as you type.
 - **Safe by design.** Risky commands stop and explain themselves before anything happens, with clear Yes and No buttons beside the typed answer.
 - **Fast and light.** One program file, no installation, no account.
 - **Nothing hidden.** `explain <command>` shows the real Windows command behind every easy one.
-- **Private.** No telemetry and no updater.
+- **Private.** No telemetry and no updater. Your command history, with the times commands ran, stays in a plain text file (`history.txt`) in arkShell's settings folder on this PC.
 
 ## Safety first
 
@@ -45,7 +46,7 @@ Dangerous raw Windows commands such as `format`, `del /s` and `shutdown /s` get 
 
 1. Download [`arkShell.exe`](https://github.com/AbdurRahmanKhan000/arkShell/releases/latest) from the latest release and put it in any folder.
 2. Double-click it. Windows may show an "unknown publisher" notice. Choose **More info**, then **Run anyway**. The arkShell window opens.
-3. Type `help`. Open more tabs with the **+** button or Ctrl+Shift+T; the gear opens settings.
+3. Type `help`. Open more tabs with the **+** button or Ctrl+Shift+T; the gear opens settings. Press Ctrl+R to search earlier commands.
 
 ## A few commands
 

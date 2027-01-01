@@ -3,6 +3,7 @@
 use crate::brand;
 use crate::config::ConfigPatch;
 use crate::editor::{self, CompletionSource};
+use crate::interface::{GitInfo, Outcome};
 use std::collections::VecDeque;
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
@@ -75,6 +76,10 @@ pub trait Io {
     fn window_action(&mut self, _action: &str) -> bool {
         false
     }
+    /// Tells the window one command has finished, how long it took
+    /// (not counting time spent waiting for an answer) and how it
+    /// ended, for the small note beside the command.
+    fn command_finished(&mut self, _duration: std::time::Duration, _outcome: Outcome) {}
 }
 
 /// The real console.
@@ -466,6 +471,31 @@ pub fn banner(theme: &Theme, look: BannerLook, folder: &Path) -> String {
     }
     out.push('\n');
     out
+}
+
+/// The one-line banner of the custom window: mini logo text, name,
+/// version, tagline and the help hint, all on one line.
+pub fn one_line_banner(theme: &Theme, colour: bool) -> String {
+    format!(
+        "\n  {} {} {}  {}  \u{b7}  type {} to begin\n\n",
+        theme.paint(Style::Accent, "ARK", colour),
+        theme.paint(Style::Accent, brand::NAME, colour),
+        theme.paint(Style::Dim, crate::VERSION, colour),
+        theme.paint(Style::Dim, brand::TAGLINE, colour),
+        theme.paint(Style::Accent, "help", colour),
+    )
+}
+
+/// The custom window's two-line prompt: the folder and, inside a Git
+/// repository, the branch (`git:main`, `git:main*` when changed) on
+/// the first line, then `>` where the command is typed.
+pub fn window_prompt(theme: &Theme, colour: bool, folder: &Path, git: Option<&GitInfo>) -> String {
+    let mut first = theme.paint(Style::Accent, &folder.display().to_string(), colour);
+    if let Some(git) = git {
+        first.push_str("  ");
+        first.push_str(&theme.paint(Style::Good, &git.label(), colour));
+    }
+    format!("{first}\n{} ", theme.paint(Style::Accent, ">", colour))
 }
 
 /// The prompt: the product name, the current folder and `>`.
