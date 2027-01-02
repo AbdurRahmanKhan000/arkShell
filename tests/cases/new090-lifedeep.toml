@@ -1,0 +1,141 @@
+# Cases for the lifedeep group (0.9.0). Paths resolve against C:\\Work.
+
+[[case]]
+type = "game mode status"
+id = "lifedeep.game-mode-status"
+line = "ps: $v = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\GameBar' -ErrorAction SilentlyContinue).AutoGameModeEnabled; if ($null -eq $v) { 'Game Mode has not been set for your account, so the Windows default applies: on.' } elseif ($v -eq 1) { 'Game Mode is ON for your account.' } elseif ($v -eq 0) { 'Game Mode is OFF for your account.' } else { 'Game Mode value is ' + $v + ', which is not the usual 0 or 1. Check Settings > Gaming > Game Mode.' }"
+
+[[case]]
+type = "toggle game mode"
+id = "lifedeep.toggle-game-mode"
+line = "ps: $k = 'HKCU:\\Software\\Microsoft\\GameBar'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).AutoGameModeEnabled; $n = if ($v -eq 0) { 1 } else { 0 }; Set-ItemProperty -Path $k -Name AutoGameModeEnabled -Value $n -Type DWord; if ($n -eq 1) { 'Game Mode is now ON for your account.' } else { 'Game Mode is now OFF for your account.' }"
+
+[[case]]
+type = "toggle game bar"
+id = "lifedeep.toggle-game-bar"
+line = "ps: $k = 'HKCU:\\Software\\Microsoft\\GameBar'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).UseNexusForGameBarEnabled; $n = if ($v -eq 0) { 1 } else { 0 }; Set-ItemProperty -Path $k -Name UseNexusForGameBarEnabled -Value $n -Type DWord; if ($n -eq 1) { 'The controller Xbox button will now open Xbox Game Bar.' } else { 'The controller Xbox button will no longer open Xbox Game Bar.' }"
+
+[[case]]
+type = "game captures size"
+id = "lifedeep.game-captures-size"
+line = "ps: $p = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Captures'; if (Test-Path -LiteralPath $p) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -ErrorAction SilentlyContinue); $mb = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeMB = $mb; Newest = ($f | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime } | Format-List } else { 'No Captures folder was found at ' + $p + '. Game Bar creates it when the first clip or screenshot is saved.' }"
+
+[[case]]
+type = "gpu preferences"
+id = "lifedeep.gpu-preferences"
+line = "ps: $k = 'HKCU:\\Software\\Microsoft\\DirectX\\UserGpuPreferences'; $p = Get-ItemProperty -Path $k -ErrorAction SilentlyContinue; if (-not $p) { 'No per-app GPU preferences are set for your account.' } else { $rows = @($p.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' -and $_.Name -ne 'DirectXUserGlobalSettings' } | ForEach-Object { [pscustomobject]@{ App = $_.Name; Setting = [string]$_.Value } }); if ($rows.Count -eq 0) { 'No per-app GPU preferences are set for your account.' } else { $rows | Format-Table -AutoSize } }"
+
+[[case]]
+type = "variable refresh rate"
+id = "lifedeep.variable-refresh-rate"
+line = "ps: $v = [string](Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\DirectX\\UserGpuPreferences' -ErrorAction SilentlyContinue).DirectXUserGlobalSettings; if ($v -match 'VRROptimizeEnable=1') { 'Variable refresh rate for games is ON for your account.' } elseif ($v -match 'VRROptimizeEnable=0') { 'Variable refresh rate for games is OFF for your account.' } else { 'Variable refresh rate has not been set for your account, so the Windows default applies: off.' }"
+
+[[case]]
+type = "xbox app status"
+id = "lifedeep.xbox-app-status"
+line = "ps: $pkgs = @(Get-AppxPackage -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue) + @(Get-AppxPackage -Name 'Microsoft.XboxApp' -ErrorAction SilentlyContinue); $running = [bool](Get-Process -Name 'XboxPcApp', 'GamingApp' -ErrorAction SilentlyContinue); if ($pkgs.Count -eq 0) { 'The Xbox app is not installed for your account.' } else { $pkgs | ForEach-Object { [pscustomobject]@{ Package = $_.Name; Version = $_.Version.ToString(); RunningNow = $running } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "phone link status"
+id = "lifedeep.phone-link-status"
+line = "ps: $p = Get-AppxPackage -Name 'Microsoft.YourPhone' -ErrorAction SilentlyContinue; $running = [bool](Get-Process -Name 'YourPhone', 'PhoneExperienceHost' -ErrorAction SilentlyContinue); if (-not $p) { 'Phone Link is not installed for your account.' } else { [pscustomobject]@{ Package = $p.Name; Version = $p.Version.ToString(); RunningNow = $running } | Format-List; if (-not $running) { 'It is installed but not running. Open it with: open phone link' } }"
+
+[[case]]
+type = "open phone link"
+id = "lifedeep.open-phone-link"
+line = "ps: $p = Get-AppxPackage -Name 'Microsoft.YourPhone' -ErrorAction SilentlyContinue; if ($p) { Start-Process 'explorer.exe' -ArgumentList 'shell:AppsFolder\\Microsoft.YourPhone_8wekyb3d8bbwe!App'; 'Phone Link is opening.' } else { 'Phone Link is not installed for your account, so there is nothing to open. It can be installed from the Microsoft Store.' }"
+
+[[case]]
+type = "nearby sharing status"
+id = "lifedeep.nearby-sharing-status"
+line = "ps: $v = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CDP' -ErrorAction SilentlyContinue).NearShareChannelUserAuthzPolicy; if ($null -eq $v) { 'Nearby sharing has not been set for your account, so the Windows default applies: off.' } elseif ($v -eq 0) { 'Nearby sharing is OFF.' } elseif ($v -eq 1) { 'Nearby sharing is ON for my devices only.' } elseif ($v -eq 2) { 'Nearby sharing is ON for everyone nearby. Your PC name is visible to nearby devices.' } else { 'Nearby sharing value is ' + $v + '. Check Settings > System > Nearby sharing for what Windows calls it.' }"
+
+[[case]]
+type = "toggle nearby sharing"
+id = "lifedeep.toggle-nearby-sharing"
+line = "ps: $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CDP'; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).NearShareChannelUserAuthzPolicy; $n = if ($null -ne $v -and $v -ge 1) { 0 } else { 1 }; foreach ($key in @($k, ($k + '\\SettingsPage'))) { if (-not (Test-Path -Path $key)) { New-Item -Path $key -Force | Out-Null }; Set-ItemProperty -Path $key -Name NearShareChannelUserAuthzPolicy -Value $n -Type DWord }; if ($n -eq 1) { 'Nearby sharing is now ON for my devices only.' } else { 'Nearby sharing is now OFF.' }"
+
+[[case]]
+type = "miracast support"
+id = "lifedeep.miracast-support"
+line = "ps: $o = @(netsh wlan show drivers 2>$null); $lines = @($o | Where-Object { $_ -match 'Wireless Display|Wi-Fi Direct|802\\.11' } | ForEach-Object { $_.Trim() }); if ($lines.Count -gt 0) { $lines } else { 'Windows reported no Wi-Fi driver lines, so wireless display support could not be read. This PC may have no Wi-Fi adapter, or the WLAN service is stopped.' }"
+
+[[case]]
+type = "recovery environment status"
+id = "lifedeep.recovery-environment-status"
+line = "admin: reagentc /info"
+
+[[case]]
+type = "reset this pc"
+id = "lifedeep.reset-and-recovery-settings"
+line = "cmd: start ms-settings:recovery"
+
+[[case]]
+type = "safe boot status"
+id = "lifedeep.safe-boot-status"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$o = @(bcdedit /enum ('{' + 'current}')); $safe = @($o | Where-Object { $_ -match '^\\s*safeboot\\s' }); $desc = @($o | Where-Object { $_ -match '^\\s*description\\s' } | ForEach-Object { $_.Trim() }); $desc; if ($safe.Count -gt 0) { $safe | ForEach-Object { $_.Trim() }; 'Safe boot IS set on the current entry: Windows will start in that safe mode.' } else { 'Safe boot is not set on the current entry: Windows starts normally.' }\""
+
+[[case]]
+type = "schedule memory diagnostic"
+id = "lifedeep.schedule-memory-diagnostic"
+line = "cmd: start mdsched"
+
+[[case]]
+type = "driver verifier status"
+id = "lifedeep.driver-verifier-status"
+line = "admin: verifier /querysettings"
+
+[[case]]
+type = "reliability history count"
+id = "lifedeep.reliability-history-count"
+line = "ps: $since = (Get-Date).AddDays(-30); $r = @(Get-CimInstance -ClassName Win32_ReliabilityRecords -ErrorAction SilentlyContinue | Where-Object { $_.TimeGenerated -ge $since }); if ($r.Count -eq 0) { 'No reliability records were found for the last 30 days.' } else { 'Reliability records in the last 30 days: ' + $r.Count; $r | Group-Object SourceName | Sort-Object Count -Descending | Select-Object Count, Name | Format-Table -AutoSize }"
+
+[[case]]
+type = "problem reports"
+id = "lifedeep.problem-reports"
+line = "ps: $base = Join-Path $env:ProgramData 'Microsoft\\Windows\\WER'; $rows = @(); foreach ($kind in @('ReportArchive', 'ReportQueue')) { $p = Join-Path $base $kind; if (Test-Path -LiteralPath $p) { $rows += @(Get-ChildItem -LiteralPath $p -Directory -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ Kind = $kind; Report = $_.Name; Date = $_.LastWriteTime } }) } }; if ($rows.Count -eq 0) { 'No readable problem reports were found in the Windows Error Reporting folders.' } else { 'Readable problem reports kept: ' + $rows.Count; $rows | Sort-Object Date -Descending | Select-Object -First 10 | Format-Table -AutoSize }"
+
+[[case]]
+type = "run troubleshooter network"
+id = "lifedeep.run-troubleshooter"
+line = "ps: $ids = @{ 'network' = 'NetworkDiagnosticsNetworkAdapter'; 'audio' = 'AudioPlaybackDiagnostic'; 'sound' = 'AudioPlaybackDiagnostic'; 'printer' = 'PrinterDiagnostic'; 'printing' = 'PrinterDiagnostic'; 'windows update' = 'WindowsUpdateDiagnostic'; 'update' = 'WindowsUpdateDiagnostic' }; $key = ('network').Trim().ToLowerInvariant(); if ($ids.ContainsKey($key)) { Start-Process 'msdt.exe' -ArgumentList '/id', $ids[$key]; 'The ' + $key + ' troubleshooter is opening.' } else { 'Choose one troubleshooter: network, audio, printer or windows update. For example: run troubleshooter network' }"
+
+[[case]]
+type = "delivery optimisation peers"
+id = "lifedeep.delivery-optimisation-peers"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$j = @(Get-DeliveryOptimizationStatus -ErrorAction SilentlyContinue); if ($j.Count -eq 0) { 'No Delivery Optimisation jobs are active or cached right now.' } else { $j | Select-Object Status, DownloadMode, NumPeers, BytesFromPeers, BytesToPeers, PercentPeerCaching, TotalBytesDownloaded | Format-Table -AutoSize }\""
+
+[[case]]
+type = "storage sense status"
+id = "lifedeep.storage-sense-status"
+line = "ps: $p = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy' -ErrorAction SilentlyContinue; if (-not $p -or $null -eq $p.'01') { 'Storage Sense has not been configured for your account, so the Windows default for this version applies. See Settings > System > Storage > Storage Sense.' } else { if ($p.'01' -eq 1) { 'Storage Sense is ON for your account.' } else { 'Storage Sense is OFF for your account.' }; switch ($p.'2048') { 1 { 'It is set to run every day.' } 7 { 'It is set to run every week.' } 30 { 'It is set to run every month.' } 0 { 'It is set to run during low free disk space.' } default { if ($null -ne $p.'2048') { 'Run cadence value: ' + $p.'2048' } } } }"
+
+[[case]]
+type = "toggle storage sense"
+id = "lifedeep.toggle-storage-sense"
+line = "ps: $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).'01'; $current = if ($null -ne $v) { $v } elseif ([Environment]::OSVersion.Version.Build -ge 22000) { 1 } else { 0 }; $n = if ($current -eq 1) { 0 } else { 1 }; Set-ItemProperty -Path $k -Name '01' -Value $n -Type DWord; if ($n -eq 1) { 'Storage Sense is now ON for your account.' } else { 'Storage Sense is now OFF for your account.' }"
+
+[[case]]
+type = "run storage sense now"
+id = "lifedeep.run-storage-sense-now"
+line = "ps: $t = Get-ScheduledTask -TaskPath '\\Microsoft\\Windows\\StorageSense\\' -TaskName 'StorageSense' -ErrorAction SilentlyContinue; if ($t) { Start-ScheduledTask -InputObject $t; 'Storage Sense cleanup has started in the background with your existing settings.' } else { 'The StorageSense scheduled task was not found on this PC, so nothing was cleaned. The Run now button is in Settings > System > Storage > Storage Sense.' }"
+
+[[case]]
+type = "compact os status"
+id = "lifedeep.compact-os-status"
+line = "cmd: compact.exe /CompactOS:query"
+
+[[case]]
+type = "shadow storage usage"
+id = "lifedeep.shadow-storage-usage"
+line = "admin: vssadmin list shadowstorage"
+
+[[case]]
+type = "file history backup status"
+id = "lifedeep.file-history-backup-status"
+line = "ps: $svc = Get-Service -Name fhsvc -ErrorAction SilentlyContinue; if ($svc) { 'File History service (fhsvc): ' + $svc.Status + ', start type ' + $svc.StartType } else { 'The File History service (fhsvc) was not found.' }; $cfg = Join-Path $env:LOCALAPPDATA 'Microsoft\\Windows\\FileHistory\\Configuration\\Config1.xml'; if (Test-Path -LiteralPath $cfg) { try { [xml]$x = Get-Content -LiteralPath $cfg -Raw; $node = $x.SelectSingleNode('//TargetURL'); if ($node -and $node.InnerText) { 'Configured backup target: ' + $node.InnerText } else { 'File History has a configuration file, but no target was found in it.' } } catch { 'The File History configuration file exists but could not be read as XML.' } } else { 'No File History configuration was found for your account, so it has probably never been set up.' }; $tasks = @(Get-ScheduledTask -TaskPath '\\Microsoft\\Windows\\FileHistory\\' -ErrorAction SilentlyContinue); if ($tasks.Count -gt 0) { $tasks | ForEach-Object { $info = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Task = $_.TaskName; State = $_.State; LastRun = $info.LastRunTime; NextRun = $info.NextRunTime } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "onedrive status"
+id = "lifedeep.onedrive-status"
+line = "ps: $running = [bool](Get-Process -Name 'OneDrive' -ErrorAction SilentlyContinue); if ($running) { 'OneDrive is running.' } else { 'OneDrive is NOT running, so nothing is syncing right now.' }; $base = 'HKCU:\\Software\\Microsoft\\OneDrive\\Accounts'; $rows = @(); if (Test-Path -Path $base) { $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $folder = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).UserFolder; if ($folder) { [pscustomobject]@{ Account = $_.PSChildName; Folder = $folder; FolderExists = (Test-Path -LiteralPath $folder) } } }) }; if ($rows.Count -gt 0) { $rows | Format-Table -AutoSize } else { 'No OneDrive account folder is set up for your account.' }"

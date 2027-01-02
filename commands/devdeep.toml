@@ -1,0 +1,330 @@
+# Every command here is written entirely in this list.
+
+[group]
+id = "devdeep"
+title = "Devices and peripherals"
+summary = "Scanners, printer alerts, Bluetooth battery, USB power, drivers and sensors."
+
+[[command]]
+id = "devdeep.scanners"
+name = "scanners and imaging devices"
+summary = "Lists the scanners and other imaging devices connected now, and whether the Windows image service is running."
+usage = "scanners and imaging devices"
+patterns = ["scanners and imaging devices", "scanners", "connected scanners", "scanner list", "imaging devices", "is scanner connected"]
+examples = ["scanners"]
+behind = "Reads the present devices of the Image class with `Get-PnpDevice -Class Image -PresentOnly` (scanners and multifunction printer scanners live in this class; a camera can appear here too on some PCs) and the state of the Windows Image Acquisition service (`StiSvc`). Nothing is changed and no scan is started."
+run = "$d = @(Get-PnpDevice -Class Image -PresentOnly -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No scanner or imaging device is connected now.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName -AutoSize }; Get-Service -Name StiSvc -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devdeep.printer-toner-alerts"
+name = "printer toner and paper alerts"
+summary = "Shows each printer with the alert Windows reports for it, such as low toner, no toner, low paper or a paper jam."
+usage = "printer toner and paper alerts"
+patterns = ["printer toner and paper alerts", "printer ink levels", "printer toner levels", "how much ink is in printer", "low toner check", "printer alerts"]
+examples = ["printer ink levels"]
+behind = "Reads `Win32_Printer` and decodes its DetectedErrorState value (low paper, no paper, low toner, no toner, door open, jammed, offline and so on). Windows and WMI do not expose an ink or toner percentage for most printers, so no percentage is invented here; the printer maker app or the printer web page is where a percentage lives. Nothing is changed."
+run = "$e = @{ 0 = 'Unknown'; 1 = 'Other'; 2 = 'No error'; 3 = 'Low paper'; 4 = 'No paper'; 5 = 'Low toner'; 6 = 'No toner'; 7 = 'Door open'; 8 = 'Jammed'; 9 = 'Offline'; 10 = 'Service requested'; 11 = 'Output bin full' }; Get-CimInstance Win32_Printer | Sort-Object Name | Select-Object Name, @{ Name = 'Alert'; Expression = { if ($null -ne $_.DetectedErrorState -and $e.ContainsKey([int]$_.DetectedErrorState)) { $e[[int]$_.DetectedErrorState] } else { 'Not reported' } } }, WorkOffline, Queued, JobCountSinceLastReset | Format-Table -AutoSize; 'Note: Windows does not report an ink or toner percentage for most printers. The alert above is what the driver tells Windows.'"
+via = "powershell"
+
+[[command]]
+id = "devdeep.cancel-print-jobs"
+name = "cancel print jobs"
+summary = "Cancels every document waiting in every printer queue, one job at a time, without restarting the print service."
+usage = "cancel print jobs"
+patterns = ["cancel print jobs", "cancel every print job", "cancel all printing jobs", "stop all print jobs", "cancel queued documents"]
+examples = ["cancel print jobs"]
+risk = "caution"
+warning = "This cancels every document waiting on every printer, including documents other people sent to a shared printer. Cancelled documents must be printed again."
+changes = true
+behind = "Lists the waiting documents of every printer with `Get-PrintJob` and cancels each one with `Remove-PrintJob`, then counts what is left. Unlike `clear printer queue`, the Print Spooler service is not stopped and no spool files are deleted, so a truly stuck job may survive; that command is the stronger fix. Jobs belonging to other users may refuse to cancel without administrator rights."
+run = "$j = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); if ($j.Count -eq 0) { 'No documents are waiting to be printed, so nothing was cancelled.' } else { $j | ForEach-Object { Remove-PrintJob -PrinterName $_.PrinterName -ID $_.Id -ErrorAction SilentlyContinue }; $left = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); 'Cancelled ' + ($j.Count - $left.Count) + ' of ' + $j.Count + ' waiting document(s). ' + $left.Count + ' still in the queues.' }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.printers-offline"
+name = "printers offline"
+summary = "Lists the printers Windows currently sees as offline or not responding."
+usage = "printers offline"
+patterns = ["printers offline", "offline printers", "which printers are offline", "printer not responding", "printers not responding"]
+examples = ["printers offline"]
+behind = "Reads `Win32_Printer` and keeps printers whose WorkOffline flag is set or whose PrinterState is Offline (7). A printer that is switched off, asleep or disconnected shows here; a printer Windows has never heard from since sign-in may also show as offline until it wakes. Nothing is changed."
+run = "$p = @(Get-CimInstance Win32_Printer | Where-Object { $_.WorkOffline -or $_.PrinterState -eq 7 }); if ($p.Count -eq 0) { 'No printer is marked offline. Every installed printer reports that it is reachable or idle.' } else { $p | Sort-Object Name | Format-Table Name, DriverName, PortName, WorkOffline -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.camera-frame-rate-info"
+name = "camera frame rate info"
+summary = "Shows each camera with its driver version and date, and states plainly where the real frame rate can be seen."
+usage = "camera frame rate info"
+patterns = ["camera frame rate info", "webcam frame rate", "camera fps", "how many fps is camera", "camera frames per second"]
+examples = ["camera fps"]
+behind = "Reads the installed camera and imaging drivers from `Win32_PnPSignedDriver`. Windows PnP and WMI do not expose the frame rates or resolutions a camera supports, so no frame rate is invented here: the supported modes are listed in the Windows Camera app settings and in the maker specification for the model shown. Nothing is changed and the camera is not switched on."
+run = "$d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -in 'Camera', 'Image' -and $_.DeviceName }); if ($d.Count -eq 0) { 'No camera driver is recorded on this PC.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, Manufacturer, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } } -AutoSize }; 'Windows does not report camera frame rates through WMI. Open the Camera app settings to see the video modes this camera offers.'"
+via = "powershell"
+
+[[command]]
+id = "devdeep.microphones-list"
+name = "microphones list"
+summary = "Lists the microphones and recording inputs that are active now, ready to record."
+usage = "microphones list"
+patterns = ["microphones list", "active microphones", "recording inputs list", "which microphones are active", "available microphones"]
+examples = ["microphones list"]
+behind = "Reads the recording (Capture) endpoints from the MMDevices part of the Registry and keeps only the active ones (DeviceState 1), so disabled, unplugged and not-present inputs are left out; `microphone status` shows those too. Nothing is changed and nothing is recorded."
+run = "$base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Capture'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; if ($name) { $name } } }); if ($rows.Count -eq 0) { 'No active microphone or recording input was found on this PC.' } else { 'Active recording inputs:'; $rows | Sort-Object }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.speakers-list"
+name = "speakers list"
+summary = "Lists the speakers, headphones and other playback outputs that are active now, ready to play sound."
+usage = "speakers list"
+patterns = ["speakers list", "active speakers", "playback outputs list", "which speakers are active", "available speakers", "headphones list"]
+examples = ["speakers list"]
+behind = "Reads the playback (Render) endpoints from the MMDevices part of the Registry and keeps only the active ones (DeviceState 1), so disabled, unplugged and not-present outputs are left out; `audio endpoints` shows those too. Nothing is changed and no sound is played."
+run = "$base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; if ($name) { $name } } }); if ($rows.Count -eq 0) { 'No active speaker or playback output was found on this PC.' } else { 'Active playback outputs:'; $rows | Sort-Object }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.bluetooth-battery-levels"
+name = "bluetooth battery levels"
+summary = "Shows the battery percentage of connected Bluetooth headsets, mice, keyboards and other peripherals that report one."
+usage = "bluetooth battery levels"
+patterns = ["bluetooth battery levels", "headset battery level", "bluetooth headset battery", "wireless mouse battery", "battery of bluetooth devices", "bluetooth device battery percent"]
+examples = ["bluetooth battery levels"]
+behind = "Reads the present Bluetooth peripheral entries (`Get-PnpDevice -PresentOnly`, instance names beginning BTHENUM or BTHLE) and the Bluetooth battery level device property Windows itself shows in Settings (key {104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2). A device whose driver does not publish a level, and most devices on a vendor 2.4 GHz USB receiver, show as not reported rather than a guessed number. Nothing is changed."
+run = "$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'BTHENUM*' -or $_.InstanceId -like 'BTHLE*' }); if ($d.Count -eq 0) { 'No Bluetooth peripheral is connected now. Connect the headset, mouse or keyboard and try again.' } else { $rows = @($d | ForEach-Object { $level = $null; try { $level = (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName '{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2' -ErrorAction Stop).Data } catch { }; [PSCustomObject]@{ Device = $_.FriendlyName; BatteryPercent = $level } } | Group-Object Device | ForEach-Object { $withLevel = @($_.Group | Where-Object { $null -ne $_.BatteryPercent }); [PSCustomObject]@{ Device = $_.Name; Battery = $(if ($withLevel.Count -gt 0) { [string]$withLevel[0].BatteryPercent + ' percent' } else { 'Not reported to Windows' }) } }); $rows | Sort-Object Device | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.bluetooth-device-services"
+name = "bluetooth device services"
+summary = "Lists the Bluetooth services each paired device offers, such as audio, hands-free calling or human interface, decoded from the service codes."
+usage = "bluetooth device services"
+patterns = ["bluetooth device services", "paired device services", "bluetooth services of devices", "what services does bluetooth device offer", "bluetooth profiles"]
+examples = ["bluetooth device services"]
+behind = "Reads the Bluetooth peripheral entries (`Get-PnpDevice -Class Bluetooth`, instance names beginning BTHENUM) and decodes the service UUID in each instance name for the common profiles: audio sink and source, hands-free, headset, human interface, serial port, file transfer and the standard GATT services. An unrecognised code is shown as its raw UUID. Status OK means the device is present now. Nothing is changed."
+run = "$s = @{ '00001101' = 'Serial Port'; '00001105' = 'OBEX Object Push'; '00001106' = 'OBEX File Transfer'; '00001108' = 'Headset'; '0000110a' = 'Audio Source'; '0000110b' = 'Audio Sink (music)'; '0000110c' = 'AVRCP Target'; '0000110e' = 'AVRCP Controller'; '0000111e' = 'Hands-Free'; '00001124' = 'Human Interface (keyboard/mouse)'; '00001200' = 'PnP Information'; '00001800' = 'Generic Access'; '00001801' = 'Generic Attribute'; '0000180a' = 'Device Information'; '0000180f' = 'Battery Service'; '00001812' = 'HID over GATT' }; $d = @(Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'BTHENUM*' }); if ($d.Count -eq 0) { 'No paired Bluetooth peripheral entries were found on this PC.' } else { $d | ForEach-Object { $code = $null; if ($_.InstanceId -match '\\{([0-9a-fA-F]{8})-[0-9a-fA-F-]{27}\\}') { $code = $Matches[1].ToLower() }; [PSCustomObject]@{ Device = $_.FriendlyName; Status = $_.Status; Service = $(if ($code -and $s.ContainsKey($code)) { $s[$code] } elseif ($code) { 'Service code ' + $code } else { 'Main device entry' }) } } | Sort-Object Device, Service | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.usb-selective-suspend"
+name = "usb selective suspend"
+summary = "Shows whether Windows may put idle USB devices to sleep in the current power plan, plugged in and on battery."
+usage = "usb selective suspend"
+patterns = ["usb selective suspend", "usb selective suspend setting", "is usb selective suspend on", "usb power saving setting", "usb sleep setting"]
+examples = ["usb selective suspend"]
+behind = "Runs `powercfg /query` for the USB settings subgroup and the USB selective suspend setting of the current power plan. A current value index of 1 means Enabled and 0 means Disabled, shown separately for plugged in (AC) and on battery (DC). Nothing is changed."
+run = "powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226"
+
+[[command]]
+id = "devdeep.usb-hubs-power"
+name = "usb hubs and power"
+summary = "Lists the USB hubs connected now with the power saving values Windows has stored for each hub."
+usage = "usb hubs and power"
+patterns = ["usb hubs and power", "usb hubs", "usb hub list", "usb root hubs", "hub power settings"]
+examples = ["usb hubs"]
+behind = "Reads the present USB devices whose name contains hub (`Get-PnpDevice -PresentOnly`) and the SelectiveSuspendEnabled, AllowIdleIrpInD3 and EnhancedPowerManagementEnabled values under each hub Device Parameters key in the Registry. A blank value means Windows stored no per-hub override and the power plan setting applies; see `usb selective suspend`. Nothing is changed."
+run = "$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'USB\\*' -and $_.FriendlyName -match 'hub' }); if ($d.Count -eq 0) { 'No USB hub was found among the connected devices.' } else { $d | Sort-Object FriendlyName | ForEach-Object { $p = Get-ItemProperty -Path ('HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\' + $_.InstanceId + '\\Device Parameters') -ErrorAction SilentlyContinue; [PSCustomObject]@{ Hub = $_.FriendlyName; Status = $_.Status; SelectiveSuspend = $p.SelectiveSuspendEnabled; AllowIdleSleep = $p.AllowIdleIrpInD3; EnhancedPower = $p.EnhancedPowerManagementEnabled } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.oldest-drivers"
+name = "oldest drivers"
+summary = "Lists the fifteen oldest device drivers on this PC by driver date, with their age in years."
+usage = "oldest drivers"
+patterns = ["oldest drivers", "old drivers list", "drivers by age", "how old are drivers", "ancient drivers"]
+examples = ["oldest drivers"]
+behind = "Reads the device drivers with `Get-CimInstance Win32_PnPSignedDriver`, sorts them by DriverDate from oldest first and shows the first fifteen. An old date alone does not mean a driver is wrong; many inbox Windows drivers keep an old fixed date on purpose. Nothing is changed. The query can take several seconds."
+run = "Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName -and $_.DriverDate } | Sort-Object DriverDate | Select-Object -First 15 DeviceName, DeviceClass, DriverVersion, @{ Name = 'Date'; Expression = { $_.DriverDate.ToString('yyyy-MM-dd') } }, @{ Name = 'AgeYears'; Expression = { [math]::Round(((Get-Date) - $_.DriverDate).TotalDays / 365.25, 1) } }, DriverProviderName | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devdeep.unsigned-drivers"
+name = "unsigned drivers"
+summary = "Lists the device drivers Windows records as not signed, with the device and package file of each."
+usage = "unsigned drivers"
+patterns = ["unsigned drivers", "drivers not signed", "unsigned device drivers", "which drivers are unsigned", "driver signature check"]
+examples = ["unsigned drivers"]
+behind = "Reads the device drivers with `Get-CimInstance Win32_PnPSignedDriver` and keeps those whose IsSigned flag is false. An unsigned driver is not automatically harmful, but on a normal PC most drivers are signed by Microsoft or the maker, so each line here is worth recognising. Nothing is changed. The query can take several seconds."
+run = "$d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName -and $_.IsSigned -eq $false }); if ($d.Count -eq 0) { 'Every device driver Windows records is signed.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, DeviceClass, DriverVersion, InfName, DriverProviderName -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.driver-store-size"
+name = "driver store size"
+summary = "Shows how much disk space the Windows driver store uses and how many driver packages it holds."
+usage = "driver store size"
+patterns = ["driver store size", "size of driver store", "driver packages size", "how big is driver store", "driverstore size"]
+examples = ["driver store size"]
+behind = "Measures the files under System32\\DriverStore\\FileRepository, where Windows keeps a copy of every driver package it has installed, and counts the package folders. Folders Windows will not let this account read are skipped, so on some PCs the size is a lower bound. Nothing is deleted; old packages are removed through Disk Cleanup or `pnputil`, not by deleting folders by hand."
+run = "$root = Join-Path $env:SystemRoot 'System32\\DriverStore\\FileRepository'; $pkgs = @(Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue); $files = @(Get-ChildItem -Path $root -Recurse -File -ErrorAction SilentlyContinue); $bytes = ($files | Measure-Object -Property Length -Sum).Sum; [PSCustomObject]@{ 'Driver packages' = $pkgs.Count; 'Files' = $files.Count; 'Size GB' = [math]::Round($bytes / 1GB, 2); 'Folder' = $root } | Format-List"
+via = "powershell"
+
+[[command]]
+id = "devdeep.monitor-colour-depth"
+name = "monitor colour depth"
+summary = "Shows the colour depth in bits per pixel that each display adapter is currently driving, with its resolution."
+usage = "monitor colour depth"
+patterns = ["monitor colour depth", "monitor color depth", "colour depth of screen", "bits per pixel", "screen colour depth", "display colour depth"]
+examples = ["monitor colour depth"]
+behind = "Reads CurrentBitsPerPixel and the current resolution of each display adapter from `Win32_VideoController`. The figure is per adapter display mode, so several monitors on one adapter share the reading; 32 bits per pixel is the usual Windows desktop mode. Nothing is changed."
+run = "$d = @(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentBitsPerPixel }); if ($d.Count -eq 0) { 'Windows does not report a current colour depth for any display adapter on this PC.' } else { $d | Select-Object Name, @{ Name = 'Resolution'; Expression = { [string]$_.CurrentHorizontalResolution + ' x ' + $_.CurrentVerticalResolution } }, @{ Name = 'BitsPerPixel'; Expression = { $_.CurrentBitsPerPixel } }, @{ Name = 'Colours'; Expression = { $_.CurrentNumberOfColors } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.display-mode-details"
+name = "display mode details"
+summary = "Shows the full current display mode of each adapter: mode description, refresh rate range and colour count."
+usage = "display mode details"
+patterns = ["display mode details", "current display mode", "video mode details", "adapter display mode", "display mode description"]
+examples = ["display mode details"]
+behind = "Reads VideoModeDescription, the current and minimum/maximum refresh rates and the colour count of each display adapter from `Win32_VideoController`. An adapter with no screen attached shows blanks. Nothing is changed."
+run = "Get-CimInstance Win32_VideoController | Select-Object Name, VideoModeDescription, CurrentRefreshRate, MinRefreshRate, MaxRefreshRate, CurrentNumberOfColors, VideoProcessor | Format-List"
+via = "powershell"
+
+[[command]]
+id = "devdeep.pen-and-touch-status"
+name = "pen and touch status"
+summary = "Shows the pen, touch screen and digitizer devices connected now and whether touch input is switched on for your account."
+usage = "pen and touch status"
+patterns = ["pen and touch status", "touch screen status", "is touch screen working", "pen status", "digitizer status", "stylus status"]
+examples = ["pen and touch status"]
+behind = "Reads the present devices whose name mentions touch, pen, stylus or digitizer (`Get-PnpDevice -PresentOnly`) and the TouchGate value of your account, where 1 means touch input is on and 0 means it is off. A PC with no touch hardware simply lists nothing. Nothing is changed."
+run = "$gate = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Wisp\\Touch' -Name TouchGate -ErrorAction SilentlyContinue).TouchGate; Write-Output ('Touch input for your account: ' + $(if ($gate -eq 1) { 'on' } elseif ($gate -eq 0) { 'off' } else { 'not recorded (Windows default is on)' })); $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'touch|pen|stylus|digitizer' }); if ($d.Count -eq 0) { 'No pen, touch screen or digitizer device is connected now.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.touchpad-settings"
+name = "touchpad settings"
+summary = "Shows the precision touchpad device and the touchpad settings Windows has stored for your account, such as taps and scrolling."
+usage = "touchpad settings"
+patterns = ["touchpad settings", "touchpad gestures", "precision touchpad settings", "trackpad settings", "touchpad tap settings"]
+examples = ["touchpad settings"]
+behind = "Reads the present touchpad device (`Get-PnpDevice -PresentOnly`, name mentioning touchpad or precision) and every value under the PrecisionTouchPad key of your account, where for the on/off values 1 means on and 0 means off. If the key is missing, this PC uses a maker touchpad driver with its own settings app instead. Nothing is changed."
+run = "$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'touchpad|precision' }); if ($d.Count -gt 0) { $d | Format-Table Status, Class, FriendlyName -AutoSize } else { 'No touchpad device was found by name among the connected devices.' }; $p = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\PrecisionTouchPad' -ErrorAction SilentlyContinue; if ($p) { 'Precision touchpad settings for your account (1 = on, 0 = off):'; $p.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | Sort-Object Name | ForEach-Object { $_.Name + ' = ' + $_.Value } } else { 'No precision touchpad settings are stored for your account. A maker touchpad driver keeps its settings in its own app.' }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.hello-devices"
+name = "hello fingerprint and face devices"
+summary = "Shows the fingerprint reader and infrared face camera Windows Hello can use, and whether the biometric service is running."
+usage = "hello fingerprint and face devices"
+patterns = ["hello fingerprint and face devices", "fingerprint reader status", "face recognition camera", "windows hello devices", "biometric devices", "infrared camera status"]
+examples = ["hello fingerprint and face devices"]
+behind = "Reads the present devices of the Biometric class and any camera whose name mentions infrared, IR or Hello (`Get-PnpDevice -PresentOnly`), plus the state of the Windows Biometric Service (`WbioSrvc`). This shows the hardware only; whether a finger or face is enrolled is shown in Settings > Accounts > Sign-in options, and `windows hello status` covers the PIN. Nothing is changed."
+run = "$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Class -eq 'Biometric' -or $_.FriendlyName -match 'infrared|\\bIR\\b|hello|fingerprint' }); if ($d.Count -eq 0) { 'No fingerprint reader or infrared face camera was found on this PC.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }; Get-Service -Name WbioSrvc -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devdeep.smart-card-readers"
+name = "smart card readers"
+summary = "Lists the smart card readers connected now and whether the Windows smart card service is running."
+usage = "smart card readers"
+patterns = ["smart card readers", "smartcard readers", "card reader status", "is smart card reader connected", "smart card service"]
+examples = ["smart card readers"]
+behind = "Reads the present devices of the SmartCardReader class (`Get-PnpDevice -Class SmartCardReader -PresentOnly`) and the state of the Smart Card service (`SCardSvr`), which often starts only when a card is used, so stopped does not by itself mean broken. Nothing is changed and no card is read."
+run = "$d = @(Get-PnpDevice -Class SmartCardReader -PresentOnly -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No smart card reader is connected now.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName -AutoSize }; Get-Service -Name SCardSvr -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devdeep.nfc-devices"
+name = "nfc devices"
+summary = "Lists the NFC and near field proximity devices connected now, if this PC has any."
+usage = "nfc devices"
+patterns = ["nfc devices", "nfc status", "near field communication devices", "does pc have nfc", "proximity devices"]
+examples = ["nfc devices"]
+behind = "Reads the present devices whose name mentions NFC, near field or proximity (`Get-PnpDevice -PresentOnly`). Most desktop PCs and many laptops have no NFC hardware, so an empty answer is normal and does not mean a fault. Nothing is changed."
+run = "$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'NFC|near field|proximity' }); if ($d.Count -eq 0) { 'No NFC or near field device was found on this PC. Most PCs do not have one.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.location-sensor"
+name = "location sensor and gps"
+summary = "Shows the GPS, GNSS and location sensor devices on this PC and whether the Windows geolocation service is running."
+usage = "location sensor and gps"
+patterns = ["location sensor and gps", "gps sensor status", "does pc have gps", "gnss devices", "location devices", "geolocation service status"]
+examples = ["location sensor and gps"]
+behind = "Reads the present devices of the Sensor class whose name mentions GPS, GNSS or location, plus any connected device with GPS or GNSS in its name (`Get-PnpDevice -PresentOnly`), and the state of the Geolocation Service (`lfsvc`). Many PCs have no GPS hardware and estimate location from Wi-Fi instead. Nothing is changed and no location is read."
+run = "$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'GPS|GNSS|location' }); if ($d.Count -eq 0) { 'No GPS, GNSS or location sensor device was found. This PC likely estimates location from Wi-Fi and its network address.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }; Get-Service -Name lfsvc -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "devdeep.ambient-light-sensor"
+name = "ambient light sensor"
+summary = "Shows whether this PC has an ambient light sensor, the part that lets Windows adjust screen brightness by itself."
+usage = "ambient light sensor"
+patterns = ["ambient light sensor", "light sensor status", "does pc have light sensor", "automatic brightness sensor", "als sensor"]
+examples = ["ambient light sensor"]
+behind = "Reads the present devices of the Sensor class and any connected device whose name mentions ambient, light sensor or ALS (`Get-PnpDevice -PresentOnly`). Without this sensor, the automatic brightness option in Display settings has nothing to measure. Nothing is changed."
+run = "$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Class -eq 'Sensor' -or $_.FriendlyName -match 'ambient|light sensor|\\bALS\\b' }); if ($d.Count -eq 0) { 'No ambient light sensor or other sensor device was found on this PC.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.wake-capable-devices"
+name = "wake capable devices"
+summary = "Lists every device that could be allowed to wake this PC from sleep, whether it is allowed right now or not."
+usage = "wake capable devices"
+patterns = ["wake capable devices", "devices that could wake pc", "wake programmable devices", "which devices support waking pc", "wake capable list"]
+examples = ["wake capable devices"]
+behind = "Runs `powercfg /devicequery wake_programmable`, the devices whose driver and hardware support waking the PC and whose wake setting can be changed. This is the wider list; `wake devices` shows the smaller list that is actually allowed to wake the PC right now. Nothing is changed."
+run = "powercfg /devicequery wake_programmable"
+
+[[command]]
+id = "devdeep.usb-wake-status"
+name = "usb wake status"
+summary = "Shows which USB hubs and USB-named devices are currently allowed to wake this PC from sleep."
+usage = "usb wake status"
+patterns = ["usb wake status", "can usb wake pc", "usb devices that wake pc", "usb wake armed", "wake pc from usb"]
+examples = ["usb wake status"]
+behind = "Runs `powercfg /devicequery wake_armed` and picks out the entries whose name mentions USB or a hub. A USB keyboard or mouse is usually listed by its own name without the word USB, so also check the full list from `wake devices`. Nothing is changed."
+run = "$w = @(powercfg /devicequery wake_armed | Where-Object { $_ -and $_ -notmatch 'NONE' }); if ($w.Count -eq 0) { 'No device is currently allowed to wake this PC from sleep.' } else { $u = @($w | Where-Object { $_ -match 'USB|hub' }); if ($u.Count -eq 0) { 'No USB hub or USB-named device is allowed to wake this PC. Devices allowed to wake it:'; $w } else { 'USB devices allowed to wake this PC:'; $u; 'All devices allowed to wake this PC: ' + $w.Count } }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.wake-on-lan-status"
+name = "wake on lan status"
+summary = "Shows, for each network adapter that supports it, whether Wake on Magic Packet and Wake on Pattern are switched on."
+usage = "wake on lan status"
+patterns = ["wake on lan status", "wake on magic packet status", "is wake on lan on", "wol status", "network wake settings"]
+examples = ["wake on lan status"]
+behind = "Reads the advanced properties of the network adapters with `Get-NetAdapterAdvancedProperty` and keeps the WakeOnMagicPacket, WakeOnPattern and PME entries the driver exposes. An adapter whose driver exposes none of these either does not support Wake on LAN or is controlled only from the BIOS/UEFI setup. Nothing is changed."
+run = "$p = @(Get-NetAdapterAdvancedProperty -ErrorAction SilentlyContinue | Where-Object { $_.RegistryKeyword -match 'WakeOnMagicPacket|WakeOnPattern|PME' }); if ($p.Count -eq 0) { 'No network adapter driver on this PC exposes Wake on LAN properties to Windows. Check the BIOS or UEFI setup for a Wake on LAN option.' } else { $p | Sort-Object Name, DisplayName | Format-Table Name, DisplayName, DisplayValue -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.nic-power-management"
+name = "network adapter power management"
+summary = "Shows the power management settings of each network adapter: wake on magic packet, wake on pattern and sleep on disconnect."
+usage = "network adapter power management"
+patterns = ["network adapter power management", "nic power management", "adapter power settings", "ethernet power management", "network card power saving"]
+examples = ["network adapter power management"]
+behind = "Reads `Get-NetAdapterPowerManagement`, the same switches as the Power Management tab of the adapter in Device Manager. DeviceSleepOnDisconnect lets the adapter sleep when the cable is unplugged, a common cause of a network that is slow to come back. Nothing is changed."
+run = "$a = @(Get-NetAdapterPowerManagement -ErrorAction SilentlyContinue); if ($a.Count -eq 0) { 'Windows did not report power management settings for any network adapter.' } else { $a | Sort-Object Name | Format-Table Name, WakeOnMagicPacket, WakeOnPattern, DeviceSleepOnDisconnect -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.audio-enhancements"
+name = "audio enhancements and spatial sound"
+summary = "Shows which active playback devices have audio enhancements registered, and which spatial sound apps are installed."
+usage = "audio enhancements and spatial sound"
+patterns = ["audio enhancements and spatial sound", "audio enhancements status", "spatial sound status", "is spatial sound on", "sound enhancements check", "windows sonic status"]
+examples = ["spatial sound status"]
+behind = "Checks each active playback endpoint in the MMDevices part of the Registry for an FxProperties key, which is where Windows registers the audio processing objects behind enhancements, and lists installed spatial sound apps (Dolby, DTS, Sonic) with `Get-AppxPackage`. An installed app or a registered enhancement does not prove it is switched on for the current device; that switch is in Settings > System > Sound. Nothing is changed."
+run = "$base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; [PSCustomObject]@{ PlaybackDevice = $name; EnhancementsRegistered = (Test-Path -Path ($_.PSPath + '\\FxProperties')) } } }); if ($rows.Count -eq 0) { 'No active playback device was found.' } else { $rows | Sort-Object PlaybackDevice | Format-Table -AutoSize }; $apps = @(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Dolby|DTS|Sonic|Spatial' }); if ($apps.Count -eq 0) { 'No Dolby, DTS or Sonic spatial sound app is installed.' } else { 'Spatial sound apps installed:'; $apps | Sort-Object Name | Format-Table Name, Version -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "devdeep.usb-selective-suspend-off"
+name = "turn off usb selective suspend"
+summary = "Turns off USB selective suspend in the current power plan, plugged in and on battery, so idle USB devices are not put to sleep."
+usage = "turn off usb selective suspend"
+patterns = ["turn off usb selective suspend", "disable usb selective suspend", "usb selective suspend off", "stop usb devices sleeping", "keep usb devices awake"]
+examples = ["turn off usb selective suspend"]
+risk = "caution"
+warning = "This changes the current power plan so idle USB devices are no longer put to sleep, plugged in or on battery. USB devices will use more power."
+admin = true
+changes = true
+behind = "In an administrator window, sets the USB selective suspend setting of the current power plan to Disabled (0) for AC and DC with `powercfg /setacvalueindex` and `/setdcvalueindex`, reapplies the plan with `/setactive`, then reads the setting back with `/query` so the result is shown. Only the current power plan is changed."
+run = "powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0; powercfg /setdcvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0; powercfg /setactive SCHEME_CURRENT; powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226"
+via = "powershell"

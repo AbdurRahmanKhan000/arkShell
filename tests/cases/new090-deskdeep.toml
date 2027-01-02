@@ -1,0 +1,126 @@
+# Cases for the deskdeep group (0.9.0). Paths resolve against C:\\Work.
+
+[[case]]
+type = "virtual desktops"
+id = "deskdeep.virtual-desktops"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VirtualDesktops'; $v = Get-ItemProperty -LiteralPath $p -ErrorAction SilentlyContinue; if (-not $v -or -not $v.VirtualDesktopIDs) { 'Windows has not recorded any virtual desktops for this account yet. Press Win+Tab and choose New desktop to create one.' } else { $ids = @(); for ($i = 0; $i + 15 -lt $v.VirtualDesktopIDs.Length; $i += 16) { $ids += ([System.Guid]::new([byte[]]$v.VirtualDesktopIDs[$i..($i + 15)])).ToString() }; $raw = $v.CurrentVirtualDesktop; if (-not $raw) { $sid = (Get-Process -Id $PID).SessionId; $raw = (Get-ItemProperty -LiteralPath ('HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\' + $sid + '\\VirtualDesktops') -Name CurrentVirtualDesktop -ErrorAction SilentlyContinue).CurrentVirtualDesktop }; $current = ''; if ($raw -is [string]) { $current = $raw.Trim('{', '}') } elseif ($raw) { $current = ([System.Guid]::new([byte[]]$raw)).ToString() }; $n = 0; $rows = foreach ($id in $ids) { $n++; $name = 'Desktop ' + $n; $named = Get-ItemProperty -LiteralPath ($p + '\\Desktops\\{' + $id + '}') -Name Name -ErrorAction SilentlyContinue; if ($named -and $named.Name) { $name = $named.Name }; [pscustomobject]@{ Number = $n; Name = $name; Current = $(if ($id -eq $current) { 'You are here' } else { '' }); Id = $id } }; $rows | Format-Table -AutoSize; 'Virtual desktops: ' + $ids.Count + '. Switch with Win+Ctrl+Left and Win+Ctrl+Right, or see them all with Win+Tab.' }"
+
+[[case]]
+type = "toggle snap assist"
+id = "deskdeep.toggle-snap-assist"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name SnapAssist -ErrorAction SilentlyContinue).SnapAssist; $wasOn = ($null -eq $cur -or $cur -ne 0); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name SnapAssist -Value $new -PropertyType DWord -Force | Out-Null; 'Snap assist was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 1) { 'on: after you snap a window, Windows suggests windows for the empty half.' } else { 'off: Windows will not suggest windows for the empty half.' }) + ' If nothing changes when you next snap a window, sign out and back in.' "
+
+[[case]]
+type = "toggle shake to minimise"
+id = "deskdeep.toggle-shake-to-minimise"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name DisallowShaking -ErrorAction SilentlyContinue).DisallowShaking; $wasOn = ($null -eq $cur -or $cur -eq 0); $new = if ($wasOn) { 1 } else { 0 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name DisallowShaking -Value $new -PropertyType DWord -Force | Out-Null; 'Shake to minimise was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 0) { 'on: shake a title bar to minimise every other window, shake again to bring them back.' } else { 'off: shaking a title bar will not minimise other windows.' }) + ' If nothing changes, sign out and back in.' "
+
+[[case]]
+type = "title bar colour"
+id = "deskdeep.title-bar-colour"
+line = "ps: $dwm = Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\DWM' -ErrorAction SilentlyContinue; $per = Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -ErrorAction SilentlyContinue; function Mode($value) { if ($null -eq $value) { 'Not set (Windows default)' } elseif ($value -eq 1) { 'Light' } elseif ($value -eq 0) { 'Dark' } else { 'Value ' + $value } }; 'Accent colour on title bars: ' + $(if ($null -eq $dwm.ColorPrevalence) { 'Not set (Windows default: off)' } elseif ($dwm.ColorPrevalence -eq 1) { 'On' } else { 'Off' }); if ($null -ne $dwm.AccentColor) { $b = [System.BitConverter]::GetBytes([int]$dwm.AccentColor); 'Accent colour: #{0:X2}{1:X2}{2:X2}' -f $b[0], $b[1], $b[2] } else { 'Accent colour: not recorded yet. Pick one in Settings, Personalization, Colors.' }; 'App mode: ' + (Mode $per.AppsUseLightTheme); 'Windows mode: ' + (Mode $per.SystemUsesLightTheme)"
+
+[[case]]
+type = "alt-tab behaviour"
+id = "deskdeep.alt-tab-behaviour"
+line = "ps: $a = Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name MultiTaskingAltTabFilter -ErrorAction SilentlyContinue; $f = $a.MultiTaskingAltTabFilter; 'Browser tabs in Alt+Tab: ' + $(if ($null -eq $f) { 'Windows default for this build (no value set). Set it in Settings, System, Multitasking.' } elseif ($f -eq 0) { 'All open tabs' } elseif ($f -eq 1) { 'Five most recent tabs' } elseif ($f -eq 2) { 'Three most recent tabs' } elseif ($f -eq 3) { 'No browser tabs, windows only' } else { 'Value ' + $f }); $old = (Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer' -Name AltTabSettings -ErrorAction SilentlyContinue).AltTabSettings; 'Old-style Alt+Tab box: ' + $(if ($old -eq 1) { 'On (AltTabSettings is 1)' } else { 'Off (the normal thumbnail switcher)' })"
+
+[[case]]
+type = "notifications status"
+id = "deskdeep.notifications-status"
+line = "ps: $toast = (Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications' -Name ToastEnabled -ErrorAction SilentlyContinue).ToastEnabled; 'Notification banners: ' + $(if ($null -eq $toast) { 'Allowed (Windows default, no value set)' } elseif ($toast -eq 1) { 'Allowed' } elseif ($toast -eq 0) { 'Off for every app (ToastEnabled is 0)' } else { 'Value ' + $toast }); $apps = @(Get-ChildItem -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings' -ErrorAction SilentlyContinue | ForEach-Object { $v = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue; [pscustomobject]@{ App = $_.PSChildName; Enabled = $v.Enabled } }); $muted = @($apps | Where-Object { $_.Enabled -eq 0 }); 'Apps Windows knows about: ' + $apps.Count + ' (' + ($apps.Count - $muted.Count) + ' may notify, ' + $muted.Count + ' muted)'; if ($muted.Count -gt 0) { 'Muted apps:'; $muted | ForEach-Object { '  ' + $_.App } }; $db = Join-Path $env:LOCALAPPDATA 'Microsoft\\Windows\\Notifications\\wpndatabase.db'; $f = Get-Item -LiteralPath $db -ErrorAction SilentlyContinue; if ($f) { 'Notification history database: ' + [math]::Round($f.Length / 1KB, 0) + ' KB, last written ' + $f.LastWriteTime } else { 'No notification history database was found for this account.' }"
+
+[[case]]
+type = "open windows"
+id = "deskdeep.open-windows"
+line = "ps: $w = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Sort-Object ProcessName, MainWindowTitle); if ($w.Count -eq 0) { 'No process reported a window title.' } else { $w | Select-Object @{ n = 'Program'; e = { $_.ProcessName } }, Id, @{ n = 'Window title'; e = { $_.MainWindowTitle } } | Format-Table -AutoSize; 'Windows with a title: ' + $w.Count }; try { $e = @((New-Object -ComObject Shell.Application).Windows()); 'File Explorer windows reported by the shell: ' + $e.Count } catch { 'The shell did not report File Explorer windows.' }"
+
+[[case]]
+type = "search index locations"
+id = "deskdeep.search-index-locations"
+line = "ps: $base = Get-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows Search' -ErrorAction SilentlyContinue; if ($base.DataDirectory) { 'Index data folder: ' + $base.DataDirectory }; $p = 'HKLM:\\SOFTWARE\\Microsoft\\Windows Search\\CrawlScopeManager\\Windows\\SystemIndex\\WorkingSetRules'; if (-not (Test-Path -LiteralPath $p)) { 'The crawl rule list was not found, so indexed locations cannot be listed here. Indexing Options in Windows shows them.' } else { $rows = @(Get-ChildItem -LiteralPath $p -ErrorAction SilentlyContinue | ForEach-Object { $r = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue; if ($r.URL) { [pscustomobject]@{ Location = $r.URL; Included = $(if ($r.Include -eq 1) { 'Yes' } elseif ($r.Include -eq 0) { 'No' } else { 'Not recorded' }) } } } | Sort-Object Location); if ($rows.Count -eq 0) { 'No crawl rules with a location were recorded.' } else { $rows | Format-Table -AutoSize; 'Indexed-location rules: ' + $rows.Count } }"
+
+[[case]]
+type = "search indexed items"
+id = "deskdeep.search-indexed-items"
+line = "ps: try { $m = New-Object -ComObject 'Microsoft.Search.Interop.CSearchManager'; $c = $m.GetCatalog('SystemIndex'); $n = $c.NumberOfItems(); $inc = 0; $notif = 0; $high = 0; try { $c.NumberOfItemsToIndex([ref]$inc, [ref]$notif, [ref]$high) } catch { }; 'Items in the Windows Search index: ' + $n; 'Still waiting to be indexed: ' + ($inc + $notif + $high) + ' (new or changed ' + $inc + ', notified ' + $notif + ', high priority ' + $high + ')' } catch { 'Windows Search did not answer. The Windows Search service may be stopped; the search index status command shows the service and the index file.' }"
+
+[[case]]
+type = "toggle web search in start"
+id = "deskdeep.toggle-web-search-in-start"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer'; $cur = (Get-ItemProperty -LiteralPath $p -Name DisableSearchBoxSuggestions -ErrorAction SilentlyContinue).DisableSearchBoxSuggestions; $wasOn = ($null -eq $cur -or $cur -eq 0); $new = if ($wasOn) { 1 } else { 0 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name DisableSearchBoxSuggestions -Value $new -PropertyType DWord -Force | Out-Null; 'Web search suggestions in Start were ' + $(if ($wasOn) { 'allowed' } else { 'off' }) + ' and are now ' + $(if ($new -eq 1) { 'off: Start and taskbar Search show local apps, files and Settings without Bing web suggestions.' } else { 'allowed: Start and taskbar Search can show Bing web suggestions again.' }) + ' Sign out and back in if Search still looks the same.' "
+
+[[case]]
+type = "toggle recent items in start"
+id = "deskdeep.toggle-recent-items-in-start"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name Start_TrackDocs -ErrorAction SilentlyContinue).Start_TrackDocs; $wasOn = ($null -eq $cur -or $cur -ne 0); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name Start_TrackDocs -Value $new -PropertyType DWord -Force | Out-Null; 'Recent-document tracking was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 1) { 'on: Windows records documents you open for Start, jump lists and Recent.' } else { 'off: Windows stops recording newly opened documents. Already-recorded items were not deleted.' }) "
+
+[[case]]
+type = "jump lists"
+id = "deskdeep.jump-lists"
+line = "ps: $base = Join-Path $env:APPDATA 'Microsoft\\Windows\\Recent'; foreach ($sub in 'AutomaticDestinations', 'CustomDestinations') { $d = Join-Path $base $sub; $f = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue); if ($f.Count -eq 0) { $sub + ': no jump-list files.' } else { $newest = $f | Sort-Object LastWriteTime -Descending | Select-Object -First 1; $sub + ': ' + $f.Count + ' files, ' + [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1KB, 0) + ' KB, newest ' + $newest.Name + ' written ' + $newest.LastWriteTime } }"
+
+[[case]]
+type = "desktop icon size"
+id = "deskdeep.desktop-icon-size"
+line = "ps: $v = (Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\Shell\\Bags\\1\\Desktop' -Name IconSize -ErrorAction SilentlyContinue).IconSize; 'Desktop icon size: ' + $(if ($null -eq $v) { 'Medium (Windows default, no value stored)' } elseif ($v -le 32) { 'Small (' + $v + ' pixels)' } elseif ($v -le 48) { 'Medium (' + $v + ' pixels)' } elseif ($v -le 96) { 'Large (' + $v + ' pixels)' } else { $v + ' pixels' }); $mine = [Environment]::GetFolderPath('Desktop'); $public = Join-Path $env:PUBLIC 'Desktop'; 'Items in your Desktop folder (' + $mine + '): ' + @(Get-ChildItem -LiteralPath $mine -Force -ErrorAction SilentlyContinue).Count; 'Items in the public Desktop folder (' + $public + '): ' + @(Get-ChildItem -LiteralPath $public -Force -ErrorAction SilentlyContinue).Count"
+
+[[case]]
+type = "wallpaper slideshow"
+id = "deskdeep.wallpaper-slideshow"
+line = "ps: $s = Get-ItemProperty -LiteralPath 'HKCU:\\Control Panel\\Personalization\\Desktop Slideshow' -ErrorAction SilentlyContinue; if ($null -eq $s.Interval) { 'Desktop slideshow: no interval is stored, so the desktop is using a single picture or a theme default.' } else { $mins = [math]::Round($s.Interval / 60000, 1); 'Desktop slideshow interval: every ' + $mins + ' minutes (' + $s.Interval + ' milliseconds stored)'; 'Shuffle order: ' + $(if ($s.Shuffle -eq 1) { 'On' } elseif ($s.Shuffle -eq 0) { 'Off' } else { 'Not recorded' }) }; $d = Get-ItemProperty -LiteralPath 'HKCU:\\Control Panel\\Desktop' -ErrorAction SilentlyContinue; $fit = switch ([string]$d.WallpaperStyle) { '10' { 'Fill' } '6' { 'Fit' } '2' { 'Stretch' } '0' { if ($d.TileWallpaper -eq '1') { 'Tile' } else { 'Centre' } } '22' { 'Span across screens' } default { 'Not recorded' } }; 'Wallpaper fit: ' + $fit"
+
+[[case]]
+type = "lock screen slideshow"
+id = "deskdeep.lock-screen-slideshow"
+line = "ps: $c = Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager' -ErrorAction SilentlyContinue; function State($value) { if ($null -eq $value) { 'Not recorded (Windows default)' } elseif ($value -eq 1) { 'On' } elseif ($value -eq 0) { 'Off' } else { 'Value ' + $value } }; 'Windows Spotlight rotating lock screen picture: ' + (State $c.RotatingLockScreenEnabled); 'Spotlight tips and facts overlay: ' + (State $c.RotatingLockScreenOverlayEnabled); $forced = (Get-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization' -Name LockScreenImage -ErrorAction SilentlyContinue).LockScreenImage; if ($forced) { 'A lock screen picture is forced by policy: ' + $forced } else { 'No lock screen picture is forced by policy.' }"
+
+[[case]]
+type = "clipboard history status"
+id = "deskdeep.clipboard-history-status"
+line = "ps: $c = Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Clipboard' -ErrorAction SilentlyContinue; 'Clipboard history (Win+V): ' + $(if ($null -eq $c.EnableClipboardHistory) { 'Off (Windows default, no value set)' } elseif ($c.EnableClipboardHistory -eq 1) { 'On' } elseif ($c.EnableClipboardHistory -eq 0) { 'Off' } else { 'Value ' + $c.EnableClipboardHistory }); 'Clipboard sync across devices: ' + $(if ($null -eq $c.EnableCloudClipboard) { 'Not recorded here. Check Settings, System, Clipboard.' } elseif ($c.EnableCloudClipboard -eq 1) { 'On' } elseif ($c.EnableCloudClipboard -eq 0) { 'Off' } else { 'Value ' + $c.EnableCloudClipboard })"
+
+[[case]]
+type = "taskbar layout"
+id = "deskdeep.taskbar-layout"
+line = "ps: $a = Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -ErrorAction SilentlyContinue; $s = Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search' -ErrorAction SilentlyContinue; function Shown($value) { if ($null -eq $value) { 'Not recorded (Windows default)' } elseif ($value -eq 1) { 'Shown' } elseif ($value -eq 0) { 'Hidden' } else { 'Value ' + $value } }; 'Taskbar alignment: ' + $(if ($null -eq $a.TaskbarAl) { 'Not recorded (Windows default)' } elseif ($a.TaskbarAl -eq 0) { 'Left' } elseif ($a.TaskbarAl -eq 1) { 'Centre' } else { 'Value ' + $a.TaskbarAl }); 'Taskbar size: ' + $(if ($null -eq $a.TaskbarSi) { 'Not recorded (Windows default)' } elseif ($a.TaskbarSi -eq 0) { 'Small' } elseif ($a.TaskbarSi -eq 1) { 'Medium' } elseif ($a.TaskbarSi -eq 2) { 'Large' } else { 'Value ' + $a.TaskbarSi }); 'Task View button: ' + (Shown $a.ShowTaskViewButton); 'Widgets button: ' + (Shown $a.TaskbarDa); 'Copilot button: ' + (Shown $a.ShowCopilotButton); 'Seconds in the taskbar clock: ' + (Shown $a.ShowSecondsInSystemClock); 'Search on the taskbar: ' + $(if ($null -eq $s.SearchboxTaskbarMode) { 'Not recorded (Windows default)' } elseif ($s.SearchboxTaskbarMode -eq 0) { 'Hidden' } elseif ($s.SearchboxTaskbarMode -eq 1) { 'Icon only' } elseif ($s.SearchboxTaskbarMode -eq 2) { 'Search box' } else { 'Value ' + $s.SearchboxTaskbarMode })"
+
+[[case]]
+type = "toggle taskbar clock seconds"
+id = "deskdeep.toggle-taskbar-clock-seconds"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name ShowSecondsInSystemClock -ErrorAction SilentlyContinue).ShowSecondsInSystemClock; $wasOn = ($cur -eq 1); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name ShowSecondsInSystemClock -Value $new -PropertyType DWord -Force | Out-Null; 'Seconds in the taskbar clock were ' + $(if ($wasOn) { 'shown' } else { 'hidden' }) + ' and are now set to ' + $(if ($new -eq 1) { 'shown.' } else { 'hidden.' }) + ' Sign out and back in if the clock does not change.' "
+
+[[case]]
+type = "toggle widgets button"
+id = "deskdeep.toggle-widgets-button"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name TaskbarDa -ErrorAction SilentlyContinue).TaskbarDa; $wasOn = ($null -eq $cur -or $cur -ne 0); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name TaskbarDa -Value $new -PropertyType DWord -Force | Out-Null; 'The Widgets button was ' + $(if ($wasOn) { 'shown' } else { 'hidden' }) + ' and is now set to ' + $(if ($new -eq 1) { 'shown.' } else { 'hidden. Win+W still opens the widgets board.' }) + ' Sign out and back in if the taskbar does not change.' "
+
+[[case]]
+type = "system tray icons"
+id = "deskdeep.system-tray-icons"
+line = "ps: $p = 'HKCU:\\Control Panel\\NotifyIconSettings'; if (-not (Test-Path -LiteralPath $p)) { 'Windows has not recorded any notification-area icons for this account yet. This list is a Windows 11 record; on Windows 10, see Settings, Personalization, Taskbar.' } else { $rows = @(Get-ChildItem -LiteralPath $p -ErrorAction SilentlyContinue | ForEach-Object { $v = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue; if ($v.ExecutablePath) { [pscustomobject]@{ Program = [System.IO.Path]::GetFileName($v.ExecutablePath); Shown = $(if ($v.IsPromoted -eq 1) { 'On taskbar' } elseif ($v.IsPromoted -eq 0) { 'Overflow menu' } else { 'Not recorded' }); Path = $v.ExecutablePath } } } | Sort-Object Shown, Program); if ($rows.Count -eq 0) { 'No notification-area icons with a program path were recorded.' } else { $rows | Format-Table -AutoSize; 'Registered tray icons: ' + $rows.Count + ' (' + @($rows | Where-Object { $_.Shown -eq 'On taskbar' }).Count + ' on the taskbar, ' + @($rows | Where-Object { $_.Shown -eq 'Overflow menu' }).Count + ' in the overflow menu)' } }"
+
+[[case]]
+type = "toggle print screen snipping"
+id = "deskdeep.toggle-print-screen-snipping"
+line = "ps: $ErrorActionPreference = 'Stop'; $p = 'HKCU:\\Control Panel\\Keyboard'; $cur = (Get-ItemProperty -LiteralPath $p -Name PrintScreenKeyForSnippingEnabled -ErrorAction SilentlyContinue).PrintScreenKeyForSnippingEnabled; $wasOn = ($cur -eq 1); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name PrintScreenKeyForSnippingEnabled -Value $new -PropertyType DWord -Force | Out-Null; 'Print Screen snipping was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 1) { 'on: Print Screen opens the snipping bar.' } else { 'off: Print Screen copies the whole screen to the clipboard. Win+Shift+S still snips.' }) "
+
+[[case]]
+type = "game bar recording"
+id = "deskdeep.game-bar-recording"
+line = "ps: $g = Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR' -ErrorAction SilentlyContinue; $cfg = Get-ItemProperty -LiteralPath 'HKCU:\\System\\GameConfigStore' -ErrorAction SilentlyContinue; function State($value) { if ($null -eq $value) { 'Not recorded (Windows default)' } elseif ($value -eq 1) { 'On' } elseif ($value -eq 0) { 'Off' } else { 'Value ' + $value } }; 'Game Bar capture: ' + (State $g.AppCaptureEnabled); 'Background recording (record what happened): ' + (State $g.HistoricalCaptureEnabled); 'Game DVR master switch: ' + (State $cfg.GameDVR_Enabled); $d = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Captures'; $f = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue); if ($f.Count -eq 0) { 'No clips in ' + $d } else { $newest = $f | Sort-Object LastWriteTime -Descending | Select-Object -First 1; 'Clips in ' + $d + ': ' + $f.Count + ' files, ' + [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) + ' MB, newest ' + $newest.Name + ' written ' + $newest.LastWriteTime }"
+
+[[case]]
+type = "colour profile files"
+id = "deskdeep.colour-profile-files"
+line = "ps: $d = Join-Path $env:SystemRoot 'System32\\spool\\drivers\\color'; $f = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.icc', '.icm' } | Sort-Object LastWriteTime -Descending); if ($f.Count -eq 0) { 'No colour profile files were found in ' + $d } else { $f | Select-Object -First 30 Name, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, LastWriteTime | Format-Table -AutoSize; 'Colour profile files installed: ' + $f.Count + ' in ' + $d }"
+
+[[case]]
+type = "display orientation"
+id = "deskdeep.display-orientation"
+line = "ps: Add-Type -AssemblyName System.Windows.Forms; $n = 0; [System.Windows.Forms.Screen]::AllScreens | ForEach-Object { $n++; $b = $_.Bounds; $w = $_.WorkingArea; [pscustomobject]@{ Screen = $n; Main = $(if ($_.Primary) { 'Main screen' } else { '' }); Size = ([string]$b.Width + ' x ' + $b.Height); Orientation = $(if ($b.Width -gt $b.Height) { 'Landscape' } elseif ($b.Height -gt $b.Width) { 'Portrait' } else { 'Square' }); Position = ([string]$b.X + ', ' + $b.Y); 'Working area' = ([string]$w.Width + ' x ' + $w.Height) } } | Format-Table -AutoSize"
+
+[[case]]
+type = "sticky notes data"
+id = "deskdeep.sticky-notes-data"
+line = "ps: $d = Join-Path $env:LOCALAPPDATA 'Packages\\Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe\\LocalState'; $f = Get-Item -LiteralPath (Join-Path $d 'plum.sqlite') -ErrorAction SilentlyContinue; if ($f) { 'Sticky Notes database: ' + $f.FullName; 'Size: ' + [math]::Round($f.Length / 1KB, 0) + ' KB, last written ' + $f.LastWriteTime; 'Close Sticky Notes before copying this file as a backup.' } elseif (Test-Path -LiteralPath $d) { 'The Sticky Notes data folder exists (' + $d + ') but no notes database was found in it yet.' } else { 'No Sticky Notes data was found for this account. The app may not be installed, or it has never been opened.' }"

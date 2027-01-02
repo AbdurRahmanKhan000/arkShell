@@ -1,0 +1,435 @@
+# Developer workflow. Every command here is written entirely in this list.
+
+[group]
+id = "devflow"
+title = "Developer workflow"
+summary = "Deeper Git, project scripts, virtual environments, .env keys and code checks."
+
+[[command]]
+id = "devflow.file-history-in-repo"
+name = "history of file in repo"
+summary = "Lists the commits that touched one file, newest first, following the file across renames."
+usage = "history of <file> in repo"
+patterns = ["history of {file} in repo", "git history of {file}", "commits that touched {file}", "commits changing {file}"]
+examples = ["history of app.js in repo", "commits that touched README.md"]
+behind = "Runs `git log --follow --oneline --decorate` on the file without the pager. The --follow switch keeps tracing the file when it was renamed in an older commit."
+run = "git --no-pager log --follow --oneline --decorate -- {file}"
+slots = { file = "existing" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git could not show the history. The file must be inside a Git repository."
+
+[[command]]
+id = "devflow.show-commit"
+name = "show commit"
+summary = "Shows one commit you name: author, date, message and the files it changed with line counts."
+usage = "show commit <commit>"
+patterns = ["show commit {commit}", "details of commit {commit}", "files in commit {commit}", "commit details {commit}"]
+examples = ["show commit 29df70c", "details of commit HEAD~2"]
+behind = "Runs `git show --stat` on the commit without the pager. A short hash, a branch name, a tag or a form like HEAD~2 all work."
+run = "git --no-pager show --stat {commit}"
+slots = { commit = "word" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git could not find that commit. Check the hash or name, and that you are inside the folder of a Git repository."
+
+[[command]]
+id = "devflow.staged-summary"
+name = "staged changes summary"
+summary = "Shows which files are staged for the next commit and how many lines changed in each."
+usage = "staged changes summary"
+patterns = ["staged changes summary", "staged changes", "what is staged", "summary of staged changes"]
+examples = ["staged changes summary", "what is staged"]
+behind = "Runs `git diff --cached --stat`, which compares the staging area with the last commit. Unstaged edits are not counted here; `what changed` covers those."
+run = "$o = @(git --no-pager diff --cached --stat); if ($o.Count) { $o } else { 'Nothing is staged. Stage everything with: stage all' }"
+via = "powershell"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git reported an error. These commands work only inside the folder of a Git repository."
+
+[[command]]
+id = "devflow.changed-files-list"
+name = "changed files list"
+summary = "Lists the names of files that differ from the last commit, with a letter for the kind of change, plus untracked files."
+usage = "changed files list"
+patterns = ["changed files list", "list changed files", "changed file names", "which files changed"]
+examples = ["changed files list", "which files changed"]
+behind = "Runs `git diff --name-status HEAD` and then lists untracked files from `git ls-files --others --exclude-standard`, marked ??. The letters mean M modified, A added, D deleted and R renamed. Files ignored by .gitignore are left out."
+run = "$c = @(git --no-pager diff --name-status HEAD); $u = @(git ls-files --others --exclude-standard); if ($c.Count -eq 0 -and $u.Count -eq 0) { 'No changed or untracked files. The working tree matches the last commit.' } else { $c; $u | ForEach-Object { '??' + [char]9 + '' + $_ } }"
+via = "powershell"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git reported an error. This works only inside a Git repository that has at least one commit."
+
+[[command]]
+id = "devflow.ahead-behind"
+name = "ahead and behind remote"
+summary = "Shows how many commits your branch is ahead of and behind the remote branch it tracks."
+usage = "ahead and behind remote"
+patterns = ["ahead and behind remote", "how far ahead is my branch", "branch ahead behind", "commits ahead and behind"]
+examples = ["ahead and behind remote"]
+behind = "Counts the commits on each side with `git rev-list --left-right --count HEAD...@{upstream}`. The numbers are based on the last fetch, so run `fetch all` first when you need the current state of the remote."
+run = "$u = git rev-parse --abbrev-ref --symbolic-full-name ('@{' + 'upstream}') 2>$null; if (-not $u) { 'This branch has no upstream, so there is nothing to compare with. Push it once with: git push -u origin HEAD' } else { $n = (git rev-list --left-right --count ('HEAD...' + '@{' + 'upstream}')) -split '\\s+'; 'Upstream: ' + $u; 'Ahead by ' + $n[0] + ' commit(s), behind by ' + $n[1] + ' commit(s), based on the last fetch.' }"
+via = "powershell"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git reported an error. These commands work only inside the folder of a Git repository."
+
+[[command]]
+id = "devflow.worktrees"
+name = "worktrees"
+summary = "Lists the working folders linked to this repository, each with the branch checked out in it."
+usage = "worktrees"
+patterns = ["worktrees", "list worktrees", "repo worktrees", "linked working folders"]
+examples = ["worktrees"]
+behind = "Runs `git worktree list`. One repository can have several folders checked out at once, one branch per folder, sharing the same history."
+run = "git --no-pager worktree list"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git reported an error. These commands work only inside the folder of a Git repository."
+
+[[command]]
+id = "devflow.add-worktree"
+name = "add worktree"
+summary = "Creates a second working folder for this repository with the branch you name checked out in it."
+usage = "add worktree <folder> for branch <branch>"
+patterns = ["add worktree {folder} for branch {branch}", "new worktree {folder} on branch {branch}", "worktree {folder} for {branch}", "check out {branch} in worktree {folder}"]
+examples = ["add worktree ..\\project-hotfix for branch hotfix"]
+risk = "caution"
+warning = "This creates {folder} and checks branch {branch} out in it. Uncommitted changes are not copied, and that branch cannot be checked out elsewhere until the worktree is removed."
+changes = true
+behind = "Runs `git worktree add` with the folder and branch. The branch must already exist; remove the folder later with `git worktree remove` once its work is committed."
+run = "git worktree add {folder} {branch}"
+slots = { folder = "path", branch = "word" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+done = "The worktree {folder} now holds branch {branch}."
+fail = "Git could not add the worktree. The branch must exist and must not be checked out in another folder, and the folder must not already hold files."
+
+[[command]]
+id = "devflow.ignored-files"
+name = "ignored files"
+summary = "Lists the untracked files and folders that Git is ignoring because of .gitignore rules."
+usage = "ignored files"
+patterns = ["ignored files", "files ignored by git", "what is git ignoring", "ignored files in repo"]
+examples = ["ignored files"]
+behind = "Runs `git ls-files --others --ignored --exclude-standard --directory`, which collapses a fully ignored folder to one line. A file that is already tracked is never ignored, so tracked files are not listed even when a rule matches them."
+run = "$o = @(git ls-files --others --ignored --exclude-standard --directory); if ($o.Count) { $o } else { 'Git is not ignoring any untracked file here.' }"
+via = "powershell"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git reported an error. These commands work only inside the folder of a Git repository."
+
+[[command]]
+id = "devflow.is-file-ignored"
+name = "is file ignored"
+summary = "Tells whether Git ignores one file, and shows the .gitignore rule that matches it."
+usage = "is <file> ignored"
+patterns = ["is {file} ignored", "is {file} ignored by git", "why is {file} ignored", "check ignore {file}"]
+examples = ["is .env ignored", "why is node_modules ignored"]
+behind = "Runs `git check-ignore -v` on the file. When a rule matches, the answer shows the file and line number of the rule and the pattern itself. A tracked file counts as not ignored, because ignore rules apply only to untracked files."
+run = "$o = git check-ignore -v -- {file}; if ($LASTEXITCODE -eq 0) { 'Ignored. The matching rule is: ' + $o } elseif ($LASTEXITCODE -eq 1) { 'Not ignored. No .gitignore rule matches this file, or the file is already tracked.' } else { 'Git could not answer. These commands work only inside the folder of a Git repository.' }"
+via = "powershell"
+slots = { file = "existing" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+
+[[command]]
+id = "devflow.stop-tracking-file"
+name = "stop tracking file"
+summary = "Removes a file from the repository at the next commit while keeping your local copy on disk."
+usage = "stop tracking <file>"
+patterns = ["stop tracking {file}", "untrack {file}", "untrack file {file}", "remove {file} from repo but keep it"]
+examples = ["stop tracking .env", "untrack config.local.json"]
+risk = "caution"
+warning = "This stages removing {file} from the repository; the file stays on your disk. Once committed and pushed it is deleted from everyone else's copy, and old commits still contain it."
+changes = true
+behind = "Runs `git rm --cached` on the file, which removes it from the index only. Commit afterwards to make the removal part of the history."
+run = "git rm --cached -- {file}"
+slots = { file = "existing" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+done = "{file} is no longer tracked. Your local copy is untouched; commit to finish the removal."
+fail = "Git could not stop tracking the file. It must be a file the repository currently tracks."
+
+[[command]]
+id = "devflow.delete-branch"
+name = "delete branch"
+summary = "Deletes a local branch, but only when its commits are already merged into the current branch."
+usage = "delete branch <name>"
+patterns = ["delete branch {name}", "remove branch {name}", "delete merged branch {name}"]
+examples = ["delete branch feature-login"]
+risk = "caution"
+warning = "This deletes the local branch {name}; Git refuses when it holds unmerged commits, so unmerged work cannot be lost this way. A remote copy is not touched."
+changes = true
+behind = "Runs `git branch -d` with the name. The small -d is the safe delete; the force form that drops unmerged work is deliberately not used."
+run = "git branch -d {name}"
+slots = { name = "word" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+done = "The branch {name} was deleted."
+fail = "Git did not delete the branch. It may hold unmerged commits, be the branch you are on, be checked out in a worktree, or not exist. Check with `unmerged branches`."
+
+[[command]]
+id = "devflow.conflicted-files"
+name = "conflicted files"
+summary = "Lists the files that still have merge conflicts to resolve."
+usage = "conflicted files"
+patterns = ["conflicted files", "files with conflicts", "merge conflicts", "which files conflict"]
+examples = ["conflicted files"]
+behind = "Runs `git diff --name-only --diff-filter=U`, which lists only unmerged paths. Edit each file to settle the conflict, then stage it."
+run = "$o = @(git --no-pager diff --name-only --diff-filter=U); if ($o.Count) { $o } else { 'No conflicted files.' }"
+via = "powershell"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git reported an error. These commands work only inside the folder of a Git repository."
+
+[[command]]
+id = "devflow.oldest-branches"
+name = "oldest branches"
+summary = "Lists the local branches by the date of their last commit, the least recently used first."
+usage = "oldest branches"
+patterns = ["oldest branches", "stale branches", "branches by last commit date", "least recently used branches"]
+examples = ["oldest branches"]
+behind = "Runs `git for-each-ref` over the local branches sorted by committer date. The date is when the newest commit on the branch was made, so the top lines are the best candidates for a cleanup."
+run = "git --no-pager for-each-ref --sort=committerdate --format=\"%(committerdate:short) %(refname:short)\" refs/heads"
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+fail = "Git reported an error. These commands work only inside the folder of a Git repository."
+
+[[command]]
+id = "devflow.amend-commit-message"
+name = "amend last commit message"
+summary = "Replaces the message of the last commit with the text you give."
+usage = "amend last commit message to <message>"
+patterns = ["amend last commit message to {message}", "change last commit message to {message}", "reword last commit to {message}", "fix last commit message {message}"]
+examples = ["amend last commit message to Fix the login redirect"]
+risk = "caution"
+warning = "This rewrites the last commit, so its hash changes; do not use it on a commit already pushed. Anything staged is folded into the rewritten commit too."
+changes = true
+behind = "Runs `git commit --amend -m` with your message. The commit keeps its changes and author; only the message, and any staged changes, are new."
+run = "git commit --amend -m {message}"
+slots = { message = "text" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+done = "The last commit now carries the new message."
+fail = "Git could not amend the commit. There must be at least one commit, and no merge may be in progress."
+
+[[command]]
+id = "devflow.revert-commit"
+name = "revert commit"
+summary = "Creates a new commit that undoes the changes of the commit you name, keeping the history intact."
+usage = "revert commit <commit>"
+patterns = ["revert commit {commit}", "revert {commit}", "reverse commit {commit}", "undo commit {commit} safely"]
+examples = ["revert commit 29df70c"]
+risk = "caution"
+warning = "This adds a new commit reversing {commit}. The original stays in history, but later changes to the same lines can cause conflicts you must resolve by hand."
+changes = true
+behind = "Runs `git revert --no-edit` on the commit, which applies the opposite change and commits it with the standard revert message without opening an editor."
+run = "git revert --no-edit {commit}"
+slots = { commit = "word" }
+needs = "git"
+needs_message = "Git is not installed on this PC. Install it with `install app git`, open a new window and try again."
+done = "A new commit now undoes {commit}."
+fail = "Git could not revert the commit. The commit must exist, the working tree should be clean, and a conflict may need resolving first; check with `conflicted files`."
+
+[[command]]
+id = "devflow.run-project-script"
+name = "run project script"
+summary = "Runs one of the scripts that the package.json file in the current folder defines."
+usage = "run project script <name>"
+patterns = ["run project script {script}", "run package script {script}", "run script {script}"]
+examples = ["run project script dev", "run script build"]
+risk = "caution"
+warning = "This runs the {script} script exactly as the project defines it. A script can change files, install packages or start a server, so run scripts only in projects you trust."
+changes = true
+behind = "Runs `npm run` with the script name in the current folder. A long-running script such as a dev server runs until you press Ctrl+C."
+run = "npm run {script}"
+slots = { script = "word" }
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+fail = "npm could not run the script. The current folder must hold a package.json file that defines a script of that name; list them with `project scripts`."
+
+[[command]]
+id = "devflow.package-manager-of-project"
+name = "package manager of project"
+summary = "Tells which JavaScript package manager this project uses, from its lock file and package.json."
+usage = "package manager of project"
+patterns = ["package manager of project", "which package manager does this project use", "project package manager", "lock file of project"]
+examples = ["package manager of project"]
+behind = "Looks in the current folder for pnpm-lock.yaml, yarn.lock, package-lock.json and bun.lock or bun.lockb, and reads the packageManager field of package.json when present. Using the same manager as the lock file keeps installs reproducible."
+run = "$m = @(); if (Test-Path -LiteralPath 'pnpm-lock.yaml') { $m += 'pnpm (pnpm-lock.yaml)' }; if (Test-Path -LiteralPath 'yarn.lock') { $m += 'Yarn (yarn.lock)' }; if (Test-Path -LiteralPath 'package-lock.json') { $m += 'npm (package-lock.json)' }; if ((Test-Path -LiteralPath 'bun.lockb') -or (Test-Path -LiteralPath 'bun.lock')) { $m += 'Bun (bun lock file)' }; if (Test-Path -LiteralPath 'package.json') { try { $p = Get-Content -Raw -LiteralPath 'package.json' | ConvertFrom-Json; if ($p.packageManager) { $m += 'package.json asks for ' + $p.packageManager } } catch { } }; if ($m.Count) { $m } else { 'No lock file was found in this folder, so the package manager cannot be told from here.' }"
+via = "powershell"
+
+[[command]]
+id = "devflow.why-package-installed"
+name = "why package is installed"
+summary = "Shows which of your packages depend on a package in node_modules, and why it is there."
+usage = "why is <package> installed"
+patterns = ["why is {name} installed", "why is package {name} installed", "explain package {name}", "who depends on {name}"]
+examples = ["why is lodash installed", "who depends on debug"]
+behind = "Runs `npm explain` with the package name in the current folder. It reads package.json and node_modules and prints the chain of packages that pull the named one in."
+run = "npm explain {name}"
+slots = { name = "word" }
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+fail = "npm could not explain the package. The current folder must hold a package.json file with its packages installed, and the package must be among them."
+
+[[command]]
+id = "devflow.latest-node-package-version"
+name = "latest version of node package"
+summary = "Shows the newest version of a package published on the npm registry."
+usage = "latest version of node package <name>"
+patterns = ["latest version of node package {name}", "latest npm version of {name}", "newest version of package {name}", "current version of npm package {name}"]
+examples = ["latest version of node package react", "latest npm version of typescript"]
+behind = "Runs `npm view` with the package name and asks the registry for its version field. Nothing is installed; an internet connection is needed."
+run = "npm view {name} version"
+slots = { name = "word" }
+needs = "npm"
+needs_message = "npm is not installed on this PC. It comes with Node.js: install Node.js from nodejs.org, open a new window and try again."
+fail = "npm could not get the version. Check the package name and your internet connection."
+
+[[command]]
+id = "devflow.active-virtual-environment"
+name = "active virtual environment"
+summary = "Shows the Python virtual environment active in this window, or how to activate the one in this folder."
+usage = "active virtual environment"
+patterns = ["active virtual environment", "is a virtual environment active", "which virtual environment is active", "venv status"]
+examples = ["active virtual environment", "venv status"]
+behind = "Reads the VIRTUAL_ENV variable, which the activation script sets for this window only. When none is active but a .venv folder is present, it prints the exact activation line to type; activating changes this window's PATH, so it cannot be done for you from a separate command."
+run = "if ($env:VIRTUAL_ENV) { 'Active virtual environment: ' + $env:VIRTUAL_ENV; python --version; (Get-Command python -CommandType Application | Select-Object -First 1).Source } elseif (Test-Path -LiteralPath '.venv\\Scripts\\Activate.ps1') { 'No virtual environment is active in this window. This folder has one; activate it with: .\\.venv\\Scripts\\Activate.ps1' } else { 'No virtual environment is active in this window, and this folder has no .venv. Create one with: create virtual environment' }"
+via = "powershell"
+
+[[command]]
+id = "devflow.save-requirements"
+name = "save python packages to requirements"
+summary = "Writes the installed Python packages with their exact versions to a new requirements.txt file."
+usage = "save python packages to requirements"
+patterns = ["save python packages to requirements", "freeze python packages", "create requirements file", "requirements from installed packages"]
+examples = ["save python packages to requirements"]
+risk = "caution"
+warning = "This creates requirements.txt listing every package in the Python environment in use, with exact versions. An existing requirements.txt is never overwritten."
+changes = true
+behind = "Runs `pip freeze` and saves the output as requirements.txt. pip, setuptools and wheel themselves are left out by pip freeze. Activate the project's virtual environment first so the list matches the project."
+run = "if (Test-Path -LiteralPath 'requirements.txt') { 'requirements.txt already exists in this folder. Nothing was written; rename or delete it first if you want a fresh list.' } else { $o = @(pip freeze); if ($LASTEXITCODE -ne 0) { 'pip reported an error. Nothing was written.' } else { $o | Set-Content -Encoding ascii -LiteralPath 'requirements.txt'; 'Saved ' + $o.Count + ' package(s) to requirements.txt.' } }"
+via = "powershell"
+needs = "pip"
+needs_message = "pip is not installed on this PC. It comes with Python: install Python from python.org with the option that adds it to PATH, open a new window and try again."
+
+[[command]]
+id = "devflow.check-python-syntax"
+name = "check python syntax"
+summary = "Checks a Python file for syntax errors without running it."
+usage = "check python syntax of <file>"
+patterns = ["check python syntax of {file}", "python syntax check {file}", "is {file} valid python", "check syntax of {file}"]
+examples = ["check python syntax of app.py"]
+behind = "Parses the file with Python's ast module, which reads the code but never executes it, and writes no __pycache__ folder. The file is read as UTF-8."
+run = "& python -c 'import ast,sys; ast.parse(open(sys.argv[1],encoding=''utf-8'').read(),sys.argv[1]); print(''Syntax is valid.'')' {file}"
+via = "powershell"
+slots = { file = "existing" }
+needs = "python"
+needs_message = "Python is not installed on this PC. Install it from python.org with the option that adds it to PATH, open a new window and try again."
+fail = "The file has a syntax error, or it is not UTF-8 text. The message above names the line where Python stopped."
+
+[[command]]
+id = "devflow.env-file-keys"
+name = "env file keys"
+summary = "Lists the variable names defined in an .env file. The values are never shown."
+usage = "env keys in <file>"
+patterns = ["env keys in {file}", "keys in env file {file}", "names in env file {file}", "variable names in {file}"]
+examples = ["env keys in .env", "keys in env file .env.example"]
+behind = "Reads the file line by line and prints only the name before the first = sign on each KEY=value line, including lines that start with export. Values, comments and blank lines are not printed, so the output is safe to share."
+run = "$k = @(Get-Content -LiteralPath {file} | ForEach-Object { if ($_ -match '^\\s*(?:export\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*=') { $Matches[1] } }); if ($k.Count) { $k } else { 'No KEY=value lines were found in this file.' }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "devflow.compare-env-keys"
+name = "compare env keys"
+summary = "Compares two .env files and lists the variable names that only one of them defines. Values are never shown."
+usage = "compare env keys in <file> and <other file>"
+patterns = ["compare env keys in {file} and {other}", "compare keys of {file} and {other}", "env keys missing between {file} and {other}"]
+examples = ["compare env keys in .env and .env.example"]
+behind = "Collects the KEY names of both files the same way as `env keys in`, then prints the names missing from each side. The usual use is checking a real .env against the shared .env.example before a deploy."
+run = "function Get-EnvKeys($p) { @(Get-Content -LiteralPath $p | ForEach-Object { if ($_ -match '^\\s*(?:export\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*=') { $Matches[1] } } | Sort-Object -Unique) }; $a = Get-EnvKeys {file}; $b = Get-EnvKeys {other}; $x = @($a | Where-Object { $b -notcontains $_ }); $y = @($b | Where-Object { $a -notcontains $_ }); if ($x.Count -eq 0 -and $y.Count -eq 0) { 'Both files define the same keys.' } else { if ($x.Count) { 'Only in ' + {file} + ':'; $x }; if ($y.Count) { 'Only in ' + {other} + ':'; $y } }"
+via = "powershell"
+slots = { file = "existing", other = "existing" }
+
+[[command]]
+id = "devflow.decode-jwt"
+name = "decode jwt"
+summary = "Reads the header and payload of a JSON Web Token and prints them as readable JSON. The signature is not checked."
+usage = "decode jwt <token>"
+patterns = ["decode jwt {token}", "jwt decode {token}", "read jwt {token}", "show jwt {token}"]
+examples = ["decode jwt eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature"]
+behind = "Splits the token at its dots, decodes the first two parts from Base64url and prints them. This only reads the token on this PC: it does not prove the token is genuine, unexpired or meant for you, and the claims inside can be sensitive, so treat the output like the token itself."
+run = "$p = ({token}).Split('.'); if ($p.Count -ne 3) { 'This does not look like a JWT: it must have three parts separated by dots.' } else { foreach ($i in 0,1) { $s = $p[$i].Replace('-','+').Replace('_','/'); while ($s.Length % 4) { $s += '=' }; $j = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($s)); if ($i -eq 0) { 'Header:' } else { 'Payload:' }; $j | ConvertFrom-Json | ConvertTo-Json -Depth 10 }; 'The signature was not checked. This only reads the token; it does not prove the token is genuine or still valid.' }"
+via = "powershell"
+slots = { token = "text" }
+fail = "The token could not be decoded. Check that it is complete and copied without line breaks."
+
+[[command]]
+id = "devflow.process-id-details"
+name = "details of process id"
+summary = "Shows what one running process is: program name, start time, memory use, file path and the full command line it was started with."
+usage = "details of process id <number>"
+patterns = ["details of process id {pid}", "process id {pid} details", "command line of process id {pid}", "what is process id {pid}"]
+examples = ["details of process id 12345", "command line of process id 8080"]
+behind = "Asks Windows for the process with that ID through Win32_Process. The command line shows the arguments the program was started with, which is how you tell several node or python processes apart; for system processes it can be empty without administrator rights."
+run = "$c = Get-CimInstance Win32_Process -Filter ('ProcessId = ' + {pid}); if (-not $c) { 'No running process has id ' + {pid} + '.' } else { [pscustomobject]@{ Id = $c.ProcessId; Name = $c.Name; Started = $c.CreationDate; MemoryMB = [math]::Round($c.WorkingSetSize / 1MB, 1); Path = $c.ExecutablePath; CommandLine = $c.CommandLine } | Format-List }"
+via = "powershell"
+slots = { pid = "number" }
+
+[[command]]
+id = "devflow.long-lines"
+name = "long lines in file"
+summary = "Lists the lines of a file that are longer than 120 characters, with their line numbers and lengths."
+usage = "long lines in <file>"
+patterns = ["long lines in {file}", "lines over 120 characters in {file}", "check line length of {file}"]
+examples = ["long lines in app.js"]
+behind = "Reads the file line by line and reports every line over 120 characters. A tab counts as one character, however wide it looks in an editor."
+run = "$n = 0; $long = @(); Get-Content -LiteralPath {file} | ForEach-Object { $n++; if ($_.Length -gt 120) { $long += 'Line ' + $n + ': ' + $_.Length + ' characters' } }; if ($long.Count) { $long; [string]$long.Count + ' line(s) over 120 characters, out of ' + $n + ' checked.' } else { 'No line is over 120 characters (' + $n + ' lines checked).' }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "devflow.open-folder-in-vs-code"
+name = "open current folder in vs code"
+summary = "Opens the current folder as a workspace in Visual Studio Code."
+usage = "open current folder in vs code"
+patterns = ["open current folder in vs code", "open this folder in vs code", "open project in vs code", "vs code here"]
+examples = ["open current folder in vs code", "vs code here"]
+behind = "Runs `code .` in the current folder. Nothing in the folder changes until you edit and save a file, and Visual Studio Code still asks before trusting a new workspace."
+run = "code ."
+needs = "code"
+needs_message = "Visual Studio Code is not installed on this PC, or its code command is not in PATH. Install it from code.visualstudio.com, open a new window and try again."
+
+[[command]]
+id = "devflow.sqlite-schema"
+name = "schema of sqlite database"
+summary = "Prints the table and index definitions stored in a SQLite database file."
+usage = "schema of sqlite database <file>"
+patterns = ["schema of sqlite database {file}", "sqlite schema of {file}", "tables and schema in {file}", "structure of database {file}"]
+examples = ["schema of sqlite database app.db"]
+behind = "Runs the sqlite3 tool with its .schema command on the file. The file is only read; an empty answer means the database holds no tables yet."
+run = "sqlite3 {file} .schema"
+slots = { file = "existing" }
+needs = "sqlite3"
+needs_message = "The sqlite3 tool is not installed on this PC. Install the SQLite command-line tools, open a new window and try again."
+fail = "sqlite3 could not read the file. It must be a SQLite database file."
+
+[[command]]
+id = "devflow.rust-project-check"
+name = "rust project check"
+summary = "Checks the Rust project in the current folder for compile errors without producing the final program."
+usage = "rust project check"
+patterns = ["rust project check", "check rust project", "check this rust project", "cargo check"]
+examples = ["rust project check"]
+risk = "caution"
+warning = "This compiles the project and its dependencies for checking, writes build files into the target folder, and runs any build scripts the project and its dependencies contain, so run it only in projects you trust."
+changes = true
+behind = "Runs `cargo check` in the current folder. It type-checks and borrow-checks the code faster than a full build because no final program is linked."
+run = "cargo check"
+needs = "cargo"
+needs_message = "Cargo is not installed on this PC. It comes with Rust: install Rust from rustup.rs, open a new window and try again."
+fail = "Cargo reported a problem. The current folder must hold a Cargo.toml file, and compile errors are listed above."

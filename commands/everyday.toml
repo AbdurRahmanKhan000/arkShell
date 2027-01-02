@@ -1,0 +1,369 @@
+# Everyday extras: drafted for the command list (0.9.0 staging, not yet in the tree).
+
+[group]
+id = "everyday"
+title = "Everyday extras"
+summary = "Media details, downloads, fonts, wallpaper history and everyday lists."
+
+[[command]]
+id = "everyday.video-details"
+name = "video details"
+summary = "Shows the length, picture size, frame rate, codecs and bit rate of one video file."
+usage = "video details <file>"
+patterns = ["video details of {file}", "video details {file}", "details of video {file}", "video info of {file}", "how long is video {file}", "resolution of video {file}"]
+examples = ["video details holiday.mp4", "how long is video recording.mkv"]
+behind = "Runs `ffprobe` (part of FFmpeg) and prints only the format and stream facts: duration, size and overall bit rate, then for each stream its type, codec, width and height or sample rate and channels, and frame rate. The file is only read. Without FFmpeg installed the command says so instead of guessing from the file name."
+run = "& ffprobe -hide_banner -show_entries format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 {file}"
+via = "powershell"
+slots = { file = "existing" }
+needs = "ffprobe"
+needs_message = "ffprobe is not installed on this PC, so video details cannot be read. Install FFmpeg (for example with winget install Gyan.FFmpeg), open a new window and try again."
+fail = "ffprobe could not read that file as a video. It may be damaged, or it may not be a video at all."
+
+[[command]]
+id = "everyday.audio-details"
+name = "audio details"
+summary = "Shows the length, codec, sample rate, channels and bit rate of one audio file."
+usage = "audio details <file>"
+patterns = ["audio details of {file}", "audio details {file}", "details of audio {file}", "song details of {file}", "how long is audio {file}", "music file details of {file}"]
+examples = ["audio details song.mp3", "how long is audio interview.wav"]
+behind = "Runs `ffprobe` (part of FFmpeg) and prints only the format and stream facts: duration, size and overall bit rate, then the codec, sample rate and channel count of each stream. The file is only read. Without FFmpeg installed the command says so instead of guessing from the file name."
+run = "& ffprobe -hide_banner -show_entries format=duration,size,bit_rate:stream=codec_type,codec_name,sample_rate,channels,bit_rate -of default=noprint_wrappers=1 {file}"
+via = "powershell"
+slots = { file = "existing" }
+needs = "ffprobe"
+needs_message = "ffprobe is not installed on this PC, so audio details cannot be read. Install FFmpeg (for example with winget install Gyan.FFmpeg), open a new window and try again."
+fail = "ffprobe could not read that file as audio. It may be damaged, or it may not be an audio file at all."
+
+[[command]]
+id = "everyday.pictures-without-date-taken"
+name = "pictures without date taken"
+summary = "Lists the pictures in one folder that carry no camera date taken inside the file."
+usage = "pictures without date taken in <folder>"
+patterns = ["pictures without date taken in {folder}", "photos without date taken in {folder}", "pictures with no date taken in {folder}", "which pictures in {folder} have no date taken"]
+examples = ["pictures without date taken in Holiday"]
+behind = "Opens each picture directly inside the folder (sub-folders are not entered) with `System.Drawing` and checks for the EXIF date-taken field (property 36867), the same field the picture details command shows. Pictures without it are listed with their size and modified date; pictures Windows cannot decode, such as HEIC, are counted separately at the end because their date cannot be checked this way. Nothing is changed."
+run = "Add-Type -AssemblyName System.Drawing; $ext = @('.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff'); $rows = @(); $unreadable = 0; Get-ChildItem -LiteralPath {folder} -File | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Name | ForEach-Object { $s = $null; try { $s = [System.IO.File]::OpenRead($_.FullName); $i = [System.Drawing.Image]::FromStream($s); if ($i.PropertyIdList -notcontains 36867) { $rows += [pscustomobject]@{ Name = $_.Name; 'Size (KB)' = [math]::Ceiling($_.Length / 1KB); Modified = $_.LastWriteTime } }; $i.Dispose() } catch { $unreadable++ }; if ($s) { $s.Dispose() } }; if ($rows.Count -eq 0) { 'Every readable picture in that folder carries a date taken.' } else { $rows | Format-Table -AutoSize }; if ($unreadable -gt 0) { [string]$unreadable + ' picture(s) could not be read at all, so their date taken could not be checked.' }"
+via = "powershell"
+slots = { folder = "existing" }
+
+[[command]]
+id = "everyday.screenshots-by-month"
+name = "screenshots by month"
+summary = "Counts your screenshots month by month, with the total size of each month."
+usage = "screenshots by month"
+patterns = ["screenshots by month", "screenshot count by month", "how many screenshots each month", "screenshots per month"]
+examples = ["screenshots by month"]
+behind = "Reads the Screenshots folder inside your Pictures folder with `Get-ChildItem` and groups the files by the month they were last written, newest month first. Only that folder is counted; screenshots saved elsewhere are not included. Nothing is changed."
+run = "$d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (-not (Test-Path -LiteralPath $d)) { 'There is no Screenshots folder yet: ' + $d } else { $files = @(Get-ChildItem -LiteralPath $d -File); if ($files.Count -eq 0) { 'The Screenshots folder is empty.' } else { $files | Group-Object { $_.LastWriteTime.ToString('yyyy-MM') } | Sort-Object Name -Descending | ForEach-Object { [pscustomobject]@{ Month = $_.Name; Screenshots = $_.Count; 'Size (MB)' = [math]::Round((($_.Group | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Format-Table -AutoSize } }"
+via = "powershell"
+
+[[command]]
+id = "everyday.downloads-by-type"
+name = "downloads by type"
+summary = "Counts the files in Downloads by file type, with the total size of each type."
+usage = "downloads by type"
+patterns = ["downloads by type", "downloaded files by type", "what types are in downloads", "downloads grouped by extension"]
+examples = ["downloads by type"]
+behind = "Finds the real Downloads folder through the Windows shell (so a moved Downloads folder is followed), reads the files directly inside it and groups them by extension, largest total size first. Files inside sub-folders of Downloads are not counted. Nothing is changed."
+run = "$dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $files = @(Get-ChildItem -LiteralPath $dl -File -ErrorAction SilentlyContinue); if ($files.Count -eq 0) { 'No files were found in Downloads: ' + $dl } else { $files | Group-Object { if ($_.Extension) { $_.Extension.ToLower() } else { '(no extension)' } } | ForEach-Object { [pscustomobject]@{ Type = $_.Name; Files = $_.Count; 'Size (MB)' = [math]::Round((($_.Group | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Sort-Object 'Size (MB)' -Descending | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "everyday.largest-downloads"
+name = "largest downloads"
+summary = "Lists the twenty biggest files in Downloads, including its sub-folders."
+usage = "largest downloads"
+patterns = ["largest downloads", "biggest downloads", "what is taking space in downloads"]
+examples = ["largest downloads"]
+behind = "Finds the real Downloads folder through the Windows shell, reads every file in it and its sub-folders with `Get-ChildItem -Recurse`, and prints the twenty largest with their size and date. Nothing is deleted or moved; use the list to decide what to clear yourself."
+run = "$dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $files = @(Get-ChildItem -LiteralPath $dl -File -Recurse -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 20); if ($files.Count -eq 0) { 'No files were found in Downloads: ' + $dl } else { $files | ForEach-Object { [pscustomobject]@{ Name = $_.Name; 'Size (MB)' = [math]::Round($_.Length / 1MB, 1); Modified = $_.LastWriteTime; Folder = $_.DirectoryName } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "everyday.installers-in-downloads"
+name = "installers in downloads"
+summary = "Lists the installer files sitting in Downloads, with their sizes and dates."
+usage = "installers in downloads"
+patterns = ["installers in downloads", "installer files in downloads", "setup files in downloads", "downloaded installers"]
+examples = ["installers in downloads"]
+behind = "Finds the real Downloads folder through the Windows shell and lists the files directly inside it whose extension is an installer type: exe, msi, msix, msixbundle, appx and appxbundle, largest first. An exe that is a portable program rather than an installer is listed too, because the two cannot be told apart by name alone. Nothing is run or deleted."
+run = "$dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $ext = @('.exe', '.msi', '.msix', '.msixbundle', '.appx', '.appxbundle'); $files = @(Get-ChildItem -LiteralPath $dl -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Length -Descending); if ($files.Count -eq 0) { 'No installer files were found in Downloads.' } else { $files | ForEach-Object { [pscustomobject]@{ Name = $_.Name; 'Size (MB)' = [math]::Round($_.Length / 1MB, 1); Downloaded = $_.LastWriteTime } } | Format-Table -AutoSize; 'Total: ' + $files.Count + ' installer(s), ' + [math]::Round((($files | Measure-Object Length -Sum).Sum) / 1MB, 1) + ' MB.' }"
+via = "powershell"
+
+[[command]]
+id = "everyday.winget-app-details"
+name = "winget app details"
+summary = "Shows what winget knows about one app: publisher, version, description and download address."
+usage = "winget app details <id>"
+patterns = ["winget app details {app}", "winget details of {app}", "show app {app} in winget", "app package details {app}"]
+examples = ["winget app details Microsoft.VisualStudioCode"]
+behind = "Runs `winget show` with the exact package identifier, which prints the catalogue entry for the app without downloading or installing anything. Use the identifier shown by an app search or the installed apps list; a plain app name may match several packages and winget will say so."
+run = "winget show --id {app} --exact --accept-source-agreements"
+slots = { app = "word" }
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+fail = "winget found no app with that exact identifier. Check the spelling against an app search or the installed apps list."
+
+[[command]]
+id = "everyday.app-versions-available"
+name = "app versions available"
+summary = "Lists every version of one app that winget can install, newest first."
+usage = "app versions available <id>"
+patterns = ["app versions available {app}", "versions of app {app}", "which versions of {app} can i install", "winget versions of {app}"]
+examples = ["app versions available Microsoft.VisualStudioCode"]
+behind = "Runs `winget show --versions` with the exact package identifier. It only lists versions; nothing is downloaded or installed. Pair it with the pin app version command when an older version must be kept."
+run = "winget show --id {app} --exact --versions --accept-source-agreements"
+slots = { app = "word" }
+needs = "winget"
+needs_message = "winget is not installed on this PC. Install App Installer from the Microsoft Store, open a new window and try again."
+fail = "winget found no app with that exact identifier, or the source keeps no version list for it. Check the identifier against an app search."
+
+[[command]]
+id = "everyday.store-apps-by-size"
+name = "store apps by size"
+summary = "Lists the twenty biggest Microsoft Store apps for your account by the space their files take."
+usage = "store apps by size"
+patterns = ["store apps by size", "biggest store apps", "largest microsoft store apps", "which store apps take the most space"]
+examples = ["store apps by size"]
+behind = "Reads your Store packages with `Get-AppxPackage`, leaves out shared framework packages, and adds up the files in each app's install folder. That measuring can take a little while on a PC with many apps. The size is the app's own files only; data the app saved in your account is not counted, and nothing is changed."
+run = "$rows = @(Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.InstallLocation } | ForEach-Object { $sum = (Get-ChildItem -LiteralPath $_.InstallLocation -File -Recurse -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum; [pscustomobject]@{ Name = $_.Name; Version = $_.Version; 'Size (MB)' = [math]::Round($sum / 1MB, 1) } } | Sort-Object 'Size (MB)' -Descending | Select-Object -First 20); if ($rows.Count -eq 0) { 'No Store apps were found for this account.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "everyday.longest-running-services"
+name = "longest running services"
+summary = "Lists the services that have been running the longest since they started."
+usage = "longest running services"
+patterns = ["longest running services", "services running longest", "oldest running services", "when did each service start"]
+examples = ["longest running services"]
+behind = "Reads the running services from Windows management (`Win32_Service`) and joins each one to its process to get the real start time, then prints the fifteen longest-running. A few protected services hide their process start time and are left out. Nothing is changed."
+run = "$rows = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.State -eq 'Running' -and $_.ProcessId -gt 0 } | ForEach-Object { $start = $null; try { $start = (Get-Process -Id $_.ProcessId -ErrorAction Stop).StartTime } catch { }; if ($start) { [pscustomobject]@{ Service = $_.Name; DisplayName = $_.DisplayName; Started = $start; 'Running for (days)' = [math]::Round(((Get-Date) - $start).TotalDays, 1) } } } | Sort-Object Started | Select-Object -First 15); if ($rows.Count -eq 0) { 'No running service start times could be read.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "everyday.scheduled-task-last-result"
+name = "scheduled task last result"
+summary = "Shows when one scheduled task last ran, whether it succeeded, and when it runs next."
+usage = "scheduled task last result <name>"
+patterns = ["scheduled task last result {name}", "last result of task {name}", "did task {name} succeed", "task {name} last run result"]
+examples = ["scheduled task last result OneDrive Reporting Task"]
+behind = "Finds the task by name with `Get-ScheduledTask` (the same name can exist in more than one folder, so every match is shown) and reads its run history with `Get-ScheduledTaskInfo`. A result of 0 means the last run succeeded; any other number is the code the task's program returned. Nothing is run or changed."
+run = "$tasks = @(Get-ScheduledTask -TaskName {name} -ErrorAction SilentlyContinue); if ($tasks.Count -eq 0) { 'No scheduled task with that name was found. Check the name against the scheduled tasks list.' } else { $tasks | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; $result = 'Never run'; if ($i -and $i.LastRunTime -gt (Get-Date).AddYears(-20)) { if ($i.LastTaskResult -eq 0) { $result = 'Success (0)' } elseif ($i.LastTaskResult -eq 267009) { $result = 'Still running (267009)' } else { $result = 'Code ' + $i.LastTaskResult } }; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; 'Last run' = $(if ($i -and $i.LastRunTime -gt (Get-Date).AddYears(-20)) { $i.LastRunTime }); 'Last result' = $result; 'Next run' = $i.NextRunTime; 'Missed runs' = $i.NumberOfMissedRuns } } | Format-List }"
+via = "powershell"
+slots = { name = "text" }
+
+[[command]]
+id = "everyday.services-that-failed-recently"
+name = "services that failed recently"
+summary = "Lists service failures Windows recorded in the last seven days, newest first."
+usage = "services that failed recently"
+patterns = ["services that failed recently", "recent service failures", "service failures this week", "which services crashed recently"]
+examples = ["services that failed recently"]
+behind = "Reads the System event log for the last seven days, keeping only Service Control Manager failure events: a service that failed to start, timed out, ended with an error, or terminated unexpectedly. Normal start and stop events are left out, so an empty list really means no recorded failures. Nothing is changed."
+run = "$events = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = @(7000, 7001, 7022, 7023, 7024, 7031, 7034); StartTime = (Get-Date).AddDays(-7) } -ErrorAction SilentlyContinue); if ($events.Count -eq 0) { 'No service failures were recorded in the last seven days.' } else { $events | Select-Object -First 25 | ForEach-Object { [pscustomobject]@{ Time = $_.TimeCreated; Event = $_.Id; Message = (([string]$_.Message) -replace '\\s+', ' ').Trim() } } | Format-Table -Wrap -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "everyday.print-jobs-on-printer"
+name = "print jobs on printer"
+summary = "Lists the documents waiting on one named printer, with who sent each one."
+usage = "print jobs on printer <name>"
+patterns = ["print jobs on printer {name}", "jobs on printer {name}", "documents waiting on printer {name}", "queue of printer {name}"]
+examples = ["print jobs on printer HP LaserJet"]
+behind = "Reads the waiting documents of the named printer with `Get-PrintJob`, the same list that printer's queue window shows. The name must match the printers list. Nothing is cancelled or changed."
+run = "$j = @(Get-PrintJob -PrinterName {name} -ErrorAction SilentlyContinue); if ($j.Count -eq 0) { 'No documents are waiting on that printer, or no printer has that name. Check the name against the printers list.' } else { $j | Format-Table Id, DocumentName, UserName, JobStatus, SubmittedTime, Size -AutoSize }"
+via = "powershell"
+slots = { name = "text" }
+
+[[command]]
+id = "everyday.installed-fonts"
+name = "installed fonts"
+summary = "Lists every font family installed on this PC and how many there are."
+usage = "installed fonts"
+patterns = ["installed fonts", "fonts list", "list fonts", "which fonts are installed", "font families"]
+examples = ["installed fonts"]
+behind = "Asks Windows for the installed font families through `System.Drawing.Text.InstalledFontCollection`, the same set font menus in programs offer. Each family (for example Arial) is one line, however many weights it has. Nothing is changed."
+run = "Add-Type -AssemblyName System.Drawing; $families = @((New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name } | Sort-Object); 'Font families installed: ' + $families.Count; $families"
+via = "powershell"
+
+[[command]]
+id = "everyday.font-file-details"
+name = "font file details"
+summary = "Shows which font family one font file provides, and the size of the file."
+usage = "font file details <file>"
+patterns = ["font file details of {file}", "font file details {file}", "which font is {file}", "details of font file {file}"]
+examples = ["font file details MyFont.ttf"]
+behind = "Loads the file privately with `System.Drawing.Text.PrivateFontCollection`, which reads the family name stored inside a TrueType or OpenType font file without installing it, and reports the file size and date. Nothing is installed or changed."
+run = "Add-Type -AssemblyName System.Drawing; $f = Get-Item -LiteralPath {file}; $collection = New-Object System.Drawing.Text.PrivateFontCollection; try { $collection.AddFontFile($f.FullName); $names = @($collection.Families | ForEach-Object { $_.Name }); if ($names.Count -eq 0) { 'That file holds no font family Windows can read.' } else { [pscustomobject]@{ File = $f.Name; 'Font family' = ($names -join ', '); 'Size (KB)' = [math]::Ceiling($f.Length / 1KB); Modified = $f.LastWriteTime } | Format-List } } catch { 'That file could not be read as a font. It may be damaged, or not a TrueType or OpenType font file.' } finally { $collection.Dispose() }"
+via = "powershell"
+slots = { file = "existing" }
+
+[[command]]
+id = "everyday.wallpaper-history"
+name = "wallpaper history"
+summary = "Lists the recent desktop wallpapers Windows remembers, newest first."
+usage = "wallpaper history"
+patterns = ["wallpaper history", "previous wallpapers", "recent wallpapers", "wallpapers i used before"]
+examples = ["wallpaper history"]
+behind = "Reads the BackgroundHistoryPath values under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Wallpapers`, where Windows keeps the last few wallpapers so Settings can offer them again, and marks which of those picture files still exist. Nothing is changed."
+run = "$key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Wallpapers'; if (-not (Test-Path -LiteralPath $key)) { 'Windows has no wallpaper history for this account yet.' } else { $props = Get-ItemProperty -Path $key; $rows = @(0..4 | ForEach-Object { $path = $props.('BackgroundHistoryPath' + $_); if ($path) { [pscustomobject]@{ Order = $_ + 1; Wallpaper = $path; 'File exists' = (Test-Path -LiteralPath $path) } } }); if ($rows.Count -eq 0) { 'Windows has no wallpaper history for this account yet.' } else { $rows | Format-Table -AutoSize } }"
+via = "powershell"
+
+[[command]]
+id = "everyday.spotlight-pictures"
+name = "spotlight pictures"
+summary = "Lists the Windows Spotlight lock screen pictures cached on this PC, largest first."
+usage = "spotlight pictures"
+patterns = ["spotlight pictures", "lock screen pictures", "windows spotlight images", "spotlight lock screen photos"]
+examples = ["spotlight pictures"]
+behind = "Reads the Content Delivery Manager cache in your account, where Windows stores the Spotlight pictures it downloads for the lock screen, and lists the files big enough to be pictures (over 100 KB), largest first. The cached names are codes with no extension; copy one elsewhere and rename it to .jpg to view or keep it. Nothing is changed."
+run = "$d = Join-Path $env:LOCALAPPDATA 'Packages\\Microsoft.Windows.ContentDeliveryManager_cw5n1h2txyewy\\LocalState\\Assets'; if (-not (Test-Path -LiteralPath $d)) { 'No Spotlight cache was found for this account. Spotlight may be turned off for the lock screen.' } else { $files = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 100KB } | Sort-Object Length -Descending); if ($files.Count -eq 0) { 'The Spotlight cache holds no pictures right now.' } else { $files | ForEach-Object { [pscustomobject]@{ CachedName = $_.Name; 'Size (KB)' = [math]::Ceiling($_.Length / 1KB); Downloaded = $_.LastWriteTime } } | Format-Table -AutoSize; 'Folder: ' + $d } }"
+via = "powershell"
+
+[[command]]
+id = "everyday.hide-desktop-icons"
+name = "hide desktop icons"
+summary = "Hides every icon on the desktop without deleting any file or shortcut."
+usage = "hide desktop icons"
+patterns = ["hide desktop icons", "desktop icons off", "hide icons on desktop", "make desktop icons disappear"]
+examples = ["hide desktop icons"]
+risk = "caution"
+warning = "This hides all desktop icons for your account. The files and shortcuts stay where they are and come back with the show desktop icons command, but until then they cannot be clicked on the desktop."
+changes = true
+behind = "Sets the HideIcons value under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced` to 1, the same switch as right-clicking the desktop and unticking View, Show desktop icons, then asks the desktop to refresh. If the icons stay visible, right-click the desktop and choose Refresh. Other accounts are not affected."
+run = "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name HideIcons -Value 1; Add-Type -Namespace WinAPI -Name Explorer -MemberDefinition ('[DllImport(' + [char]34 + 'shell32.dll' + [char]34 + ')] public static extern void SHChangeNotify(int eventId, int flags, System.IntPtr item1, System.IntPtr item2);'); [WinAPI.Explorer]::SHChangeNotify(134217728, 4096, [System.IntPtr]::Zero, [System.IntPtr]::Zero); 'Desktop icons are now hidden. Use show desktop icons to bring them back.'"
+via = "powershell"
+
+[[command]]
+id = "everyday.show-desktop-icons"
+name = "show desktop icons"
+summary = "Brings the desktop icons back after they were hidden."
+usage = "show desktop icons"
+patterns = ["show desktop icons", "desktop icons on", "bring back desktop icons", "unhide desktop icons"]
+examples = ["show desktop icons"]
+risk = "caution"
+warning = "This shows the desktop icons again for your account, including every file and shortcut stored on the desktop. Nothing is moved or deleted."
+changes = true
+behind = "Sets the HideIcons value under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced` to 0, the same switch as right-clicking the desktop and ticking View, Show desktop icons, then asks the desktop to refresh. If the icons do not appear, right-click the desktop and choose Refresh. Other accounts are not affected."
+run = "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name HideIcons -Value 0; Add-Type -Namespace WinAPI -Name Explorer -MemberDefinition ('[DllImport(' + [char]34 + 'shell32.dll' + [char]34 + ')] public static extern void SHChangeNotify(int eventId, int flags, System.IntPtr item1, System.IntPtr item2);'); [WinAPI.Explorer]::SHChangeNotify(134217728, 4096, [System.IntPtr]::Zero, [System.IntPtr]::Zero); 'Desktop icons are now shown.'"
+via = "powershell"
+
+[[command]]
+id = "everyday.hide-taskbar-search"
+name = "hide taskbar search"
+summary = "Hides the search box or icon from the taskbar."
+usage = "hide taskbar search"
+patterns = ["hide taskbar search", "taskbar search off", "remove search from taskbar", "hide search box on taskbar"]
+examples = ["hide taskbar search"]
+risk = "caution"
+warning = "This hides the search box or icon on the taskbar for your account. Search itself still works from the Start menu and with the Windows key, and the show taskbar search command brings the box back."
+changes = true
+behind = "Sets SearchboxTaskbarMode to 0 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search`, the same setting as the taskbar search choice in Settings. Windows applies it at once on most PCs; if the box stays, sign out and back in. Other accounts are not affected."
+run = "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search' -Name SearchboxTaskbarMode -Value 0; 'Taskbar search is now hidden. If it is still visible, sign out and back in.'"
+via = "powershell"
+
+[[command]]
+id = "everyday.show-taskbar-search"
+name = "show taskbar search"
+summary = "Puts the search box back on the taskbar."
+usage = "show taskbar search"
+patterns = ["show taskbar search", "taskbar search on", "bring back taskbar search", "show search box on taskbar"]
+examples = ["show taskbar search"]
+risk = "caution"
+warning = "This puts the search box back on the taskbar for your account, taking space from the pinned and running app buttons. Nothing else on the taskbar changes."
+changes = true
+behind = "Sets SearchboxTaskbarMode to 2 (search box) under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search`, the same setting as the taskbar search choice in Settings. Windows applies it at once on most PCs; if the box does not appear, sign out and back in. Other accounts are not affected."
+run = "Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search' -Name SearchboxTaskbarMode -Value 2; 'The taskbar search box is back. If it is not visible yet, sign out and back in.'"
+via = "powershell"
+
+[[command]]
+id = "everyday.start-menu-folders"
+name = "start menu folders"
+summary = "Lists the folders in the Start menu with how many shortcuts each one holds."
+usage = "start menu folders"
+patterns = ["start menu folders", "folders in start menu", "start menu program folders", "what folders are in the start menu"]
+examples = ["start menu folders"]
+behind = "Reads the two Start Menu Programs folders Windows merges into the Start menu: the one in your account and the shared one for all users. Each top-level folder is listed with the shortcuts inside it and its sub-folders. Nothing is changed."
+run = "$roots = @([pscustomobject]@{ Scope = 'Your account'; Path = (Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs') }, [pscustomobject]@{ Scope = 'All users'; Path = (Join-Path $env:ProgramData 'Microsoft\\Windows\\Start Menu\\Programs') }); $rows = @($roots | ForEach-Object { $scope = $_.Scope; $root = $_.Path; if (Test-Path -LiteralPath $root) { Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ Scope = $scope; Folder = $_.Name; Shortcuts = @(Get-ChildItem -LiteralPath $_.FullName -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue).Count } } } }); if ($rows.Count -eq 0) { 'No folders were found in the Start menu.' } else { $rows | Sort-Object Scope, Folder | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "everyday.clipboard-image-size"
+name = "clipboard image size"
+summary = "Shows the pixel size of the picture on the clipboard, if there is one."
+usage = "clipboard image size"
+patterns = ["clipboard image size", "size of clipboard image", "picture on clipboard size", "how big is the clipboard picture"]
+examples = ["clipboard image size"]
+behind = "Reads the clipboard image through `System.Windows.Forms.Clipboard` and prints its width and height in pixels, megapixels and the rough memory the uncompressed picture takes. The clipboard is not changed; if it holds text or files instead of a picture, the command says so."
+run = "Add-Type -AssemblyName System.Windows.Forms; $image = [System.Windows.Forms.Clipboard]::GetImage(); if ($null -eq $image) { 'The clipboard holds no picture right now.' } else { [pscustomobject]@{ Width = $image.Width; Height = $image.Height; Megapixels = [math]::Round($image.Width * $image.Height / 1000000, 1); 'Memory (MB)' = [math]::Round($image.Width * $image.Height * 4 / 1MB, 1) } | Format-List; $image.Dispose() }"
+via = "powershell"
+
+[[command]]
+id = "everyday.personal-folders-by-size"
+name = "personal folders by size"
+summary = "Shows how much space each of your everyday folders takes, biggest first."
+usage = "personal folders by size"
+patterns = ["personal folders by size", "storage by folder", "which of my folders is biggest", "size of my folders", "space by folder category"]
+examples = ["personal folders by size"]
+behind = "Asks Windows for the real path of Downloads, Documents, Desktop, Pictures, Music and Videos (following folders moved to OneDrive or another drive) and adds up every file inside each one, sub-folders included. Measuring can take a little while, and files kept online-only by OneDrive are counted at their full size. Nothing is changed."
+run = "$dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $folders = [ordered]@{ Downloads = $dl; Documents = [Environment]::GetFolderPath('MyDocuments'); Desktop = [Environment]::GetFolderPath('Desktop'); Pictures = [Environment]::GetFolderPath('MyPictures'); Music = [Environment]::GetFolderPath('MyMusic'); Videos = [Environment]::GetFolderPath('MyVideos') }; $folders.GetEnumerator() | ForEach-Object { $sum = 0; $count = 0; if ($_.Value -and (Test-Path -LiteralPath $_.Value)) { $measured = Get-ChildItem -LiteralPath $_.Value -File -Recurse -ErrorAction SilentlyContinue | Measure-Object Length -Sum; $sum = $measured.Sum; $count = $measured.Count }; [pscustomobject]@{ Folder = $_.Key; Files = $count; 'Size (MB)' = [math]::Round($sum / 1MB, 1); Path = $_.Value } } | Sort-Object 'Size (MB)' -Descending | Format-Table -AutoSize"
+via = "powershell"
+
+[[command]]
+id = "everyday.recycle-bin-oldest"
+name = "recycle bin oldest"
+summary = "Lists the items that have been sitting in the Recycle Bin the longest."
+usage = "recycle bin oldest"
+patterns = ["recycle bin oldest", "oldest items in recycle bin", "what has been in the recycle bin longest", "oldest deleted files"]
+examples = ["recycle bin oldest"]
+behind = "Reads the Recycle Bin through the Windows shell, the same view File Explorer shows, and prints the fifteen items with the earliest deletion date, with the folder each one was deleted from and its size. Nothing is restored or emptied."
+run = "$shell = New-Object -ComObject Shell.Application; $bin = $shell.NameSpace(10); $rows = @($bin.Items() | ForEach-Object { $deleted = $bin.GetDetailsOf($_, 2); $when = $null; try { $when = [datetime]::Parse($deleted) } catch { }; [pscustomobject]@{ Name = $_.Name; 'Deleted from' = $bin.GetDetailsOf($_, 1); Deleted = $deleted; When = $when; Size = $bin.GetDetailsOf($_, 3) } }); if ($rows.Count -eq 0) { 'The Recycle Bin is empty.' } else { $rows | Sort-Object { if ($_.When) { $_.When } else { [datetime]::MaxValue } } | Select-Object -First 15 Name, 'Deleted from', Deleted, Size | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "everyday.temp-files-by-age"
+name = "temp files by age"
+summary = "Shows how much of your temporary folder is fresh and how much is old leftovers."
+usage = "temp files by age"
+patterns = ["temp files by age", "temporary files by age", "how old are my temp files", "temp folder age breakdown"]
+examples = ["temp files by age"]
+behind = "Reads every file in your account's temporary folder and groups them by age: under a day, one to seven days, one to four weeks, and over four weeks, with the count and size of each group. Files in use by running programs are skipped. Nothing is deleted; the clean temp command does the clearing."
+run = "$now = Get-Date; $files = @(Get-ChildItem -LiteralPath $env:TEMP -File -Recurse -ErrorAction SilentlyContinue); if ($files.Count -eq 0) { 'Your temporary folder holds no files right now.' } else { @([pscustomobject]@{ Age = 'Under 1 day'; From = $now.AddDays(-1); To = $now }, [pscustomobject]@{ Age = '1 to 7 days'; From = $now.AddDays(-7); To = $now.AddDays(-1) }, [pscustomobject]@{ Age = '1 to 4 weeks'; From = $now.AddDays(-28); To = $now.AddDays(-7) }, [pscustomobject]@{ Age = 'Over 4 weeks'; From = [datetime]::MinValue; To = $now.AddDays(-28) }) | ForEach-Object { $from = $_.From; $to = $_.To; $group = @($files | Where-Object { $_.LastWriteTime -ge $from -and $_.LastWriteTime -lt $to }); [pscustomobject]@{ Age = $_.Age; Files = $group.Count; 'Size (MB)' = [math]::Round((($group | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "everyday.pinned-taskbar-apps"
+name = "pinned taskbar apps"
+summary = "Lists the apps pinned to the taskbar and the program each pin points to."
+usage = "pinned taskbar apps"
+patterns = ["pinned taskbar apps", "apps pinned to taskbar", "taskbar pins", "what is pinned to the taskbar"]
+examples = ["pinned taskbar apps"]
+behind = "Reads the shortcut files in the User Pinned TaskBar folder of your account, where Windows stores taskbar pins, and follows each shortcut to its target with `WScript.Shell`. Nothing is pinned, unpinned or opened."
+run = "$d = Join-Path $env:APPDATA 'Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar'; if (-not (Test-Path -LiteralPath $d)) { 'No pinned taskbar apps folder was found for this account.' } else { $shell = New-Object -ComObject WScript.Shell; $rows = @(Get-ChildItem -LiteralPath $d -Filter '*.lnk' -File | Sort-Object Name | ForEach-Object { $target = ''; try { $target = $shell.CreateShortcut($_.FullName).TargetPath } catch { }; [pscustomobject]@{ App = $_.BaseName; Target = $target } }); if ($rows.Count -eq 0) { 'No apps are pinned to the taskbar.' } else { $rows | Format-Table -AutoSize } }"
+via = "powershell"
+
+[[command]]
+id = "everyday.broken-desktop-shortcuts"
+name = "broken desktop shortcuts"
+summary = "Lists desktop shortcuts whose target file or folder no longer exists."
+usage = "broken desktop shortcuts"
+patterns = ["broken desktop shortcuts", "dead desktop shortcuts", "desktop shortcuts that do not work", "check desktop shortcuts"]
+examples = ["broken desktop shortcuts"]
+behind = "Reads the shortcuts on your desktop and the shared public desktop, follows each one to its target with `WScript.Shell`, and lists those whose target path no longer exists. A shortcut to a network or removable drive that is currently disconnected is listed too, because it looks the same as a broken one. Nothing is deleted."
+run = "$shell = New-Object -ComObject WScript.Shell; $desktops = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')); $rows = @($desktops | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter '*.lnk' -File -ErrorAction SilentlyContinue } | ForEach-Object { $target = ''; try { $target = $shell.CreateShortcut($_.FullName).TargetPath } catch { }; if ($target -and -not (Test-Path -LiteralPath $target)) { [pscustomobject]@{ Shortcut = $_.Name; 'Missing target' = $target; Desktop = $_.DirectoryName } } }); if ($rows.Count -eq 0) { 'Every desktop shortcut points at something that exists.' } else { $rows | Format-Table -AutoSize }"
+via = "powershell"
+
+[[command]]
+id = "everyday.paste-as-plain-text"
+name = "paste as plain text"
+summary = "Turns the copied text on the clipboard into plain text, removing fonts, colours and links formatting."
+usage = "paste as plain text"
+patterns = ["paste as plain text", "plain text clipboard", "remove clipboard formatting", "strip clipboard formatting"]
+examples = ["paste as plain text"]
+risk = "caution"
+warning = "This replaces what is on the clipboard with a plain-text version of the copied text. The original formatting, pictures or files on the clipboard are lost."
+changes = true
+behind = "Reads the clipboard text with Get-Clipboard and writes the same text back with Set-Clipboard, which drops rich formatting. If the clipboard holds no text, nothing is changed."
+run = "$t = Get-Clipboard -Raw; if ([string]::IsNullOrEmpty($t)) { 'The clipboard holds no text, so nothing was changed.' } else { Set-Clipboard -Value $t; 'The clipboard now holds plain text (' + $t.Length + ' characters). Paste anywhere with Ctrl+V.' }"
+via = "powershell"

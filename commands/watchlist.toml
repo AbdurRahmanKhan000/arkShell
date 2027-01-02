@@ -1216,3 +1216,37 @@ flags_all = ["/hibernate"]
 flags_any = ["/size", "-size"]
 risk = "caution"
 warning = "This changes the size of the hibernation file. Too small a file can stop hibernation and fast startup from working until the size is restored."
+
+[[watch]]
+id = "raw.git-branch-delete"
+title = "git branch -d or -D (Git command)"
+programs = ["git"]
+flags_all = ["branch"]
+flags_any = ["-d", "--delete"]
+risk = "caution"
+warning = "This deletes a Git branch. With -D, commits that exist only on that branch become hard to find again."
+
+[[watch]]
+id = "raw.git-commit-amend"
+title = "git commit --amend (Git command)"
+programs = ["git"]
+flags_all = ["commit"]
+flags_any = ["--amend"]
+risk = "caution"
+warning = "This rewrites the newest commit, folding in staged changes and changing its identity. If the commit was already pushed, other people keep the old version."
+
+[[watch]]
+id = "raw.openfiles-local"
+title = "openfiles /local (Windows command)"
+programs = ["openfiles", "openfiles.exe"]
+flags_any = ["/local"]
+risk = "caution"
+warning = "This switches Windows open-file tracking on or off for the whole PC and needs a restart to take effect. Tracking itself uses a little memory for every open file."
+
+[[watch]]
+id = "raw.msdt"
+title = "msdt troubleshooter (Windows command)"
+programs = ["msdt", "msdt.exe"]
+risk = "caution"
+warning = "This starts a Windows troubleshooter, which can change settings, restart services or reset parts of Windows while it repairs a problem."
+

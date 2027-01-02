@@ -116,6 +116,15 @@ pub const SOURCES: &[(&str, &str)] = &[
     ),
     ("dates.toml", include_str!("../commands/dates.toml")),
     ("writing.toml", include_str!("../commands/writing.toml")),
+    ("devflow.toml", include_str!("../commands/devflow.toml")),
+    ("sysdeep.toml", include_str!("../commands/sysdeep.toml")),
+    ("netsec.toml", include_str!("../commands/netsec.toml")),
+    ("filedeep.toml", include_str!("../commands/filedeep.toml")),
+    ("everyday.toml", include_str!("../commands/everyday.toml")),
+    ("setdeep.toml", include_str!("../commands/setdeep.toml")),
+    ("deskdeep.toml", include_str!("../commands/deskdeep.toml")),
+    ("lifedeep.toml", include_str!("../commands/lifedeep.toml")),
+    ("devdeep.toml", include_str!("../commands/devdeep.toml")),
 ];
 
 /// The watch-list of dangerous raw Windows commands.

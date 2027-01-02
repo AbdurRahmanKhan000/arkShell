@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square" alt="Windows 10 and 11" />
-  <img src="https://img.shields.io/badge/Commands-910-5FD7FF?style=flat-square" alt="910 commands" />
+  <img src="https://img.shields.io/badge/Commands-1167-5FD7FF?style=flat-square" alt="1167 commands" />
   <img src="https://img.shields.io/badge/Built%20with-Rust-875FFF?style=flat-square" alt="Built with Rust" />
   <img src="https://img.shields.io/badge/Size-under%203%20MB-brightgreen?style=flat-square" alt="Under 3 MB" />
   <img src="https://img.shields.io/badge/Telemetry-None-lightgrey?style=flat-square" alt="No telemetry" />
@@ -61,7 +61,7 @@ Dangerous raw Windows commands such as `format`, `del /s` and `shutdown /s` get 
 | `shutdown in 30 minutes` | Sets a shutdown timer (asks first) |
 | `explain delete` | Shows what a command does before you use it |
 
-There are 910 commands in 74 groups, from files and network to services, Git, Docker, Kubernetes and cloud accounts. The full list is in [docs/COMMANDS.md](docs/COMMANDS.md).
+There are 1,167 commands in 83 groups, covering almost every portion of Windows: files and drives, apps and the Store, settings and accessibility, network and security, devices and printers, gaming and sharing, recovery, developer tools, Docker, Kubernetes and cloud accounts. New in 0.9.0 are plain-word ways into deeper settings, desktop and window behaviour, device checks, file and text inspection, and everyday lists Windows keeps out of sight — plus `settings search <topic>`, `check windows health` and `who is locking <file>`. The full list is in [docs/COMMANDS.md](docs/COMMANDS.md).
 
 ## How it works
 

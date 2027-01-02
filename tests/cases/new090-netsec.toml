@@ -1,0 +1,151 @@
+# Cases for the netsec group (0.9.0). Paths resolve against C:\\Work.
+
+[[case]]
+type = "dns over https status"
+id = "netsec.dns-over-https-status"
+line = "ps: $v = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Dnscache\\Parameters' -ErrorAction SilentlyContinue).EnableAutoDoh; $s = if ($v -eq 2) { 'On: Windows automatically uses DNS over HTTPS with DNS servers it knows support it.' } elseif ($v -eq 0) { 'Off: automatic DNS over HTTPS is disabled.' } elseif ($null -eq $v) { 'Not set in the registry, so the Windows default applies (automatic DNS over HTTPS for known servers on current Windows 11).' } else { 'Set to ' + $v + ', which is not a value this command recognises.' }; Write-Output $s; if (Get-Command Get-DnsClientDohServerAddress -ErrorAction SilentlyContinue) { $known = @(Get-DnsClientDohServerAddress -ErrorAction SilentlyContinue); Write-Output ('DNS servers Windows knows can do DNS over HTTPS: ' + $known.Count); $known | Select-Object ServerAddress, AllowFallbackToUdp, AutoUpgrade | Format-Table -AutoSize }"
+
+[[case]]
+type = "tls versions enabled"
+id = "netsec.tls-versions-enabled"
+line = "ps: $base = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\SCHANNEL\\Protocols'; $rows = foreach ($ver in @('TLS 1.0', 'TLS 1.1', 'TLS 1.2', 'TLS 1.3')) { foreach ($side in @('Client', 'Server')) { $p = Get-ItemProperty -Path (Join-Path $base ($ver + '\\' + $side)) -ErrorAction SilentlyContinue; [pscustomobject]@{ Protocol = $ver; Side = $side; Enabled = $p.Enabled; DisabledByDefault = $p.DisabledByDefault } } }; $rows | Format-Table -AutoSize; Write-Output 'Enabled 1 = allowed, 0 = blocked. A blank value means nothing is recorded there and the Windows default applies.'"
+
+[[case]]
+type = "smb signing status"
+id = "netsec.smb-signing-status"
+line = "admin: powershell -NoLogo -NoProfile -Command \"Write-Output 'When this PC connects to shared folders (client):'; Get-SmbClientConfiguration | Select-Object RequireSecuritySignature, EnableSecuritySignature | Format-List; Write-Output 'When others connect to shared folders on this PC (server):'; Get-SmbServerConfiguration | Select-Object RequireSecuritySignature, EnableSecuritySignature | Format-List\""
+
+[[case]]
+type = "smb1 status"
+id = "netsec.smb1-status"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$rows = foreach ($f in @('SMB1Protocol', 'SMB1Protocol-Client', 'SMB1Protocol-Server')) { $r = Get-WindowsOptionalFeature -Online -FeatureName $f -ErrorAction SilentlyContinue; if ($r) { [pscustomobject]@{ Feature = $f; State = $r.State } } else { [pscustomobject]@{ Feature = $f; State = 'Not present on this Windows version' } } }; $rows | Format-Table -AutoSize; Write-Output 'Disabled or DisabledWithPayloadRemoved is the safe result. Enabled means the old SMB1 protocol is installed.'\""
+
+[[case]]
+type = "remote desktop port"
+id = "netsec.remote-desktop-port"
+line = "ps: $port = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp' -ErrorAction SilentlyContinue).PortNumber; if (-not $port) { $port = 3389 }; $deny = (Get-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server' -ErrorAction SilentlyContinue).fDenyTSConnections; $listening = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue).Count -gt 0; [pscustomobject]@{ RemoteDesktopPort = $port; ConnectionsAllowed = ($deny -eq 0); ListeningNow = $listening } | Format-List"
+
+[[case]]
+type = "winrm status"
+id = "netsec.winrm-status"
+line = "ps: $s = Get-Service -Name WinRM -ErrorAction SilentlyContinue; if (-not $s) { Write-Output 'The WinRM service was not found on this PC.' } else { [pscustomobject]@{ Service = 'WinRM'; Status = $s.Status; StartType = $s.StartType; Listening5985 = (@(Get-NetTCPConnection -State Listen -LocalPort 5985 -ErrorAction SilentlyContinue).Count -gt 0); Listening5986 = (@(Get-NetTCPConnection -State Listen -LocalPort 5986 -ErrorAction SilentlyContinue).Count -gt 0) } | Format-List }"
+
+[[case]]
+type = "ssh server status"
+id = "netsec.ssh-server-status"
+line = "ps: $s = Get-Service -Name sshd -ErrorAction SilentlyContinue; if (-not $s) { Write-Output 'No SSH server (sshd service) is installed on this PC, so nobody can sign in to it over SSH.' } else { $port = 22; $cfg = Join-Path $env:ProgramData 'ssh\\sshd_config'; if (Test-Path -LiteralPath $cfg) { $m = Select-String -LiteralPath $cfg -Pattern '^\\s*Port\\s+(\\d+)' | Select-Object -First 1; if ($m) { $port = [int]$m.Matches[0].Groups[1].Value } }; [pscustomobject]@{ Service = 'sshd'; Status = $s.Status; StartType = $s.StartType; ConfiguredPort = $port; ListeningNow = (@(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue).Count -gt 0) } | Format-List }"
+
+[[case]]
+type = "listening udp ports"
+id = "netsec.listening-udp-ports"
+line = "ps: $c = @(Get-NetUDPEndpoint -ErrorAction SilentlyContinue | Sort-Object LocalPort, LocalAddress); if ($c.Count -eq 0) { Write-Output 'No program is waiting on a UDP port at the moment.' } else { Write-Output ('UDP endpoints: ' + $c.Count); $c | Select-Object -First 80 LocalAddress, LocalPort, @{ Name = 'Program'; Expression = { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName } }, OwningProcess | Format-Table -AutoSize; if ($c.Count -gt 80) { Write-Output ('... and ' + ($c.Count - 80) + ' more') } }"
+
+[[case]]
+type = "connections by state"
+id = "netsec.connections-by-state"
+line = "ps: $c = @(Get-NetTCPConnection -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { Write-Output 'No TCP connections were found.' } else { $c | Group-Object State | Sort-Object Count -Descending | Select-Object @{ Name = 'State'; Expression = { $_.Name } }, Count | Format-Table -AutoSize; Write-Output ('Total TCP connections: ' + $c.Count) }"
+
+[[case]]
+type = "busiest remote addresses"
+id = "netsec.busiest-remote-addresses"
+line = "ps: $c = @(Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { Write-Output 'There are no established TCP connections at the moment.' } else { $c | Group-Object RemoteAddress | Sort-Object Count -Descending | Select-Object -First 15 @{ Name = 'RemoteAddress'; Expression = { $_.Name } }, @{ Name = 'Connections'; Expression = { $_.Count } }, @{ Name = 'RemotePorts'; Expression = { (($_.Group.RemotePort | Sort-Object -Unique) -join ', ') } } | Format-Table -AutoSize; Write-Output 'This counts connections, not data transferred; Windows keeps no byte count per connection.' }"
+
+[[case]]
+type = "password ages"
+id = "netsec.password-ages"
+line = "ps: $now = Get-Date; Get-LocalUser | Select-Object Name, Enabled, PasswordLastSet, @{ Name = 'AgeDays'; Expression = { if ($_.PasswordLastSet) { [int]($now - $_.PasswordLastSet).TotalDays } else { 'Never set' } } }, @{ Name = 'PasswordExpires'; Expression = { if ($_.PasswordExpires) { $_.PasswordExpires } else { 'Never, or no expiry is set' } } } | Sort-Object @{ Expression = { if ($_.AgeDays -is [int]) { $_.AgeDays } else { -1 } }; Descending = $true } | Format-Table -AutoSize"
+
+[[case]]
+type = "audit policy summary"
+id = "netsec.audit-policy-summary"
+line = "admin: powershell -NoLogo -NoProfile -Command \"auditpol /get /category:*\""
+
+[[case]]
+type = "bitlocker recovery key presence"
+id = "netsec.bitlocker-recovery-key-presence"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$volumes = @(Get-BitLockerVolume -ErrorAction SilentlyContinue); if ($volumes.Count -eq 0) { Write-Output 'No BitLocker volumes were reported on this PC.' } else { $volumes | Select-Object MountPoint, VolumeStatus, ProtectionStatus, @{ Name = 'RecoveryKeyProtectors'; Expression = { @($_.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' }).Count } }, @{ Name = 'ProtectorTypes'; Expression = { (($_.KeyProtector | ForEach-Object { $_.KeyProtectorType } | Sort-Object -Unique) -join ', ') } } | Format-Table -AutoSize; Write-Output 'Only the presence of a recovery key protector is shown. The recovery key itself is never printed by this command.' }\""
+
+[[case]]
+type = "defender cloud protection"
+id = "netsec.defender-cloud-protection"
+line = "ps: $p = Get-MpPreference; $maps = switch ([int]$p.MAPSReporting) { 0 { 'Off' } 1 { 'Basic' } 2 { 'Advanced' } default { 'Unknown (' + $p.MAPSReporting + ')' } }; $block = switch ([int]$p.CloudBlockLevel) { 0 { 'Default' } 1 { 'Moderate' } 2 { 'High' } 3 { 'High plus' } 4 { 'Zero tolerance' } default { 'Unknown (' + $p.CloudBlockLevel + ')' } }; [pscustomobject]@{ CloudProtection = $maps; CloudBlockLevel = $block; CloudExtendedTimeoutSeconds = $p.CloudExtendedTimeout } | Format-List"
+
+[[case]]
+type = "defender sample submission"
+id = "netsec.defender-sample-submission"
+line = "ps: $p = Get-MpPreference; $s = switch ([int]$p.SubmitSamplesConsent) { 0 { 'Always ask first' } 1 { 'Send safe samples automatically' } 2 { 'Never send' } 3 { 'Send all samples automatically' } default { 'Unknown (' + $p.SubmitSamplesConsent + ')' } }; [pscustomobject]@{ SampleSubmission = $s } | Format-List"
+
+[[case]]
+type = "tamper protection status"
+id = "netsec.tamper-protection-status"
+line = "ps: $s = Get-MpComputerStatus; if ($s.IsTamperProtected) { Write-Output 'Tamper protection is on. Defender settings can only be changed in the Windows Security app.' } else { Write-Output 'Tamper protection is off. Other programs could change Defender settings; consider turning it on in Windows Security > Virus & threat protection > Manage settings.' }"
+
+[[case]]
+type = "firewall profiles detail"
+id = "netsec.firewall-profiles-detail"
+line = "ps: Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction, AllowInboundRules, NotifyOnListen, LogBlocked, LogAllowed, LogMaxSizeKilobytes | Format-Table -AutoSize"
+
+[[case]]
+type = "inbound firewall rules count"
+id = "netsec.inbound-firewall-rules-count"
+line = "ps: $rules = @(Get-NetFirewallRule -Direction Inbound -ErrorAction SilentlyContinue); if ($rules.Count -eq 0) { Write-Output 'No inbound firewall rules were found.' } else { $rules | Group-Object Enabled, Action | Sort-Object Name | Select-Object @{ Name = 'EnabledAndAction'; Expression = { $_.Name } }, Count | Format-Table -AutoSize; Write-Output ('Total inbound rules: ' + $rules.Count) }"
+
+[[case]]
+type = "recent blocked connections"
+id = "netsec.recent-blocked-connections"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 5152 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($events.Count -eq 0) { Write-Output 'No blocked-connection events (5152) were found in the security log. That auditing is probably switched off; use `audit policy summary` to check the Filtering Platform Connection subcategory.' } else { $events | Select-Object TimeCreated, @{ Name = 'FirstLine'; Expression = { ($_.Message -split '\\r?\\n')[0] } } | Format-Table -AutoSize -Wrap }\""
+
+[[case]]
+type = "hosts backup status"
+id = "netsec.hosts-backup-status"
+line = "ps: $dir = Join-Path $env:SystemRoot 'System32\\drivers\\etc'; $backups = @(Get-ChildItem -LiteralPath $dir -Filter 'hosts*.bak*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending); if ($backups.Count -eq 0) { Write-Output 'No backup of the hosts file was found beside it. Use `backup hosts file` to make one before editing the hosts file.' } else { $backups | Select-Object Name, LastWriteTime, @{ Name = 'SizeBytes'; Expression = { $_.Length } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "backup hosts file"
+id = "netsec.backup-hosts-file"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$dir = Join-Path $env:SystemRoot 'System32\\drivers\\etc'; $source = Join-Path $dir 'hosts'; $target = Join-Path $dir ('hosts.bak.' + (Get-Date -Format 'yyyyMMdd-HHmmss')); Copy-Item -LiteralPath $source -Destination $target; Write-Output ('Backup made: ' + $target)\""
+
+[[case]]
+type = "vpn connections"
+id = "netsec.vpn-connections"
+line = "ps: $v = @(Get-VpnConnection -ErrorAction SilentlyContinue); if ($v.Count -eq 0) { Write-Output 'No VPN connections are set up for your account.' } else { $v | Select-Object Name, ServerAddress, TunnelType, ConnectionStatus, EncryptionLevel | Format-Table -AutoSize }"
+
+[[case]]
+type = "metered connection status"
+id = "netsec.metered-connection-status"
+line = "ps: $profile = [Windows.Networking.Connectivity.NetworkInformation, Windows.Networking.Connectivity, ContentType = WindowsRuntime]::GetInternetConnectionProfile(); if (-not $profile) { Write-Output 'Windows reports no current internet connection profile.' } else { $cost = $profile.GetConnectionCost(); [pscustomobject]@{ Connection = $profile.ProfileName; CostType = $cost.NetworkCostType; Roaming = $cost.Roaming; ApproachingDataLimit = $cost.ApproachingDataLimit; OverDataLimit = $cost.OverDataLimit } | Format-List; Write-Output 'CostType Unrestricted means the connection is not metered. Fixed or Variable means Windows treats it as metered.' }"
+
+[[case]]
+type = "data usage by adapter"
+id = "netsec.data-usage-by-adapter"
+line = "ps: $rows = @(Get-NetAdapterStatistics -ErrorAction SilentlyContinue | Select-Object Name, @{ Name = 'ReceivedGB'; Expression = { [math]::Round($_.ReceivedBytes / 1GB, 3) } }, @{ Name = 'SentGB'; Expression = { [math]::Round($_.SentBytes / 1GB, 3) } }, @{ Name = 'TotalGB'; Expression = { [math]::Round(($_.ReceivedBytes + $_.SentBytes) / 1GB, 3) } }); if ($rows.Count -eq 0) { Write-Output 'No network adapter statistics were found.' } else { $rows | Sort-Object TotalGB -Descending | Format-Table -AutoSize; Write-Output 'These totals run since each adapter last started or its driver was reset, not per month.' }"
+
+[[case]]
+type = "dhcp status"
+id = "netsec.dhcp-status"
+line = "ps: $rows = @(Get-NetIPInterface -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.InterfaceAlias -notmatch 'Loopback' } | Sort-Object InterfaceAlias); if ($rows.Count -eq 0) { Write-Output 'No IPv4 network interfaces were found.' } else { $rows | Select-Object InterfaceAlias, ConnectionState, Dhcp | Format-Table -AutoSize; Write-Output 'Dhcp Enabled means the address is assigned automatically. Disabled usually means a fixed address was entered by hand.' }"
+
+[[case]]
+type = "netbios status"
+id = "netsec.netbios-status"
+line = "ps: $rows = @(Get-CimInstance Win32_NetworkAdapterConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPEnabled } | Select-Object Description, @{ Name = 'NetBIOS'; Expression = { switch ([int]$_.TcpipNetbiosOptions) { 0 { 'Default (follows the network/DHCP setting)' } 1 { 'Enabled' } 2 { 'Disabled' } default { 'Unknown (' + $_.TcpipNetbiosOptions + ')' } } } }); if ($rows.Count -eq 0) { Write-Output 'No adapter with an IP address was found.' } else { $rows | Format-Table -AutoSize -Wrap }"
+
+[[case]]
+type = "llmnr status"
+id = "netsec.llmnr-status"
+line = "ps: $v = (Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient' -ErrorAction SilentlyContinue).EnableMulticast; if ($v -eq 0) { Write-Output 'LLMNR is turned off by policy (EnableMulticast = 0).' } elseif ($v -eq 1) { Write-Output 'LLMNR is turned on by policy (EnableMulticast = 1).' } else { Write-Output 'No LLMNR policy is set, so LLMNR is at the Windows default, which is on.' }"
+
+[[case]]
+type = "wpad status"
+id = "netsec.wpad-status"
+line = "ps: $s = Get-Service -Name WinHttpAutoProxySvc -ErrorAction SilentlyContinue; $i = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings' -ErrorAction SilentlyContinue; [pscustomobject]@{ AutoProxyService = $(if ($s) { [string]$s.Status } else { 'Not found' }); AutoDetectSetting = $(if ($null -eq $i.AutoDetect) { 'Not set (Windows default is on)' } elseif ($i.AutoDetect -eq 1) { 'On' } else { 'Off' }); ProxyScriptSet = [bool]$i.AutoConfigURL } | Format-List"
+
+[[case]]
+type = "ip forwarding status"
+id = "netsec.ip-forwarding-status"
+line = "ps: $rows = @(Get-NetIPInterface -ErrorAction SilentlyContinue | Where-Object { $_.Forwarding -eq 'Enabled' } | Select-Object InterfaceAlias, AddressFamily, ConnectionState); if ($rows.Count -eq 0) { Write-Output 'IP forwarding is off on every interface. This PC is not routing traffic between adapters.' } else { Write-Output 'IP forwarding is ON on these interfaces:'; $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "network discovery status"
+id = "netsec.network-discovery-status"
+line = "ps: $rules = @(Get-NetFirewallRule -DisplayGroup 'Network Discovery' -ErrorAction SilentlyContinue); if ($rules.Count -eq 0) { Write-Output 'No firewall rules were found in a group named Network Discovery. On a Windows in another language the group has a different name, so rely on the service states below.' } else { $enabled = @($rules | Where-Object { $_.Enabled -eq 'True' }); Write-Output ('Network Discovery firewall rules: ' + $enabled.Count + ' enabled of ' + $rules.Count); $enabled | Group-Object Profile | Select-Object @{ Name = 'Profile'; Expression = { $_.Name } }, Count | Format-Table -AutoSize }; Get-Service -Name FDResPub, SSDPSRV, upnphost -ErrorAction SilentlyContinue | Select-Object Name, Status, StartType | Format-Table -AutoSize"

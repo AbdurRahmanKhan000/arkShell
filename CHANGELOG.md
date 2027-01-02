@@ -2,6 +2,23 @@
 
 All notable changes to arkShell are listed here.
 
+## 0.9.0 - 2027-01-01
+
+Past 1,000 commands, and covering almost every portion of Windows. The interface is unchanged from 0.8.0; what grew is what plain words can reach.
+
+### Added
+
+- **257 new commands in 9 new groups** (1,167 commands in 83 groups in all): developer workflow (deeper Git, project scripts, virtual environments, .env keys), system deep settings (dark mode, file extensions, clipboard history, taskbar layout, long paths, core isolation), network and security checks (encrypted DNS, TLS, SMB, remote access services, Defender cloud protection), files and text deep (folder and file-name checks, CSV/JSON/INI facts, transformed copies that never touch the original), everyday extras (media details, downloads, fonts, wallpaper history), settings and accessibility (colour, privacy, language), desktop and windows (virtual desktops, snapping, notifications, search), gaming, sharing and recovery (Game Mode, nearby sharing, troubleshooters, Storage Sense), and devices and peripherals (scanners, printer alerts, Bluetooth battery, USB power, drivers, sensors).
+- **`settings search <topic>`** finds the Windows Settings page for a topic in plain words and opens it.
+- **`check windows health`** shows one readable report: free disk space, restart waiting, Defender, newest update, device problems and battery.
+- **`who is locking <file>`** shows which programs hold a file open; **`keep pc awake <minutes> minutes`** holds off sleep for a while; **`paste as plain text`** strips clipboard formatting.
+- Four more dangerous raw Windows commands are stopped first with their own warnings (155 watched in all), including `git branch -d`, `git commit --amend` and `msdt` troubleshooters.
+
+### Notes
+
+- Every new risky command carries its own specific warning, as always. Settings that only open a page were kept to a minimum; the new commands show real information or change something real.
+- New command lines are checked by the test suite for the exact line they send; their behaviour on a real Windows PC is, as always, proven by testing there.
+
 ## 0.8.0 - 2027-01-01
 
 The developer-friendly interface, chosen from design pictures and built as approved. All 910 commands in 74 groups, their warnings and the watch-list are unchanged; the window around them is what grew up.

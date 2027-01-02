@@ -1,6 +1,6 @@
 # arkShell command reference
 
-Every command of arkShell 0.8.0, grouped as in `help`. This file is checked against the command lists in `commands/` by the tests, so it cannot drift from the program.
+Every command of arkShell 0.9.0, grouped as in `help`. This file is checked against the command lists in `commands/` by the tests, so it cannot drift from the program.
 
 How to read it:
 
@@ -10475,6 +10475,2919 @@ Prints a memorable passphrase of 3 to 10 common words joined by hyphens. It is s
 - In Windows: Picks words from a built-in list of 64 common words with the Windows cryptographic random generator and joins them with hyphens. More words make the passphrase far harder to guess; it stays visible on the screen until it scrolls away or the screen is cleared.
 - The line it runs (PowerShell): `$n = <count>; if ($n -lt 3 -or $n -gt 10) { 'Choose a number of words from 3 to 10.' } else { $w = 'apple river stone bridge garden window market silver meadow harbour castle velvet thunder copper willow marble lantern compass harvest crystal forest ocean desert island mountain valley autumn winter spring summer morning evening golden quiet rapid gentle brave clever honest patient simple bright calm merry noble proud steady tender vivid warm wise young ancient modern northern southern eastern western central royal urban rural coastal alpine' -split ' '; $b = New-Object byte[] $n; $r = [Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); ($b | ForEach-Object { $w[$_ % $w.Count] }) -join '-' }`
 
+## Developer workflow
+
+Deeper Git, project scripts, virtual environments, .env keys and code checks.
+
+### history of file in repo
+
+Lists the commits that touched one file, newest first, following the file across renames.
+
+- How to type it: `history of <file> in repo`
+- Examples: `history of app.js in repo`, `commits that touched README.md`
+- Also understood: `history of <file> in repo`, `git history of <file>`, `commits that touched <file>`, `commits changing <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git log --follow --oneline --decorate` on the file without the pager. The --follow switch keeps tracing the file when it was renamed in an older commit.
+- The line it runs (cmd): `git --no-pager log --follow --oneline --decorate -- <file>`
+- Needs `git` to be installed.
+
+### show commit
+
+Shows one commit you name: author, date, message and the files it changed with line counts.
+
+- How to type it: `show commit <commit>`
+- Examples: `show commit 29df70c`, `details of commit HEAD~2`
+- Also understood: `details of commit <commit>`, `files in commit <commit>`, `commit details <commit>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git show --stat` on the commit without the pager. A short hash, a branch name, a tag or a form like HEAD~2 all work.
+- The line it runs (cmd): `git --no-pager show --stat <commit>`
+- Needs `git` to be installed.
+
+### staged changes summary
+
+Shows which files are staged for the next commit and how many lines changed in each.
+
+- How to type it: `staged changes summary`
+- Examples: `staged changes summary`, `what is staged`
+- Also understood: `staged changes`, `what is staged`, `summary of staged changes`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git diff --cached --stat`, which compares the staging area with the last commit. Unstaged edits are not counted here; `what changed` covers those.
+- The line it runs (PowerShell): `$o = @(git --no-pager diff --cached --stat); if ($o.Count) { $o } else { 'Nothing is staged. Stage everything with: stage all' }`
+- Needs `git` to be installed.
+
+### changed files list
+
+Lists the names of files that differ from the last commit, with a letter for the kind of change, plus untracked files.
+
+- How to type it: `changed files list`
+- Examples: `changed files list`, `which files changed`
+- Also understood: `list changed files`, `changed file names`, `which files changed`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git diff --name-status HEAD` and then lists untracked files from `git ls-files --others --exclude-standard`, marked ??. The letters mean M modified, A added, D deleted and R renamed. Files ignored by .gitignore are left out.
+- The line it runs (PowerShell): `$c = @(git --no-pager diff --name-status HEAD); $u = @(git ls-files --others --exclude-standard); if ($c.Count -eq 0 -and $u.Count -eq 0) { 'No changed or untracked files. The working tree matches the last commit.' } else { $c; $u | ForEach-Object { '??' + [char]9 + '' + $_ } }`
+- Needs `git` to be installed.
+
+### ahead and behind remote
+
+Shows how many commits your branch is ahead of and behind the remote branch it tracks.
+
+- How to type it: `ahead and behind remote`
+- Examples: `ahead and behind remote`
+- Also understood: `how far ahead is my branch`, `branch ahead behind`, `commits ahead and behind`
+- Safety: Safe. Runs straight away.
+- In Windows: Counts the commits on each side with `git rev-list --left-right --count HEAD...@{upstream}`. The numbers are based on the last fetch, so run `fetch all` first when you need the current state of the remote.
+- The line it runs (PowerShell): `$u = git rev-parse --abbrev-ref --symbolic-full-name ('@{' + 'upstream}') 2>$null; if (-not $u) { 'This branch has no upstream, so there is nothing to compare with. Push it once with: git push -u origin HEAD' } else { $n = (git rev-list --left-right --count ('HEAD...' + '@{' + 'upstream}')) -split '\s+'; 'Upstream: ' + $u; 'Ahead by ' + $n[0] + ' commit(s), behind by ' + $n[1] + ' commit(s), based on the last fetch.' }`
+- Needs `git` to be installed.
+
+### worktrees
+
+Lists the working folders linked to this repository, each with the branch checked out in it.
+
+- How to type it: `worktrees`
+- Examples: `worktrees`
+- Also understood: `list worktrees`, `repo worktrees`, `linked working folders`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git worktree list`. One repository can have several folders checked out at once, one branch per folder, sharing the same history.
+- The line it runs (cmd): `git --no-pager worktree list`
+- Needs `git` to be installed.
+
+### add worktree
+
+Creates a second working folder for this repository with the branch you name checked out in it.
+
+- How to type it: `add worktree <folder> for branch <branch>`
+- Examples: `add worktree ..\project-hotfix for branch hotfix`
+- Also understood: `new worktree <folder> on branch <branch>`, `worktree <folder> for <branch>`, `check out <branch> in worktree <folder>`
+- Safety: **Caution.** Asks yes or no first. This creates <folder> and checks branch <branch> out in it. Uncommitted changes are not copied, and that branch cannot be checked out elsewhere until the worktree is removed.
+- In Windows: Runs `git worktree add` with the folder and branch. The branch must already exist; remove the folder later with `git worktree remove` once its work is committed.
+- The line it runs (cmd): `git worktree add <folder> <branch>`
+- Needs `git` to be installed.
+
+### ignored files
+
+Lists the untracked files and folders that Git is ignoring because of .gitignore rules.
+
+- How to type it: `ignored files`
+- Examples: `ignored files`
+- Also understood: `files ignored by git`, `what is git ignoring`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git ls-files --others --ignored --exclude-standard --directory`, which collapses a fully ignored folder to one line. A file that is already tracked is never ignored, so tracked files are not listed even when a rule matches them.
+- The line it runs (PowerShell): `$o = @(git ls-files --others --ignored --exclude-standard --directory); if ($o.Count) { $o } else { 'Git is not ignoring any untracked file here.' }`
+- Needs `git` to be installed.
+
+### is file ignored
+
+Tells whether Git ignores one file, and shows the .gitignore rule that matches it.
+
+- How to type it: `is <file> ignored`
+- Examples: `is .env ignored`, `why is node_modules ignored`
+- Also understood: `is <file> ignored`, `is <file> ignored by git`, `why is <file> ignored`, `check ignore <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git check-ignore -v` on the file. When a rule matches, the answer shows the file and line number of the rule and the pattern itself. A tracked file counts as not ignored, because ignore rules apply only to untracked files.
+- The line it runs (PowerShell): `$o = git check-ignore -v -- <file>; if ($LASTEXITCODE -eq 0) { 'Ignored. The matching rule is: ' + $o } elseif ($LASTEXITCODE -eq 1) { 'Not ignored. No .gitignore rule matches this file, or the file is already tracked.' } else { 'Git could not answer. These commands work only inside the folder of a Git repository.' }`
+- Needs `git` to be installed.
+
+### stop tracking file
+
+Removes a file from the repository at the next commit while keeping your local copy on disk.
+
+- How to type it: `stop tracking <file>`
+- Examples: `stop tracking .env`, `untrack config.local.json`
+- Also understood: `stop tracking <file>`, `untrack <file>`, `untrack file <file>`, `remove <file> from repo but keep it`
+- Safety: **Caution.** Asks yes or no first. This stages removing <file> from the repository; the file stays on your disk. Once committed and pushed it is deleted from everyone else's copy, and old commits still contain it.
+- In Windows: Runs `git rm --cached` on the file, which removes it from the index only. Commit afterwards to make the removal part of the history.
+- The line it runs (cmd): `git rm --cached -- <file>`
+- Needs `git` to be installed.
+
+### delete branch
+
+Deletes a local branch, but only when its commits are already merged into the current branch.
+
+- How to type it: `delete branch <name>`
+- Examples: `delete branch feature-login`
+- Also understood: `remove branch <name>`, `delete merged branch <name>`
+- Safety: **Caution.** Asks yes or no first. This deletes the local branch <name>; Git refuses when it holds unmerged commits, so unmerged work cannot be lost this way. A remote copy is not touched.
+- In Windows: Runs `git branch -d` with the name. The small -d is the safe delete; the force form that drops unmerged work is deliberately not used.
+- The line it runs (cmd): `git branch -d <name>`
+- Needs `git` to be installed.
+
+### conflicted files
+
+Lists the files that still have merge conflicts to resolve.
+
+- How to type it: `conflicted files`
+- Examples: `conflicted files`
+- Also understood: `files with conflicts`, `merge conflicts`, `which files conflict`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git diff --name-only --diff-filter=U`, which lists only unmerged paths. Edit each file to settle the conflict, then stage it.
+- The line it runs (PowerShell): `$o = @(git --no-pager diff --name-only --diff-filter=U); if ($o.Count) { $o } else { 'No conflicted files.' }`
+- Needs `git` to be installed.
+
+### oldest branches
+
+Lists the local branches by the date of their last commit, the least recently used first.
+
+- How to type it: `oldest branches`
+- Examples: `oldest branches`
+- Also understood: `stale branches`, `branches by last commit date`, `least recently used branches`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `git for-each-ref` over the local branches sorted by committer date. The date is when the newest commit on the branch was made, so the top lines are the best candidates for a cleanup.
+- The line it runs (cmd): `git --no-pager for-each-ref --sort=committerdate --format="%(committerdate:short) %(refname:short)" refs/heads`
+- Needs `git` to be installed.
+
+### amend last commit message
+
+Replaces the message of the last commit with the text you give.
+
+- How to type it: `amend last commit message to <message>`
+- Examples: `amend last commit message to Fix the login redirect`
+- Also understood: `change last commit message to <message>`, `reword last commit to <message>`, `fix last commit message <message>`
+- Safety: **Caution.** Asks yes or no first. This rewrites the last commit, so its hash changes; do not use it on a commit already pushed. Anything staged is folded into the rewritten commit too.
+- In Windows: Runs `git commit --amend -m` with your message. The commit keeps its changes and author; only the message, and any staged changes, are new.
+- The line it runs (cmd): `git commit --amend -m <message>`
+- Needs `git` to be installed.
+
+### revert commit
+
+Creates a new commit that undoes the changes of the commit you name, keeping the history intact.
+
+- How to type it: `revert commit <commit>`
+- Examples: `revert commit 29df70c`
+- Also understood: `revert <commit>`, `reverse commit <commit>`, `undo commit <commit> safely`
+- Safety: **Caution.** Asks yes or no first. This adds a new commit reversing <commit>. The original stays in history, but later changes to the same lines can cause conflicts you must resolve by hand.
+- In Windows: Runs `git revert --no-edit` on the commit, which applies the opposite change and commits it with the standard revert message without opening an editor.
+- The line it runs (cmd): `git revert --no-edit <commit>`
+- Needs `git` to be installed.
+
+### run project script
+
+Runs one of the scripts that the package.json file in the current folder defines.
+
+- How to type it: `run project script <name>`
+- Examples: `run project script dev`, `run script build`
+- Also understood: `run package script <script>`, `run script <script>`
+- Safety: **Caution.** Asks yes or no first. This runs the <script> script exactly as the project defines it. A script can change files, install packages or start a server, so run scripts only in projects you trust.
+- In Windows: Runs `npm run` with the script name in the current folder. A long-running script such as a dev server runs until you press Ctrl+C.
+- The line it runs (cmd): `npm run <script>`
+- Needs `npm` to be installed.
+
+### package manager of project
+
+Tells which JavaScript package manager this project uses, from its lock file and package.json.
+
+- How to type it: `package manager of project`
+- Examples: `package manager of project`
+- Also understood: `which package manager does this project use`, `project package manager`, `lock file of project`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks in the current folder for pnpm-lock.yaml, yarn.lock, package-lock.json and bun.lock or bun.lockb, and reads the packageManager field of package.json when present. Using the same manager as the lock file keeps installs reproducible.
+- The line it runs (PowerShell): `$m = @(); if (Test-Path -LiteralPath 'pnpm-lock.yaml') { $m += 'pnpm (pnpm-lock.yaml)' }; if (Test-Path -LiteralPath 'yarn.lock') { $m += 'Yarn (yarn.lock)' }; if (Test-Path -LiteralPath 'package-lock.json') { $m += 'npm (package-lock.json)' }; if ((Test-Path -LiteralPath 'bun.lockb') -or (Test-Path -LiteralPath 'bun.lock')) { $m += 'Bun (bun lock file)' }; if (Test-Path -LiteralPath 'package.json') { try { $p = Get-Content -Raw -LiteralPath 'package.json' | ConvertFrom-Json; if ($p.packageManager) { $m += 'package.json asks for ' + $p.packageManager } } catch { } }; if ($m.Count) { $m } else { 'No lock file was found in this folder, so the package manager cannot be told from here.' }`
+
+### why package is installed
+
+Shows which of your packages depend on a package in node_modules, and why it is there.
+
+- How to type it: `why is <package> installed`
+- Examples: `why is lodash installed`, `who depends on debug`
+- Also understood: `why is <name> installed`, `why is package <name> installed`, `explain package <name>`, `who depends on <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `npm explain` with the package name in the current folder. It reads package.json and node_modules and prints the chain of packages that pull the named one in.
+- The line it runs (cmd): `npm explain <name>`
+- Needs `npm` to be installed.
+
+### latest version of node package
+
+Shows the newest version of a package published on the npm registry.
+
+- How to type it: `latest version of node package <name>`
+- Examples: `latest version of node package react`, `latest npm version of typescript`
+- Also understood: `latest npm version of <name>`, `newest version of package <name>`, `current version of npm package <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `npm view` with the package name and asks the registry for its version field. Nothing is installed; an internet connection is needed.
+- The line it runs (cmd): `npm view <name> version`
+- Needs `npm` to be installed.
+
+### active virtual environment
+
+Shows the Python virtual environment active in this window, or how to activate the one in this folder.
+
+- How to type it: `active virtual environment`
+- Examples: `active virtual environment`, `venv status`
+- Also understood: `is a virtual environment active`, `which virtual environment is active`, `venv status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the VIRTUAL_ENV variable, which the activation script sets for this window only. When none is active but a .venv folder is present, it prints the exact activation line to type; activating changes this window's PATH, so it cannot be done for you from a separate command.
+- The line it runs (PowerShell): `if ($env:VIRTUAL_ENV) { 'Active virtual environment: ' + $env:VIRTUAL_ENV; python --version; (Get-Command python -CommandType Application | Select-Object -First 1).Source } elseif (Test-Path -LiteralPath '.venv\Scripts\Activate.ps1') { 'No virtual environment is active in this window. This folder has one; activate it with: .\.venv\Scripts\Activate.ps1' } else { 'No virtual environment is active in this window, and this folder has no .venv. Create one with: create virtual environment' }`
+
+### save python packages to requirements
+
+Writes the installed Python packages with their exact versions to a new requirements.txt file.
+
+- How to type it: `save python packages to requirements`
+- Examples: `save python packages to requirements`
+- Also understood: `freeze python packages`, `create requirements file`, `requirements from installed packages`
+- Safety: **Caution.** Asks yes or no first. This creates requirements.txt listing every package in the Python environment in use, with exact versions. An existing requirements.txt is never overwritten.
+- In Windows: Runs `pip freeze` and saves the output as requirements.txt. pip, setuptools and wheel themselves are left out by pip freeze. Activate the project's virtual environment first so the list matches the project.
+- The line it runs (PowerShell): `if (Test-Path -LiteralPath 'requirements.txt') { 'requirements.txt already exists in this folder. Nothing was written; rename or delete it first if you want a fresh list.' } else { $o = @(pip freeze); if ($LASTEXITCODE -ne 0) { 'pip reported an error. Nothing was written.' } else { $o | Set-Content -Encoding ascii -LiteralPath 'requirements.txt'; 'Saved ' + $o.Count + ' package(s) to requirements.txt.' } }`
+- Needs `pip` to be installed.
+
+### check python syntax
+
+Checks a Python file for syntax errors without running it.
+
+- How to type it: `check python syntax of <file>`
+- Examples: `check python syntax of app.py`
+- Also understood: `python syntax check <file>`, `is <file> valid python`, `check syntax of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Parses the file with Python's ast module, which reads the code but never executes it, and writes no __pycache__ folder. The file is read as UTF-8.
+- The line it runs (PowerShell): `& python -c 'import ast,sys; ast.parse(open(sys.argv[1],encoding=''utf-8'').read(),sys.argv[1]); print(''Syntax is valid.'')' <file>`
+- Needs `python` to be installed.
+
+### env file keys
+
+Lists the variable names defined in an .env file. The values are never shown.
+
+- How to type it: `env keys in <file>`
+- Examples: `env keys in .env`, `keys in env file .env.example`
+- Also understood: `env keys in <file>`, `keys in env file <file>`, `names in env file <file>`, `variable names in <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file line by line and prints only the name before the first = sign on each KEY=value line, including lines that start with export. Values, comments and blank lines are not printed, so the output is safe to share.
+- The line it runs (PowerShell): `$k = @(Get-Content -LiteralPath <file> | ForEach-Object { if ($_ -match '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=') { $Matches[1] } }); if ($k.Count) { $k } else { 'No KEY=value lines were found in this file.' }`
+
+### compare env keys
+
+Compares two .env files and lists the variable names that only one of them defines. Values are never shown.
+
+- How to type it: `compare env keys in <file> and <other file>`
+- Examples: `compare env keys in .env and .env.example`
+- Also understood: `compare keys of <file> and <other>`, `env keys missing between <file> and <other>`
+- Safety: Safe. Runs straight away.
+- In Windows: Collects the KEY names of both files the same way as `env keys in`, then prints the names missing from each side. The usual use is checking a real .env against the shared .env.example before a deploy.
+- The line it runs (PowerShell): `function Get-EnvKeys($p) { @(Get-Content -LiteralPath $p | ForEach-Object { if ($_ -match '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=') { $Matches[1] } } | Sort-Object -Unique) }; $a = Get-EnvKeys <file>; $b = Get-EnvKeys <other>; $x = @($a | Where-Object { $b -notcontains $_ }); $y = @($b | Where-Object { $a -notcontains $_ }); if ($x.Count -eq 0 -and $y.Count -eq 0) { 'Both files define the same keys.' } else { if ($x.Count) { 'Only in ' + <file> + ':'; $x }; if ($y.Count) { 'Only in ' + <other> + ':'; $y } }`
+
+### decode jwt
+
+Reads the header and payload of a JSON Web Token and prints them as readable JSON. The signature is not checked.
+
+- How to type it: `decode jwt <token>`
+- Examples: `decode jwt eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature`
+- Also understood: `jwt decode <token>`, `read jwt <token>`, `show jwt <token>`
+- Safety: Safe. Runs straight away.
+- In Windows: Splits the token at its dots, decodes the first two parts from Base64url and prints them. This only reads the token on this PC: it does not prove the token is genuine, unexpired or meant for you, and the claims inside can be sensitive, so treat the output like the token itself.
+- The line it runs (PowerShell): `$p = (<token>).Split('.'); if ($p.Count -ne 3) { 'This does not look like a JWT: it must have three parts separated by dots.' } else { foreach ($i in 0,1) { $s = $p[$i].Replace('-','+').Replace('_','/'); while ($s.Length % 4) { $s += '=' }; $j = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($s)); if ($i -eq 0) { 'Header:' } else { 'Payload:' }; $j | ConvertFrom-Json | ConvertTo-Json -Depth 10 }; 'The signature was not checked. This only reads the token; it does not prove the token is genuine or still valid.' }`
+
+### details of process id
+
+Shows what one running process is: program name, start time, memory use, file path and the full command line it was started with.
+
+- How to type it: `details of process id <number>`
+- Examples: `details of process id 12345`, `command line of process id 8080`
+- Also understood: `process id <pid> details`, `command line of process id <pid>`, `what is process id <pid>`
+- Safety: Safe. Runs straight away.
+- In Windows: Asks Windows for the process with that ID through Win32_Process. The command line shows the arguments the program was started with, which is how you tell several node or python processes apart; for system processes it can be empty without administrator rights.
+- The line it runs (PowerShell): `$c = Get-CimInstance Win32_Process -Filter ('ProcessId = ' + <pid>); if (-not $c) { 'No running process has id ' + <pid> + '.' } else { [pscustomobject]@{ Id = $c.ProcessId; Name = $c.Name; Started = $c.CreationDate; MemoryMB = [math]::Round($c.WorkingSetSize / 1MB, 1); Path = $c.ExecutablePath; CommandLine = $c.CommandLine } | Format-List }`
+
+### long lines in file
+
+Lists the lines of a file that are longer than 120 characters, with their line numbers and lengths.
+
+- How to type it: `long lines in <file>`
+- Examples: `long lines in app.js`
+- Also understood: `long lines in <file>`, `lines over 120 characters in <file>`, `check line length of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file line by line and reports every line over 120 characters. A tab counts as one character, however wide it looks in an editor.
+- The line it runs (PowerShell): `$n = 0; $long = @(); Get-Content -LiteralPath <file> | ForEach-Object { $n++; if ($_.Length -gt 120) { $long += 'Line ' + $n + ': ' + $_.Length + ' characters' } }; if ($long.Count) { $long; [string]$long.Count + ' line(s) over 120 characters, out of ' + $n + ' checked.' } else { 'No line is over 120 characters (' + $n + ' lines checked).' }`
+
+### open current folder in vs code
+
+Opens the current folder as a workspace in Visual Studio Code.
+
+- How to type it: `open current folder in vs code`
+- Examples: `open current folder in vs code`, `vs code here`
+- Also understood: `open this folder in vs code`, `open project in vs code`, `vs code here`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `code .` in the current folder. Nothing in the folder changes until you edit and save a file, and Visual Studio Code still asks before trusting a new workspace.
+- The line it runs (cmd): `code .`
+- Needs `code` to be installed.
+
+### schema of sqlite database
+
+Prints the table and index definitions stored in a SQLite database file.
+
+- How to type it: `schema of sqlite database <file>`
+- Examples: `schema of sqlite database app.db`
+- Also understood: `sqlite schema of <file>`, `tables and schema in <file>`, `structure of database <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs the sqlite3 tool with its .schema command on the file. The file is only read; an empty answer means the database holds no tables yet.
+- The line it runs (cmd): `sqlite3 <file> .schema`
+- Needs `sqlite3` to be installed.
+
+### rust project check
+
+Checks the Rust project in the current folder for compile errors without producing the final program.
+
+- How to type it: `rust project check`
+- Examples: `rust project check`
+- Also understood: `check rust project`, `check this rust project`, `cargo check`
+- Safety: **Caution.** Asks yes or no first. This compiles the project and its dependencies for checking, writes build files into the target folder, and runs any build scripts the project and its dependencies contain, so run it only in projects you trust.
+- In Windows: Runs `cargo check` in the current folder. It type-checks and borrow-checks the code faster than a full build because no final program is linked.
+- The line it runs (cmd): `cargo check`
+- Needs `cargo` to be installed.
+
+## System deep settings
+
+Dark mode, file extensions, clipboard history, taskbar, long paths and core isolation.
+
+### dark mode on
+
+Switches Windows apps and the Windows shell (Start, taskbar and Settings) to dark mode for your account.
+
+- How to type it: `dark mode on`
+- Examples: `dark mode on`
+- Also understood: `turn on dark mode`, `enable dark mode`, `switch to dark mode`
+- Safety: **Caution.** Asks yes or no first. This switches your account to dark mode straight away. Apps that follow the Windows theme change colour at once; apps with their own theme setting keep theirs.
+- In Windows: Sets `AppsUseLightTheme` and `SystemUsesLightTheme` to 0 under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same values Settings > Personalization > Colors writes. The colour settings command opens that page instead.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name AppsUseLightTheme -Value 0; Set-ItemProperty -LiteralPath $p -Name SystemUsesLightTheme -Value 0; 'Dark mode is on for apps and for Windows. An app that keeps its own theme is unchanged.';`
+
+### light mode on
+
+Switches Windows apps and the Windows shell (Start, taskbar and Settings) to light mode for your account.
+
+- How to type it: `light mode on`
+- Examples: `light mode on`
+- Also understood: `turn on light mode`, `enable light mode`, `switch to light mode`
+- Safety: **Caution.** Asks yes or no first. This switches your account to light mode straight away. Apps that follow the Windows theme change colour at once; apps with their own theme setting keep theirs.
+- In Windows: Sets `AppsUseLightTheme` and `SystemUsesLightTheme` to 1 under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, the same values Settings > Personalization > Colors writes.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name AppsUseLightTheme -Value 1; Set-ItemProperty -LiteralPath $p -Name SystemUsesLightTheme -Value 1; 'Light mode is on for apps and for Windows. An app that keeps its own theme is unchanged.';`
+
+### show file extensions
+
+Makes File Explorer show the extension (.docx, .exe and so on) after every file name.
+
+- How to type it: `show file extensions`
+- Examples: `show file extensions`
+- Also understood: `show extensions in explorer`, `always show file extensions`, `display file extensions`
+- Safety: **Caution.** Asks yes or no first. This shows the extension after every file name in Explorer. Renaming a file then includes its extension, so changing that part by accident can stop the file opening in its usual app.
+- In Windows: Sets `HideFileExt` to 0 under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`, the same value as the View option in Explorer. Already-open Explorer windows may need reopening before they show the change.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name HideFileExt -Value 0; 'File extensions will now be shown. Reopen an Explorer window if it still hides them.';`
+
+### hide file extensions
+
+Makes File Explorer hide the extension of file types Windows knows, showing only the name.
+
+- How to type it: `hide file extensions`
+- Examples: `hide file extensions`
+- Also understood: `hide extensions in explorer`, `stop showing file extensions`, `do not show file extensions`
+- Safety: **Caution.** Asks yes or no first. This hides known file extensions in Explorer, so a program named invoice.pdf.exe can look like a PDF. Only hide them if you are sure you do not rely on extensions to spot such files.
+- In Windows: Sets `HideFileExt` to 1 under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`, the Windows default. Already-open Explorer windows may need reopening before they show the change.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name HideFileExt -Value 1; 'Known file extensions will now be hidden. Reopen an Explorer window if it still shows them.';`
+
+### show hidden files
+
+Makes File Explorer show files and folders that are marked hidden.
+
+- How to type it: `show hidden files`
+- Examples: `show hidden files`
+- Also understood: `display hidden files`, `reveal hidden files in explorer`
+- Safety: **Caution.** Asks yes or no first. This shows hidden files and folders in Explorer, including ones Windows and apps keep out of sight on purpose. Deleting or renaming those can break the app that owns them.
+- In Windows: Sets `Hidden` to 1 under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`. Protected operating system files stay hidden; that is a separate Explorer option this command does not touch.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name Hidden -Value 1; 'Hidden files and folders will now be shown. Protected operating system files stay hidden.';`
+
+### hide hidden files
+
+Makes File Explorer hide files and folders that are marked hidden again.
+
+- How to type it: `hide hidden files`
+- Examples: `hide hidden files`
+- Also understood: `stop showing hidden files`, `do not show hidden files`
+- Safety: **Caution.** Asks yes or no first. This hides hidden files and folders in Explorer again. Nothing is deleted; the files are only taken out of sight, so a folder you were working in may seem to vanish from its parent.
+- In Windows: Sets `Hidden` to 2 under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`, the Windows default. The hide file command marks one file hidden; this command controls whether Explorer displays such files.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name Hidden -Value 2; 'Hidden files and folders will now be hidden again. Nothing was deleted.';`
+
+### clipboard history on
+
+Turns on clipboard history, so Win+V shows a list of things you copied earlier instead of only the latest one.
+
+- How to type it: `clipboard history on`
+- Examples: `clipboard history on`
+- Also understood: `turn on clipboard history`, `enable clipboard history`, `keep clipboard history`
+- Safety: **Caution.** Asks yes or no first. This keeps a history of what you copy, including anything sensitive, until you clear it with Win+V. Anyone using your signed-in account can open that list.
+- In Windows: Sets `EnableClipboardHistory` to 1 under `HKCU\Software\Microsoft\Clipboard`, the same switch as Settings > System > Clipboard. Syncing that history to your other devices is a separate switch on that page.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Clipboard'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name EnableClipboardHistory -Value 1; 'Clipboard history is on. Press Win+V to see what you have copied.';`
+
+### clipboard history off
+
+Turns off clipboard history, so only the most recent copied item is kept.
+
+- How to type it: `clipboard history off`
+- Examples: `clipboard history off`
+- Also understood: `turn off clipboard history`, `disable clipboard history`, `stop keeping clipboard history`
+- Safety: **Caution.** Asks yes or no first. This turns clipboard history off, so Win+V no longer offers earlier copied items. Clear the existing list in Settings if it holds anything sensitive.
+- In Windows: Sets `EnableClipboardHistory` to 0 under `HKCU\Software\Microsoft\Clipboard`, the same switch as Settings > System > Clipboard. The clear clipboard command empties the current clipboard; this command stops the history being kept.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Clipboard'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name EnableClipboardHistory -Value 0; 'Clipboard history is off. Only the latest copied item is kept.';`
+
+### taskbar align left
+
+Moves the Start button and taskbar icons to the left end of the taskbar on Windows 11.
+
+- How to type it: `taskbar align left`
+- Examples: `taskbar align left`
+- Also understood: `align taskbar left`, `move taskbar icons left`, `taskbar icons on left`
+- Safety: **Caution.** Asks yes or no first. This moves the Start button and pinned icons to the left of the taskbar. It is a Windows 11 setting; on Windows 10 the value is written but nothing visibly changes.
+- In Windows: Sets `TaskbarAl` to 0 under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`, the same value as Settings > Personalization > Taskbar > Taskbar behaviors > Taskbar alignment.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name TaskbarAl -Value 0; 'Taskbar alignment is set to left. It takes effect on Windows 11; sign out and back in if the icons do not move.';`
+
+### taskbar align centre
+
+Centres the Start button and taskbar icons on the taskbar on Windows 11.
+
+- How to type it: `taskbar align centre`
+- Examples: `taskbar align centre`
+- Also understood: `taskbar align center`, `align taskbar centre`, `centre taskbar icons`
+- Safety: **Caution.** Asks yes or no first. This centres the Start button and pinned icons on the taskbar, so their position shifts as apps open and close. It is a Windows 11 setting; on Windows 10 nothing visibly changes.
+- In Windows: Sets `TaskbarAl` to 1 under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`, the Windows 11 default and the same value Settings > Personalization > Taskbar writes.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name TaskbarAl -Value 1; 'Taskbar alignment is set to centre. It takes effect on Windows 11; sign out and back in if the icons do not move.';`
+
+### search highlights off
+
+Turns off the changing Search highlights picture and text in the Windows search box.
+
+- How to type it: `search highlights off`
+- Examples: `search highlights off`
+- Also understood: `turn off search highlights`, `disable search highlights`, `hide search highlights`
+- Safety: **Caution.** Asks yes or no first. This turns off the Search highlights picture in the search box, leaving a plain search box. Searching itself, and what it finds, are unchanged.
+- In Windows: Sets `IsDynamicSearchBoxEnabled` to 0 under `HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings`, the value behind the Show search highlights switch in Settings > Privacy & security > Search permissions. Sign out and back in if the picture stays.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name IsDynamicSearchBoxEnabled -Value 0; 'Search highlights are off. Sign out and back in if the picture is still in the search box.';`
+
+### long paths status
+
+Shows whether Windows allows file paths longer than the old 260-character limit for apps that support them.
+
+- How to type it: `long paths status`
+- Examples: `long paths status`
+- Also understood: `are long paths enabled`, `long path support status`, `is long path support on`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `LongPathsEnabled` under `HKLM\SYSTEM\CurrentControlSet\Control\FileSystem`. A missing value means the Windows default, which is off. Even when it is on, an app must declare support before it can use paths past 260 characters.
+- The line it runs (PowerShell): `$p = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -ErrorAction SilentlyContinue; if ($null -eq $p -or $null -eq $p.PSObject.Properties['LongPathsEnabled']) { 'Long path support is not set, so the Windows default applies: off.' } elseif ($p.LongPathsEnabled -eq 1) { 'Long path support is on. Apps must still declare support to use paths past 260 characters.' } else { 'Long path support is off.' }`
+
+### long paths on
+
+Turns on support for file paths longer than 260 characters, for apps that declare support for them.
+
+- How to type it: `long paths on`
+- Examples: `long paths on`
+- Also understood: `turn on long paths`, `enable long paths`, `enable long path support`
+- Safety: **Caution.** Asks yes or no first. This changes a machine-wide Windows setting with administrator rights. It only helps apps built for long paths, and very deep folders it allows can still confuse older apps, backup tools and Explorer itself.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Sets `LongPathsEnabled` to 1 under `HKLM\SYSTEM\CurrentControlSet\Control\FileSystem` in an administrator window, the same value as the Enable Win32 long paths policy. Restart apps, or the PC, before expecting them to notice.
+- The line it runs (PowerShell): `$p = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'; Set-ItemProperty -LiteralPath $p -Name LongPathsEnabled -Value 1; 'Long path support is on. Restart apps that need it; only apps built for long paths can use them.';`
+
+### developer mode status
+
+Shows whether Developer Mode is switched on, which lets you sideload apps and create symbolic links without administrator rights.
+
+- How to type it: `developer mode status`
+- Examples: `developer mode status`
+- Also understood: `is developer mode on`, `developer mode enabled`, `check developer mode`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `AllowDevelopmentWithoutDevLicense` under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock`. A missing value means Developer Mode was never switched on. The switch itself is in Settings > System > For developers.
+- The line it runs (PowerShell): `$p = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -ErrorAction SilentlyContinue; if ($null -eq $p -or $null -eq $p.PSObject.Properties['AllowDevelopmentWithoutDevLicense']) { 'Developer Mode is not switched on (the setting has never been set).' } elseif ($p.AllowDevelopmentWithoutDevLicense -eq 1) { 'Developer Mode is on.' } else { 'Developer Mode is off.' }`
+
+### reserved storage status
+
+Shows whether Windows is reserving disk space so updates and temporary files always have room.
+
+- How to type it: `reserved storage status`
+- Examples: `reserved storage status`
+- Also understood: `is reserved storage on`, `reserved storage state`, `check reserved storage`
+- Safety: **Caution.** Asks yes or no first. This only reads the reserved storage state and changes nothing, but the Windows servicing tool that reports it needs administrator rights, so a permission prompt appears first.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `dism /Online /Get-ReservedStorageState`. Reserved storage is typically around 7 GB held back from the system drive for updates, apps, temporary files and caches.
+- The line it runs (cmd): `dism /Online /Get-ReservedStorageState`
+
+### reserved storage off
+
+Stops Windows reserving disk space for updates, freeing that space on the system drive.
+
+- How to type it: `reserved storage off`
+- Examples: `reserved storage off`
+- Also understood: `turn off reserved storage`, `disable reserved storage`, `free reserved storage`
+- Safety: **Caution.** Asks yes or no first. This releases the space Windows holds back for updates, typically around 7 GB. On a nearly full drive a future update may then fail for lack of room until you free space by hand.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `dism /Online /Set-ReservedStorageState /State:Disabled` in an administrator window. Windows may turn reserved storage back on after a major update, so check the status again if the space disappears.
+- The line it runs (cmd): `dism /Online /Set-ReservedStorageState /State:Disabled`
+
+### gpu scheduling status
+
+Shows whether hardware-accelerated GPU scheduling is configured, which lets the graphics card manage its own video memory scheduling.
+
+- How to type it: `gpu scheduling status`
+- Examples: `gpu scheduling status`
+- Also understood: `is gpu scheduling on`, `hardware gpu scheduling status`, `check gpu scheduling`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `HwSchMode` under `HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers`: 2 means on, 1 means off, and a missing value means the driver default. The graphics card command names the card; this reports the scheduling mode.
+- The line it runs (PowerShell): `$p = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue; if ($null -eq $p -or $null -eq $p.PSObject.Properties['HwSchMode']) { 'GPU scheduling is not set, so the graphics driver default applies.' } elseif ($p.HwSchMode -eq 2) { 'Hardware-accelerated GPU scheduling is configured on. A restart may be needed before it runs.' } elseif ($p.HwSchMode -eq 1) { 'Hardware-accelerated GPU scheduling is configured off.' } else { 'HwSchMode is set to an unexpected value: ' + $p.HwSchMode }`
+
+### memory compression status
+
+Shows whether Windows memory compression is on, which squeezes idle memory pages instead of writing them to disk.
+
+- How to type it: `memory compression status`
+- Examples: `memory compression status`
+- Also understood: `is memory compression on`, `check memory compression`, `memory compression enabled`
+- Safety: **Caution.** Asks yes or no first. This only reads the memory compression state and changes nothing, but the Windows memory agent that reports it needs administrator rights, so a permission prompt appears first.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `Get-MMAgent` and reports its `MemoryCompression` value. Compression trades processor time for memory, so it is normally on; the memory command shows how much RAM is in use, not how it is managed.
+- The line it runs (PowerShell): `$a = Get-MMAgent; if ($a.MemoryCompression) { 'Memory compression is on.' } else { 'Memory compression is off.' }`
+
+### power throttling off
+
+Stops Windows slowing background work to save power, which can help long background tasks finish sooner.
+
+- How to type it: `power throttling off`
+- Examples: `power throttling off`
+- Also understood: `turn off power throttling`, `disable power throttling`, `stop power throttling`
+- Safety: **Caution.** Asks yes or no first. This turns off power throttling for the whole PC with administrator rights. Background work runs at full speed, so a laptop battery drains faster and the PC may run warmer and louder.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Sets `PowerThrottlingOff` to 1 under `HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling`, the value behind the Turn off Power Throttling policy. Restart the PC for it to apply everywhere. Delete the value, or set it to 0, to restore throttling.
+- The line it runs (PowerShell): `$p = 'HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name PowerThrottlingOff -Value 1; 'Power throttling is off. Restart the PC for it to apply everywhere.';`
+
+### set hibernate size to
+
+Sets the hibernation file to a percentage of the installed memory, between 40 and 100 percent.
+
+- How to type it: `set hibernate size to <percent>`
+- Examples: `set hibernate size to 40`, `set hibernate size to 100`
+- Also understood: `hibernate size <percent> percent`, `set hibernation file size to <percent>`, `hiberfil size <percent> percent`
+- Safety: **Caution.** Asks yes or no first. This resizes the hibernation file to <percent> percent of installed memory, as administrator. Too small a file can make hibernation and fast startup fail.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `powercfg /hibernate /size {percent}` in an administrator window after checking the number is between 40 and 100, the range Windows accepts. The hibernation file size command reports the current file; enable hibernation turns the feature itself on.
+- The line it runs (PowerShell): `$n = [int]<percent>; if ($n -lt 40 -or $n -gt 100) { 'Choose a percentage between 40 and 100. Nothing was changed.' } else { powercfg /hibernate /size $n; if ($LASTEXITCODE -eq 0) { 'The hibernation file size is set to ' + $n + ' percent of the installed memory.' } else { 'Windows refused the new size. Hibernation may be disabled; enable hibernation first.' } }`
+
+### core isolation off
+
+Turns off memory integrity, the core isolation protection that checks kernel code in a virtualised container.
+
+- How to type it: `core isolation off`
+- Examples: `core isolation off`
+- Also understood: `turn off core isolation`, `disable memory integrity`, `memory integrity off`
+- Safety: **Critical.** You must type `DISABLE` to continue. This turns off memory integrity, a real protection against malicious kernel drivers, and needs administrator rights and a restart. Turn it back on as soon as you can.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Sets `Enabled` to 0 under `HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity`, the same value as the Memory integrity switch in Windows Security > Device security > Core isolation. The memory integrity status command reports the current state.
+- The line it runs (PowerShell): `$p = 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name Enabled -Value 0; 'Memory integrity is configured off. Restart the PC for it to stop running.';`
+
+### core isolation on
+
+Turns on memory integrity, the core isolation protection that checks kernel code in a virtualised container.
+
+- How to type it: `core isolation on`
+- Examples: `core isolation on`
+- Also understood: `turn on core isolation`, `enable memory integrity`, `memory integrity on`
+- Safety: **Caution.** Asks yes or no first. This turns on memory integrity with administrator rights and needs a restart. An old or incompatible driver can then be blocked from loading, which may stop the device it drives from working.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Sets `Enabled` to 1 under `HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity`, the same value as the Memory integrity switch in Windows Security > Device security > Core isolation. Virtualisation must be enabled in the firmware for it to run.
+- The line it runs (PowerShell): `$p = 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name Enabled -Value 1; 'Memory integrity is configured on. Restart the PC for it to start running.';`
+
+### verbose logon on
+
+Makes Windows show detailed status messages while signing in and out, instead of a plain Welcome or Please wait.
+
+- How to type it: `verbose logon on`
+- Examples: `verbose logon on`
+- Also understood: `turn on verbose logon`, `enable verbose status messages`, `show detailed sign in messages`
+- Safety: **Caution.** Asks yes or no first. This changes the sign-in screen for every account on the PC, with administrator rights. The detailed messages help find a slow sign-in, but they also show service and policy names to anyone watching the screen.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Sets `VerboseStatus` to 1 under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System`, the value behind the Display highly detailed status messages policy. Set it to 0, or delete it, to return to the plain messages.
+- The line it runs (PowerShell): `$p = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Set-ItemProperty -LiteralPath $p -Name VerboseStatus -Value 1; 'Verbose sign-in messages are on from the next sign-in. Set VerboseStatus back to 0 to remove them.';`
+
+### pagefile automatic on
+
+Hands the page file size back to Windows, so it grows and shrinks the paging file as the PC needs.
+
+- How to type it: `pagefile automatic on`
+- Examples: `pagefile automatic on`
+- Also understood: `automatic page file on`, `let windows manage page file`, `page file automatic management on`
+- Safety: **Caution.** Asks yes or no first. This lets Windows manage the page file size again, with administrator rights, and needs a restart. Any fixed size set by hand is given up, so the file may grow and use more disk than the fixed setting did.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Sets `AutomaticManagedPagefile` to true on `Win32_ComputerSystem` in an administrator window, the same choice as Automatically manage paging file size in Performance Options. The page file command reports the current size and management mode.
+- The line it runs (PowerShell): `$c = Get-CimInstance Win32_ComputerSystem; if ($c.AutomaticManagedPagefile) { 'Windows already manages the page file size automatically.' } else { $c | Set-CimInstance -Property @{ AutomaticManagedPagefile = $true }; 'Windows will manage the page file size automatically. Restart the PC for it to take effect.' }`
+
+### settings search
+
+Finds the Windows Settings page for a topic written in plain words and opens the best match.
+
+- How to type it: `settings search <topic>`
+- Examples: `settings search bluetooth`, `search settings for night light`
+- Also understood: `search settings for <topic>`, `find settings for <topic>`, `open settings for <topic>`
+- Safety: Safe. Runs straight away.
+- In Windows: Matches the topic against a built-in list of Windows Settings pages and opens the best match with its ms-settings address. When nothing matches, the known topics are listed and nothing is opened.
+- The line it runs (PowerShell): `$t = <topic>.ToLower(); $pages = [ordered]@{ 'bluetooth' = 'ms-settings:bluetooth'; 'wifi' = 'ms-settings:network-wifi'; 'wi-fi' = 'ms-settings:network-wifi'; 'network' = 'ms-settings:network'; 'vpn' = 'ms-settings:network-vpn'; 'proxy' = 'ms-settings:network-proxy'; 'display' = 'ms-settings:display'; 'night light' = 'ms-settings:nightlight'; 'sound' = 'ms-settings:sound'; 'volume' = 'ms-settings:sound'; 'microphone' = 'ms-settings:privacy-microphone'; 'camera' = 'ms-settings:privacy-webcam'; 'mouse' = 'ms-settings:mousetouchpad'; 'touchpad' = 'ms-settings:mousetouchpad'; 'keyboard' = 'ms-settings:keyboard'; 'typing' = 'ms-settings:typing'; 'printer' = 'ms-settings:printers'; 'battery' = 'ms-settings:batterysaver'; 'power' = 'ms-settings:powersleep'; 'sleep' = 'ms-settings:powersleep'; 'storage' = 'ms-settings:storagesense'; 'apps' = 'ms-settings:appsfeatures'; 'default apps' = 'ms-settings:defaultapps'; 'startup' = 'ms-settings:startupapps'; 'notifications' = 'ms-settings:notifications'; 'focus' = 'ms-settings:quiethours'; 'privacy' = 'ms-settings:privacy'; 'location' = 'ms-settings:privacy-location'; 'accounts' = 'ms-settings:yourinfo'; 'sign in' = 'ms-settings:signinoptions'; 'windows update' = 'ms-settings:windowsupdate'; 'update' = 'ms-settings:windowsupdate'; 'recovery' = 'ms-settings:recovery'; 'backup' = 'ms-settings:backup'; 'accessibility' = 'ms-settings:easeofaccess'; 'magnifier' = 'ms-settings:easeofaccess-magnifier'; 'language' = 'ms-settings:regionlanguage'; 'region' = 'ms-settings:regionformatting'; 'date' = 'ms-settings:dateandtime'; 'time' = 'ms-settings:dateandtime'; 'wallpaper' = 'ms-settings:personalization-background'; 'theme' = 'ms-settings:themes'; 'colours' = 'ms-settings:colors'; 'colors' = 'ms-settings:colors'; 'taskbar' = 'ms-settings:taskbar'; 'start menu' = 'ms-settings:personalization-start'; 'lock screen' = 'ms-settings:lockscreen'; 'gaming' = 'ms-settings:gaming-gamebar'; 'game bar' = 'ms-settings:gaming-gamebar'; 'clipboard' = 'ms-settings:clipboard'; 'sharing' = 'ms-settings:crossdevice'; 'phone' = 'ms-settings:mobile-devices'; 'about' = 'ms-settings:about' }; $hit = $null; foreach ($k in $pages.Keys) { if ($t -eq $k -or $t.Contains($k) -or $k.Contains($t)) { $hit = $k; break } }; if ($hit) { Start-Process $pages[$hit]; 'Opened the Settings page for ' + $hit + '.' } else { 'No Settings page is known for that topic. Known topics include: ' + (($pages.Keys | Select-Object -First 20) -join ', ') + ', and more.' }`
+
+### check windows health
+
+Shows one readable health report: free disk space, restart waiting, Defender, last update, device problems and battery.
+
+- How to type it: `check windows health`
+- Examples: `check windows health`
+- Also understood: `windows health`, `health check`, `health report`, `is windows healthy`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads free space on the Windows drive, the restart-waiting registry marks, Defender status, the newest installed update, devices reporting problems and battery charge. Nothing is changed and no scan is started.
+- The line it runs (PowerShell): `$d = Get-CimInstance Win32_LogicalDisk -Filter ('DeviceID=' + [char]39 + $env:SystemDrive + [char]39); 'Windows drive ' + $env:SystemDrive + ' free: ' + [math]::Round($d.FreeSpace / 1GB, 1) + ' GB of ' + [math]::Round($d.Size / 1GB, 1) + ' GB.'; $reboot = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'); 'Restart waiting: ' + $(if ($reboot) { 'yes, restart when convenient.' } else { 'no.' }); try { $m = Get-MpComputerStatus -ErrorAction Stop; 'Defender: antivirus ' + $(if ($m.AntivirusEnabled) { 'on' } else { 'OFF' }) + ', real-time protection ' + $(if ($m.RealTimeProtectionEnabled) { 'on' } else { 'OFF' }) + ', definitions updated ' + $m.AntivirusSignatureLastUpdated + '.' } catch { 'Defender status could not be read.' }; $u = Get-HotFix -ErrorAction SilentlyContinue | Sort-Object InstalledOn -Descending | Select-Object -First 1; if ($u) { 'Newest installed update: ' + $u.HotFixID + ' on ' + $u.InstalledOn.ToString('yyyy-MM-dd') + '.' }; $bad = @(Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne 'OK' }); 'Devices reporting problems: ' + $bad.Count + $(if ($bad.Count) { ' (' + (($bad | Select-Object -First 5).FriendlyName -join ', ') + ')' } else { '.' }); $b = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1; if ($b) { 'Battery charge: ' + $b.EstimatedChargeRemaining + ' percent.' } else { 'No battery reported (desktop PC).' }`
+
+### keep pc awake
+
+Keeps the PC and screen awake for the number of minutes you name, then lets it sleep normally again.
+
+- How to type it: `keep pc awake <minutes> minutes`
+- Examples: `keep pc awake 60 minutes`, `keep awake 30 minutes`
+- Also understood: `keep awake <minutes> minutes`, `stay awake <minutes> minutes`
+- Safety: **Caution.** Asks yes or no first. This keeps the PC and screen awake for <minutes> minutes, using more power, and this tab stays busy until the time is over or you press Ctrl+C. Windows sleep settings themselves are not changed.
+- In Windows: Presses the Scroll Lock key twice a minute from this tab, which Windows counts as activity, so the PC and screen stay awake. Pressing Ctrl+C ends it early.
+- The line it runs (PowerShell): `$m = [int]<minutes>; if ($m -lt 1 -or $m -gt 1440) { 'Type a number of minutes from 1 to 1440. Nothing was changed.' } else { $w = New-Object -ComObject WScript.Shell; 'Keeping this PC awake for ' + $m + ' minutes. Press Ctrl+C to stop early.'; $end = (Get-Date).AddMinutes($m); while ((Get-Date) -lt $end) { $w.SendKeys('{SCROLLLOCK}'); Start-Sleep -Milliseconds 200; $w.SendKeys('{SCROLLLOCK}'); Start-Sleep -Seconds 59 }; 'Awake time over. Normal sleep settings apply again.' }`
+
+## Network and security checks
+
+Encrypted DNS, TLS, SMB, remote access, Defender cloud and firewall detail.
+
+### dns over https status
+
+Shows whether Windows is set to encrypt DNS lookups with DNS over HTTPS (DoH) for known DNS servers.
+
+- How to type it: `dns over https status`
+- Examples: `dns over https status`
+- Also understood: `dns over https`, `doh status`, `is dns encrypted`, `encrypted dns status`, `secure dns status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the EnableAutoDoh value under the Dnscache service key and, when this Windows version provides it, the list of DNS servers Windows knows can do DNS over HTTPS with `Get-DnsClientDohServerAddress`. This is the Windows setting; a browser can still use its own encrypted DNS separately. Nothing is changed.
+- The line it runs (PowerShell): `$v = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters' -ErrorAction SilentlyContinue).EnableAutoDoh; $s = if ($v -eq 2) { 'On: Windows automatically uses DNS over HTTPS with DNS servers it knows support it.' } elseif ($v -eq 0) { 'Off: automatic DNS over HTTPS is disabled.' } elseif ($null -eq $v) { 'Not set in the registry, so the Windows default applies (automatic DNS over HTTPS for known servers on current Windows 11).' } else { 'Set to ' + $v + ', which is not a value this command recognises.' }; Write-Output $s; if (Get-Command Get-DnsClientDohServerAddress -ErrorAction SilentlyContinue) { $known = @(Get-DnsClientDohServerAddress -ErrorAction SilentlyContinue); Write-Output ('DNS servers Windows knows can do DNS over HTTPS: ' + $known.Count); $known | Select-Object ServerAddress, AllowFallbackToUdp, AutoUpgrade | Format-Table -AutoSize }`
+
+### tls versions enabled
+
+Shows which TLS versions Windows allows for programs that use the built-in secure connection support (SCHANNEL), for outgoing and incoming connections.
+
+- How to type it: `tls versions enabled`
+- Examples: `tls versions enabled`
+- Also understood: `tls versions`, `which tls versions are enabled`, `ssl tls versions`, `schannel protocols`, `tls protocol status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Enabled and DisabledByDefault values for TLS 1.0 to 1.3 under the SCHANNEL Protocols registry key, separately for the client side (connections this PC makes) and the server side (connections it accepts). A blank value means no setting is recorded and the Windows default for that version applies. Browsers and some programs bring their own TLS support and are not covered. Nothing is changed.
+- The line it runs (PowerShell): `$base = 'HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols'; $rows = foreach ($ver in @('TLS 1.0', 'TLS 1.1', 'TLS 1.2', 'TLS 1.3')) { foreach ($side in @('Client', 'Server')) { $p = Get-ItemProperty -Path (Join-Path $base ($ver + '\' + $side)) -ErrorAction SilentlyContinue; [pscustomobject]@{ Protocol = $ver; Side = $side; Enabled = $p.Enabled; DisabledByDefault = $p.DisabledByDefault } } }; $rows | Format-Table -AutoSize; Write-Output 'Enabled 1 = allowed, 0 = blocked. A blank value means nothing is recorded there and the Windows default applies.'`
+
+### smb signing status
+
+Shows whether this PC requires signed SMB file-sharing connections, both when it connects to shared folders and when others connect to it.
+
+- How to type it: `smb signing status`
+- Examples: `smb signing status`
+- Also understood: `smb signing`, `is smb signing required`, `file sharing signing status`
+- Safety: **Caution.** Asks yes or no first. This only reads the SMB signing settings and changes nothing. Windows keeps the server-side settings for administrators, so a permission prompt and a separate window appear.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Reads RequireSecuritySignature and EnableSecuritySignature from `Get-SmbClientConfiguration` (connections this PC makes) and `Get-SmbServerConfiguration` (connections others make to this PC) in an administrator window. Requiring signing protects shared-folder traffic from being tampered with on the network.
+- The line it runs (PowerShell): `Write-Output 'When this PC connects to shared folders (client):'; Get-SmbClientConfiguration | Select-Object RequireSecuritySignature, EnableSecuritySignature | Format-List; Write-Output 'When others connect to shared folders on this PC (server):'; Get-SmbServerConfiguration | Select-Object RequireSecuritySignature, EnableSecuritySignature | Format-List`
+
+### smb1 status
+
+Shows whether the old, unsafe SMB1 file-sharing protocol is installed on this PC, as client, as server, or both.
+
+- How to type it: `smb1 status`
+- Examples: `smb1 status`
+- Also understood: `is smb1 enabled`, `smb version 1 status`, `old smb status`
+- Safety: **Caution.** Asks yes or no first. This only reads whether the SMB1 features are installed. Windows keeps feature states for administrators, so a permission prompt and separate window appear.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Reads the state of the SMB1Protocol, SMB1Protocol-Client and SMB1Protocol-Server Windows features with `Get-WindowsOptionalFeature` in an administrator window. SMB1 is the protocol behind the WannaCry worm and should normally be absent; Disabled or DisabledWithPayloadRemoved is the safe result.
+- The line it runs (PowerShell): `$rows = foreach ($f in @('SMB1Protocol', 'SMB1Protocol-Client', 'SMB1Protocol-Server')) { $r = Get-WindowsOptionalFeature -Online -FeatureName $f -ErrorAction SilentlyContinue; if ($r) { [pscustomobject]@{ Feature = $f; State = $r.State } } else { [pscustomobject]@{ Feature = $f; State = 'Not present on this Windows version' } } }; $rows | Format-Table -AutoSize; Write-Output 'Disabled or DisabledWithPayloadRemoved is the safe result. Enabled means the old SMB1 protocol is installed.'`
+
+### remote desktop port
+
+Shows the port Remote Desktop listens on on this PC, whether Remote Desktop connections are allowed, and whether something is listening on that port now.
+
+- How to type it: `remote desktop port`
+- Examples: `remote desktop port`
+- Also understood: `rdp port`, `which port does remote desktop use`, `remote desktop listening port`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads PortNumber under the RDP-Tcp registry key (3389 unless it was changed) and fDenyTSConnections under the Terminal Server key, then checks with `Get-NetTCPConnection` whether that port is being listened on. Nothing is changed.
+- The line it runs (PowerShell): `$port = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -ErrorAction SilentlyContinue).PortNumber; if (-not $port) { $port = 3389 }; $deny = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' -ErrorAction SilentlyContinue).fDenyTSConnections; $listening = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue).Count -gt 0; [pscustomobject]@{ RemoteDesktopPort = $port; ConnectionsAllowed = ($deny -eq 0); ListeningNow = $listening } | Format-List`
+
+### winrm status
+
+Shows whether Windows Remote Management (WinRM), the service behind PowerShell remoting to this PC, is running and listening.
+
+- How to type it: `winrm status`
+- Examples: `winrm status`
+- Also understood: `windows remote management status`, `powershell remoting status`, `is winrm running`, `is powershell remoting enabled`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the WinRM service state and start type with `Get-Service` and checks whether the usual WinRM ports 5985 (HTTP) and 5986 (HTTPS) are being listened on. Listener details such as certificates are not shown. Nothing is changed.
+- The line it runs (PowerShell): `$s = Get-Service -Name WinRM -ErrorAction SilentlyContinue; if (-not $s) { Write-Output 'The WinRM service was not found on this PC.' } else { [pscustomobject]@{ Service = 'WinRM'; Status = $s.Status; StartType = $s.StartType; Listening5985 = (@(Get-NetTCPConnection -State Listen -LocalPort 5985 -ErrorAction SilentlyContinue).Count -gt 0); Listening5986 = (@(Get-NetTCPConnection -State Listen -LocalPort 5986 -ErrorAction SilentlyContinue).Count -gt 0) } | Format-List }`
+
+### ssh server status
+
+Shows whether an SSH server is installed and running on this PC, which port it is set to use, and whether that port is being listened on.
+
+- How to type it: `ssh server status`
+- Examples: `ssh server status`
+- Also understood: `sshd status`, `is ssh server running`, `openssh server status`, `ssh service status`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks for the sshd service with `Get-Service`, reads the Port line of `C:\ProgramData\ssh\sshd_config` when that file exists (22 when it does not set one), and checks whether the port is being listened on. No keys or passwords are read or shown. Nothing is changed.
+- The line it runs (PowerShell): `$s = Get-Service -Name sshd -ErrorAction SilentlyContinue; if (-not $s) { Write-Output 'No SSH server (sshd service) is installed on this PC, so nobody can sign in to it over SSH.' } else { $port = 22; $cfg = Join-Path $env:ProgramData 'ssh\sshd_config'; if (Test-Path -LiteralPath $cfg) { $m = Select-String -LiteralPath $cfg -Pattern '^\s*Port\s+(\d+)' | Select-Object -First 1; if ($m) { $port = [int]$m.Matches[0].Groups[1].Value } }; [pscustomobject]@{ Service = 'sshd'; Status = $s.Status; StartType = $s.StartType; ConfiguredPort = $port; ListeningNow = (@(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue).Count -gt 0) } | Format-List }`
+
+### listening udp ports
+
+Lists the UDP ports on this PC that programs are waiting on, with the program behind each one.
+
+- How to type it: `listening udp ports`
+- Examples: `listening udp ports`
+- Also understood: `udp ports`, `open udp ports`, `udp endpoints`, `which udp ports are open`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the UDP endpoints with `Get-NetUDPEndpoint` and adds the name of the owning program. UDP has no connections, so every endpoint shown is a program waiting for incoming UDP traffic. The first 80 are shown. Nothing is changed.
+- The line it runs (PowerShell): `$c = @(Get-NetUDPEndpoint -ErrorAction SilentlyContinue | Sort-Object LocalPort, LocalAddress); if ($c.Count -eq 0) { Write-Output 'No program is waiting on a UDP port at the moment.' } else { Write-Output ('UDP endpoints: ' + $c.Count); $c | Select-Object -First 80 LocalAddress, LocalPort, @{ Name = 'Program'; Expression = { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName } }, OwningProcess | Format-Table -AutoSize; if ($c.Count -gt 80) { Write-Output ('... and ' + ($c.Count - 80) + ' more') } }`
+
+### connections by state
+
+Counts this PC's TCP connections by state, such as listening, established and time-wait.
+
+- How to type it: `connections by state`
+- Examples: `connections by state`
+- Also understood: `tcp connections by state`, `connection states`, `count connections by state`, `tcp state counts`
+- Safety: Safe. Runs straight away.
+- In Windows: Groups every TCP connection from `Get-NetTCPConnection` by its state and counts each group, largest first. A large number stuck in TimeWait or CloseWait can point at a program that opens connections carelessly. Nothing is changed.
+- The line it runs (PowerShell): `$c = @(Get-NetTCPConnection -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { Write-Output 'No TCP connections were found.' } else { $c | Group-Object State | Sort-Object Count -Descending | Select-Object @{ Name = 'State'; Expression = { $_.Name } }, Count | Format-Table -AutoSize; Write-Output ('Total TCP connections: ' + $c.Count) }`
+
+### busiest remote addresses
+
+Lists the remote addresses this PC has the most established TCP connections to right now.
+
+- How to type it: `busiest remote addresses`
+- Examples: `busiest remote addresses`
+- Also understood: `top remote addresses`, `most connections to`, `which addresses am i connected to most`, `top talkers`
+- Safety: Safe. Runs straight away.
+- In Windows: Groups the established TCP connections from `Get-NetTCPConnection` by remote address and lists the 15 addresses with the most connections. Windows does not keep a byte count per connection, so this counts connections, not how much data each address transferred. Nothing is changed.
+- The line it runs (PowerShell): `$c = @(Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue); if ($c.Count -eq 0) { Write-Output 'There are no established TCP connections at the moment.' } else { $c | Group-Object RemoteAddress | Sort-Object Count -Descending | Select-Object -First 15 @{ Name = 'RemoteAddress'; Expression = { $_.Name } }, @{ Name = 'Connections'; Expression = { $_.Count } }, @{ Name = 'RemotePorts'; Expression = { (($_.Group.RemotePort | Sort-Object -Unique) -join ', ') } } | Format-Table -AutoSize; Write-Output 'This counts connections, not data transferred; Windows keeps no byte count per connection.' }`
+
+### password ages
+
+Lists every local account with how many days ago its password was last set, oldest first. Passwords themselves are never shown.
+
+- How to type it: `password ages`
+- Examples: `password ages`
+- Also understood: `password age of all accounts`, `how old are the passwords`, `oldest passwords`, `password last set for all users`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the local accounts with `Get-LocalUser` and works out the age of each password from PasswordLastSet. Microsoft accounts and domain accounts follow their own password rules and are not listed. Nothing is changed.
+- The line it runs (PowerShell): `$now = Get-Date; Get-LocalUser | Select-Object Name, Enabled, PasswordLastSet, @{ Name = 'AgeDays'; Expression = { if ($_.PasswordLastSet) { [int]($now - $_.PasswordLastSet).TotalDays } else { 'Never set' } } }, @{ Name = 'PasswordExpires'; Expression = { if ($_.PasswordExpires) { $_.PasswordExpires } else { 'Never, or no expiry is set' } } } | Sort-Object @{ Expression = { if ($_.AgeDays -is [int]) { $_.AgeDays } else { -1 } }; Descending = $true } | Format-Table -AutoSize`
+
+### audit policy summary
+
+Shows which kinds of events Windows is set to record in the security log, such as sign-ins and account changes.
+
+- How to type it: `audit policy summary`
+- Examples: `audit policy summary`
+- Also understood: `audit policy`, `security auditing status`, `what is audited`, `advanced audit policy`
+- Safety: **Caution.** Asks yes or no first. This only reads the audit policy and changes nothing. Windows keeps the audit policy for administrators, so a permission prompt and a separate window appear.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `auditpol /get /category:*` in an administrator window, which lists every audit subcategory with whether success, failure, both or neither is recorded. Categories set to No Auditing leave no trace in the security log.
+- The line it runs (PowerShell): `auditpol /get /category:*`
+
+### bitlocker recovery key presence
+
+Shows for each drive whether a BitLocker recovery key protector exists, without ever showing the recovery key itself.
+
+- How to type it: `bitlocker recovery key presence`
+- Examples: `bitlocker recovery key presence`
+- Also understood: `is there a bitlocker recovery key`, `recovery key exists`, `bitlocker key protectors`, `does drive have recovery key`
+- Safety: **Caution.** Asks yes or no first. This only counts the key protectors of each drive; the recovery key itself is never shown. Windows protects these details, so it asks for administrator permission and shows the result in a separate window.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Reads each drive with `Get-BitLockerVolume` in an administrator window and reports the types of its key protectors and how many of them are recovery password protectors. The recovery password value is never selected or printed, so nothing secret reaches the screen.
+- The line it runs (PowerShell): `$volumes = @(Get-BitLockerVolume -ErrorAction SilentlyContinue); if ($volumes.Count -eq 0) { Write-Output 'No BitLocker volumes were reported on this PC.' } else { $volumes | Select-Object MountPoint, VolumeStatus, ProtectionStatus, @{ Name = 'RecoveryKeyProtectors'; Expression = { @($_.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' }).Count } }, @{ Name = 'ProtectorTypes'; Expression = { (($_.KeyProtector | ForEach-Object { $_.KeyProtectorType } | Sort-Object -Unique) -join ', ') } } | Format-Table -AutoSize; Write-Output 'Only the presence of a recovery key protector is shown. The recovery key itself is never printed by this command.' }`
+
+### defender cloud protection
+
+Shows whether Microsoft Defender cloud-delivered protection is on and how strongly it blocks suspicious files.
+
+- How to type it: `defender cloud protection`
+- Examples: `defender cloud protection`
+- Also understood: `cloud delivered protection`, `cloud protection status`, `is defender cloud protection on`, `maps reporting status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads MAPSReporting, CloudBlockLevel and CloudExtendedTimeout from `Get-MpPreference`. MAPSReporting is the cloud protection switch: 0 off, 1 basic, 2 advanced. Nothing is changed.
+- The line it runs (PowerShell): `$p = Get-MpPreference; $maps = switch ([int]$p.MAPSReporting) { 0 { 'Off' } 1 { 'Basic' } 2 { 'Advanced' } default { 'Unknown (' + $p.MAPSReporting + ')' } }; $block = switch ([int]$p.CloudBlockLevel) { 0 { 'Default' } 1 { 'Moderate' } 2 { 'High' } 3 { 'High plus' } 4 { 'Zero tolerance' } default { 'Unknown (' + $p.CloudBlockLevel + ')' } }; [pscustomobject]@{ CloudProtection = $maps; CloudBlockLevel = $block; CloudExtendedTimeoutSeconds = $p.CloudExtendedTimeout } | Format-List`
+
+### defender sample submission
+
+Shows whether Microsoft Defender may send suspicious files to Microsoft automatically for analysis.
+
+- How to type it: `defender sample submission`
+- Examples: `defender sample submission`
+- Also understood: `sample submission status`, `automatic sample submission`, `does defender send samples`, `submit samples consent`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads SubmitSamplesConsent from `Get-MpPreference`: 0 always ask first, 1 send safe samples automatically, 2 never send, 3 send all samples automatically. Nothing is changed and no file is sent by this command.
+- The line it runs (PowerShell): `$p = Get-MpPreference; $s = switch ([int]$p.SubmitSamplesConsent) { 0 { 'Always ask first' } 1 { 'Send safe samples automatically' } 2 { 'Never send' } 3 { 'Send all samples automatically' } default { 'Unknown (' + $p.SubmitSamplesConsent + ')' } }; [pscustomobject]@{ SampleSubmission = $s } | Format-List`
+
+### tamper protection status
+
+Shows whether Defender tamper protection is on, which stops other programs from turning Defender settings off.
+
+- How to type it: `tamper protection status`
+- Examples: `tamper protection status`
+- Also understood: `is tamper protection on`, `defender tamper protection`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads IsTamperProtected from `Get-MpComputerStatus`. When tamper protection is on, Defender settings can only be changed in the Windows Security app, not by other programs or scripts. Nothing is changed.
+- The line it runs (PowerShell): `$s = Get-MpComputerStatus; if ($s.IsTamperProtected) { Write-Output 'Tamper protection is on. Defender settings can only be changed in the Windows Security app.' } else { Write-Output 'Tamper protection is off. Other programs could change Defender settings; consider turning it on in Windows Security > Virus & threat protection > Manage settings.' }`
+
+### firewall profiles detail
+
+Shows the detailed settings of each firewall profile: default actions for incoming and outgoing traffic, notifications and logging.
+
+- How to type it: `firewall profiles detail`
+- Examples: `firewall profiles detail`
+- Also understood: `firewall profile details`, `firewall default actions`, `firewall profile settings detail`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the domain, private and public profiles with `Get-NetFirewallProfile`, including the default inbound and outbound actions and whether blocked and allowed connections are logged. Nothing is changed.
+- The line it runs (PowerShell): `Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction, AllowInboundRules, NotifyOnListen, LogBlocked, LogAllowed, LogMaxSizeKilobytes | Format-Table -AutoSize`
+
+### inbound firewall rules count
+
+Counts the inbound firewall rules by whether they are enabled and whether they allow or block.
+
+- How to type it: `inbound firewall rules count`
+- Examples: `inbound firewall rules count`
+- Also understood: `how many inbound firewall rules`, `count inbound firewall rules`, `firewall rules count`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads every inbound rule with `Get-NetFirewallRule -Direction Inbound` and counts them grouped by enabled state and action. A large number of enabled allow rules means many programs can accept incoming connections. Nothing is changed.
+- The line it runs (PowerShell): `$rules = @(Get-NetFirewallRule -Direction Inbound -ErrorAction SilentlyContinue); if ($rules.Count -eq 0) { Write-Output 'No inbound firewall rules were found.' } else { $rules | Group-Object Enabled, Action | Sort-Object Name | Select-Object @{ Name = 'EnabledAndAction'; Expression = { $_.Name } }, Count | Format-Table -AutoSize; Write-Output ('Total inbound rules: ' + $rules.Count) }`
+
+### recent blocked connections
+
+Shows the most recent incoming connections that Windows blocked, from the security log, when that auditing is switched on.
+
+- How to type it: `recent blocked connections`
+- Examples: `recent blocked connections`
+- Also understood: `blocked connections log`, `what connections were blocked`, `recently blocked connections`
+- Safety: **Caution.** Asks yes or no first. This only reads the security log and changes nothing. Windows keeps the security log for administrators, so a permission prompt and a separate window appear.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Reads the last 20 event 5152 entries (Windows Filtering Platform blocked a packet) from the security log with `Get-WinEvent` in an administrator window. These events exist only when the Filtering Platform Connection audit subcategory is switched on; an empty result usually means that auditing is off, not that nothing was ever blocked.
+- The line it runs (PowerShell): `$events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 5152 } -MaxEvents 20 -ErrorAction SilentlyContinue); if ($events.Count -eq 0) { Write-Output 'No blocked-connection events (5152) were found in the security log. That auditing is probably switched off; use `audit policy summary` to check the Filtering Platform Connection subcategory.' } else { $events | Select-Object TimeCreated, @{ Name = 'FirstLine'; Expression = { ($_.Message -split '\r?\n')[0] } } | Format-Table -AutoSize -Wrap }`
+
+### hosts backup status
+
+Shows whether a backup copy of the hosts file exists beside it, and when each backup was made.
+
+- How to type it: `hosts backup status`
+- Examples: `hosts backup status`
+- Also understood: `hosts file backup status`, `is there a hosts backup`, `hosts bak status`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks beside `C:\Windows\System32\drivers\etc\hosts` for hosts.bak (the copy made when an entry is added or removed) and any timestamped hosts backups, and shows their dates and sizes. The files are only listed, never opened or changed.
+- The line it runs (PowerShell): `$dir = Join-Path $env:SystemRoot 'System32\drivers\etc'; $backups = @(Get-ChildItem -LiteralPath $dir -Filter 'hosts*.bak*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending); if ($backups.Count -eq 0) { Write-Output 'No backup of the hosts file was found beside it. Use `backup hosts file` to make one before editing the hosts file.' } else { $backups | Select-Object Name, LastWriteTime, @{ Name = 'SizeBytes'; Expression = { $_.Length } } | Format-Table -AutoSize }`
+
+### backup hosts file
+
+Makes a timestamped backup copy of the hosts file beside the original, without changing the hosts file itself.
+
+- How to type it: `backup hosts file`
+- Examples: `backup hosts file`
+- Also understood: `back up hosts file`, `make hosts backup`
+- Safety: **Caution.** Asks yes or no first. This copies the hosts file to a new timestamped backup beside it in the protected system folder. The hosts file itself is not changed and no backup is overwritten.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Copies `C:\Windows\System32\drivers\etc\hosts` to hosts.bak with the current date and time added to the name, in an administrator window, so every backup is kept and none is overwritten. The hosts file itself is not touched.
+- The line it runs (PowerShell): `$dir = Join-Path $env:SystemRoot 'System32\drivers\etc'; $source = Join-Path $dir 'hosts'; $target = Join-Path $dir ('hosts.bak.' + (Get-Date -Format 'yyyyMMdd-HHmmss')); Copy-Item -LiteralPath $source -Destination $target; Write-Output ('Backup made: ' + $target)`
+
+### vpn connections
+
+Lists the VPN connections set up for your account, with the server, type and whether each one is connected now.
+
+- How to type it: `vpn connections`
+- Examples: `vpn connections`
+- Also understood: `list vpn connections`, `vpn list`, `vpn status`, `which vpn is connected`, `my vpns`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the VPN connections of your account with `Get-VpnConnection` and shows the server address, tunnel type, connection state and encryption level. VPN connections set up for all users of the PC are not shown, and no user names or passwords are read. Nothing is changed.
+- The line it runs (PowerShell): `$v = @(Get-VpnConnection -ErrorAction SilentlyContinue); if ($v.Count -eq 0) { Write-Output 'No VPN connections are set up for your account.' } else { $v | Select-Object Name, ServerAddress, TunnelType, ConnectionStatus, EncryptionLevel | Format-Table -AutoSize }`
+
+### metered connection status
+
+Shows whether the current internet connection is treated as metered, roaming, or close to its data limit.
+
+- How to type it: `metered connection status`
+- Examples: `metered connection status`
+- Also understood: `is connection metered`, `metered connection`, `data limit status`, `am i roaming`
+- Safety: Safe. Runs straight away.
+- In Windows: Asks Windows for the current internet connection profile and its connection cost, the same information behind the metered connection setting in Windows Settings. Unrestricted means not metered; Fixed or Variable means Windows treats the connection as metered and holds back large downloads. Nothing is changed.
+- The line it runs (PowerShell): `$profile = [Windows.Networking.Connectivity.NetworkInformation, Windows.Networking.Connectivity, ContentType = WindowsRuntime]::GetInternetConnectionProfile(); if (-not $profile) { Write-Output 'Windows reports no current internet connection profile.' } else { $cost = $profile.GetConnectionCost(); [pscustomobject]@{ Connection = $profile.ProfileName; CostType = $cost.NetworkCostType; Roaming = $cost.Roaming; ApproachingDataLimit = $cost.ApproachingDataLimit; OverDataLimit = $cost.OverDataLimit } | Format-List; Write-Output 'CostType Unrestricted means the connection is not metered. Fixed or Variable means Windows treats it as metered.' }`
+
+### data usage by adapter
+
+Shows how much data each network adapter has received and sent since it last started, largest first.
+
+- How to type it: `data usage by adapter`
+- Examples: `data usage by adapter`
+- Also understood: `data usage per adapter`, `adapter data totals`, `how much data has each adapter used`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the byte counters of every adapter with `Get-NetAdapterStatistics` and shows received, sent and total gigabytes. These counters run since the adapter last started or its driver was reset, not per month, so they are not the figures on a data bill. Nothing is changed.
+- The line it runs (PowerShell): `$rows = @(Get-NetAdapterStatistics -ErrorAction SilentlyContinue | Select-Object Name, @{ Name = 'ReceivedGB'; Expression = { [math]::Round($_.ReceivedBytes / 1GB, 3) } }, @{ Name = 'SentGB'; Expression = { [math]::Round($_.SentBytes / 1GB, 3) } }, @{ Name = 'TotalGB'; Expression = { [math]::Round(($_.ReceivedBytes + $_.SentBytes) / 1GB, 3) } }); if ($rows.Count -eq 0) { Write-Output 'No network adapter statistics were found.' } else { $rows | Sort-Object TotalGB -Descending | Format-Table -AutoSize; Write-Output 'These totals run since each adapter last started or its driver was reset, not per month.' }`
+
+### dhcp status
+
+Shows for each network adapter whether its address is assigned automatically (DHCP) or fixed by hand.
+
+- How to type it: `dhcp status`
+- Examples: `dhcp status`
+- Also understood: `is dhcp enabled`, `automatic ip status`, `which adapters use dhcp`, `dhcp enabled adapters`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the IPv4 interfaces with `Get-NetIPInterface` and shows the Dhcp setting of each connected adapter. Enabled means the router or network assigns the address; Disabled usually means a fixed address was entered by hand. Nothing is changed.
+- The line it runs (PowerShell): `$rows = @(Get-NetIPInterface -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.InterfaceAlias -notmatch 'Loopback' } | Sort-Object InterfaceAlias); if ($rows.Count -eq 0) { Write-Output 'No IPv4 network interfaces were found.' } else { $rows | Select-Object InterfaceAlias, ConnectionState, Dhcp | Format-Table -AutoSize; Write-Output 'Dhcp Enabled means the address is assigned automatically. Disabled usually means a fixed address was entered by hand.' }`
+
+### netbios status
+
+Shows whether the old NetBIOS name service over TCP/IP is enabled, disabled, or left to the network settings on each adapter.
+
+- How to type it: `netbios status`
+- Examples: `netbios status`
+- Also understood: `netbios over tcpip status`, `is netbios enabled`, `netbios setting`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads TcpipNetbiosOptions for each adapter that has an IP address, from the Win32_NetworkAdapterConfiguration class. NetBIOS is a legacy name service that can leak information and be spoofed on a local network, so Disabled is the safer setting on modern networks. Nothing is changed.
+- The line it runs (PowerShell): `$rows = @(Get-CimInstance Win32_NetworkAdapterConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPEnabled } | Select-Object Description, @{ Name = 'NetBIOS'; Expression = { switch ([int]$_.TcpipNetbiosOptions) { 0 { 'Default (follows the network/DHCP setting)' } 1 { 'Enabled' } 2 { 'Disabled' } default { 'Unknown (' + $_.TcpipNetbiosOptions + ')' } } } }); if ($rows.Count -eq 0) { Write-Output 'No adapter with an IP address was found.' } else { $rows | Format-Table -AutoSize -Wrap }`
+
+### llmnr status
+
+Shows whether LLMNR, the local name lookup fallback that can be spoofed on a network, is turned off by policy.
+
+- How to type it: `llmnr status`
+- Examples: `llmnr status`
+- Also understood: `is llmnr enabled`, `llmnr setting`, `multicast name resolution status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the EnableMulticast policy value under the DNSClient policy key. A value of 0 means LLMNR is turned off by policy; no value means no policy is set and LLMNR stays at the Windows default, which is on. Nothing is changed.
+- The line it runs (PowerShell): `$v = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' -ErrorAction SilentlyContinue).EnableMulticast; if ($v -eq 0) { Write-Output 'LLMNR is turned off by policy (EnableMulticast = 0).' } elseif ($v -eq 1) { Write-Output 'LLMNR is turned on by policy (EnableMulticast = 1).' } else { Write-Output 'No LLMNR policy is set, so LLMNR is at the Windows default, which is on.' }`
+
+### wpad status
+
+Shows whether Windows automatically looks for a proxy configuration on the network (WPAD), and whether a fixed proxy script is set.
+
+- How to type it: `wpad status`
+- Examples: `wpad status`
+- Also understood: `is wpad enabled`, `automatic proxy detection status`, `proxy auto detect status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the WinHttpAutoProxySvc service state and the AutoDetect value of your account's Internet Settings. Automatic proxy detection lets a network hand this PC a proxy script, which is convenient on office networks but can be abused on untrusted ones. Only whether a proxy script address is set is shown, not the address itself. Nothing is changed.
+- The line it runs (PowerShell): `$s = Get-Service -Name WinHttpAutoProxySvc -ErrorAction SilentlyContinue; $i = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction SilentlyContinue; [pscustomobject]@{ AutoProxyService = $(if ($s) { [string]$s.Status } else { 'Not found' }); AutoDetectSetting = $(if ($null -eq $i.AutoDetect) { 'Not set (Windows default is on)' } elseif ($i.AutoDetect -eq 1) { 'On' } else { 'Off' }); ProxyScriptSet = [bool]$i.AutoConfigURL } | Format-List`
+
+### ip forwarding status
+
+Shows whether this PC forwards network traffic between its adapters, acting like a router.
+
+- How to type it: `ip forwarding status`
+- Examples: `ip forwarding status`
+- Also understood: `is ip forwarding enabled`, `packet forwarding status`, `is this pc routing traffic`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Forwarding setting of every network interface with `Get-NetIPInterface`. Forwarding is normally off on a PC and is switched on by internet connection sharing, some VPN and virtualisation software, or by hand; an unexpected on is worth investigating. Nothing is changed.
+- The line it runs (PowerShell): `$rows = @(Get-NetIPInterface -ErrorAction SilentlyContinue | Where-Object { $_.Forwarding -eq 'Enabled' } | Select-Object InterfaceAlias, AddressFamily, ConnectionState); if ($rows.Count -eq 0) { Write-Output 'IP forwarding is off on every interface. This PC is not routing traffic between adapters.' } else { Write-Output 'IP forwarding is ON on these interfaces:'; $rows | Format-Table -AutoSize }`
+
+### network discovery status
+
+Shows whether network discovery looks switched on: its firewall rules and the services behind finding other devices on the network.
+
+- How to type it: `network discovery status`
+- Examples: `network discovery status`
+- Also understood: `is network discovery on`, `network discovery setting`, `device discovery status`
+- Safety: Safe. Runs straight away.
+- In Windows: Counts the enabled firewall rules in the Network Discovery group by profile with `Get-NetFirewallRule` and shows the state of the Function Discovery and SSDP services that find other devices. The rule group is matched by its English display name, so on a Windows in another language only the service part is reliable. Nothing is changed.
+- The line it runs (PowerShell): `$rules = @(Get-NetFirewallRule -DisplayGroup 'Network Discovery' -ErrorAction SilentlyContinue); if ($rules.Count -eq 0) { Write-Output 'No firewall rules were found in a group named Network Discovery. On a Windows in another language the group has a different name, so rely on the service states below.' } else { $enabled = @($rules | Where-Object { $_.Enabled -eq 'True' }); Write-Output ('Network Discovery firewall rules: ' + $enabled.Count + ' enabled of ' + $rules.Count); $enabled | Group-Object Profile | Select-Object @{ Name = 'Profile'; Expression = { $_.Name } }, Count | Format-Table -AutoSize }; Get-Service -Name FDResPub, SSDPSRV, upnphost -ErrorAction SilentlyContinue | Select-Object Name, Status, StartType | Format-Table -AutoSize`
+
+## Files and text deep
+
+Folder and file-name checks, text and data facts, transformed copies.
+
+### newest in each subfolder
+
+Shows the most recently changed file inside each immediate subfolder of a folder, searching below that subfolder too.
+
+- How to type it: `newest in each subfolder of <folder>`
+- Examples: `newest in each subfolder of Projects`
+- Also understood: `newest file in each subfolder of <folder>`, `latest file per subfolder in <folder>`, `newest per subfolder of <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Lists the immediate subfolders with `Get-ChildItem -Directory`, then finds the newest file under each one by modified time. Files sitting directly in the named folder are not shown; for those use `newest files`. Nothing is changed.
+- The line it runs (PowerShell): `$subs = @(Get-ChildItem -LiteralPath <folder> -Directory -Force -ErrorAction SilentlyContinue); if ($subs.Count -eq 0) { 'That folder has no subfolders.' } else { $subs | Sort-Object Name | ForEach-Object { $f = Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1; [pscustomobject]@{ Subfolder = $_.Name; Newest = if ($f) { $f.FullName } else { '(no files)' }; Changed = if ($f) { $f.LastWriteTime } else { $null }; Bytes = if ($f) { $f.Length } else { 0 } } } | Format-Table -AutoSize }`
+
+### files without extension
+
+Lists files in a folder and its subfolders whose names carry no extension, such as README or LICENSE.
+
+- How to type it: `files without extension in <folder>`
+- Examples: `files without extension in Projects`
+- Also understood: `extensionless files in <folder>`, `files with no extension in <folder>`, `no extension files under <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Lists files with `Get-ChildItem -Recurse` and keeps those with an empty extension. A dotfile such as `.gitignore` counts as having no extension. Nothing is changed.
+- The line it runs (PowerShell): `$files = @(Get-ChildItem -LiteralPath <folder> -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.Extension -or ($_.Name.StartsWith('.') -and $_.Name.IndexOf('.', 1) -lt 0) }); if ($files.Count -eq 0) { 'Every file in that folder has an extension.' } else { $files | Sort-Object FullName | Select-Object FullName, Length, LastWriteTime | Format-Table -AutoSize; $files.Count.ToString() + ' file(s) without an extension.' }`
+
+### long paths
+
+Lists files and folders whose full path is longer than the number of characters you give, longest first. Old Windows programs start failing near 260 characters.
+
+- How to type it: `long paths over <number> characters in <folder>`
+- Examples: `long paths over 200 characters in Projects`
+- Also understood: `paths longer than <count> characters in <folder>`, `paths over <count> characters under <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Walks the folder tree with `Get-ChildItem -Recurse` and measures the length of each full path. The named folder itself is not measured. Nothing is changed.
+- The line it runs (PowerShell): `if (<count> -lt 1) { 'Give a character count of at least 1.' } else { $items = @(Get-ChildItem -LiteralPath <folder> -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.FullName.Length -gt <count> }); if ($items.Count -eq 0) { 'No path in that folder is longer than <count> characters.' } else { $items | Sort-Object { $_.FullName.Length } -Descending | Select-Object @{ n = 'Characters'; e = { $_.FullName.Length } }, FullName | Format-Table -AutoSize; $items.Count.ToString() + ' path(s) longer than <count> characters.' } }`
+
+### long file names
+
+Lists files whose own name, without the folder part, is longer than the number of characters you give, longest first.
+
+- How to type it: `long file names over <number> characters in <folder>`
+- Examples: `long file names over 80 characters in Downloads`
+- Also understood: `file names longer than <count> characters in <folder>`, `names over <count> characters in <folder>`, `long names in <folder> over <count> characters`
+- Safety: Safe. Runs straight away.
+- In Windows: Walks the folder tree with `Get-ChildItem -Recurse -File` and measures each file name including its extension. Folder names are not measured; for whole paths use `long paths`. Nothing is changed.
+- The line it runs (PowerShell): `if (<count> -lt 1) { 'Give a character count of at least 1.' } else { $files = @(Get-ChildItem -LiteralPath <folder> -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name.Length -gt <count> }); if ($files.Count -eq 0) { 'No file name in that folder is longer than <count> characters.' } else { $files | Sort-Object { $_.Name.Length } -Descending | Select-Object @{ n = 'Characters'; e = { $_.Name.Length } }, Name, DirectoryName | Format-Table -AutoSize; $files.Count.ToString() + ' file name(s) longer than <count> characters.' } }`
+
+### problem file names
+
+Lists files and folders whose names Windows or other systems handle badly: reserved names such as CON or AUX, and names ending in a dot or a space or starting with a space.
+
+- How to type it: `problem file names in <folder>`
+- Examples: `problem file names in Projects`
+- Also understood: `bad file names in <folder>`, `reserved file names in <folder>`, `file name problems in <folder>`, `names windows dislikes in <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Walks the folder tree and checks each name against the Windows reserved device names (CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9, with any extension) and for leading spaces and trailing dots or spaces, which Windows silently strips. Such names usually arrive from zip files or other systems. Nothing is renamed.
+- The line it runs (PowerShell): `$reserved = @('CON','PRN','AUX','NUL') + (1..9 | ForEach-Object { 'COM' + $_ }) + (1..9 | ForEach-Object { 'LPT' + $_ }); $rows = @(Get-ChildItem -LiteralPath <folder> -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $issues = @(); $base = ($_.Name -split '\.')[0].Trim().ToUpperInvariant(); if ($reserved -contains $base) { $issues += 'Reserved Windows name' }; if ($_.Name.StartsWith(' ')) { $issues += 'Starts with a space' }; if ($_.Name.EndsWith(' ')) { $issues += 'Ends with a space' }; if ($_.Name.EndsWith('.')) { $issues += 'Ends with a dot' }; if ($issues.Count -gt 0) { [pscustomobject]@{ Name = $_.Name; Problem = $issues -join '; '; FullName = $_.FullName } } }); if ($rows.Count -eq 0) { 'No problem names were found in that folder.' } else { $rows | Sort-Object FullName | Format-Table -AutoSize; $rows.Count.ToString() + ' problem name(s) found. Nothing was renamed.' }`
+
+### hidden files
+
+Lists files in a folder and its subfolders that carry the hidden mark, and says which of them are also marked as system files.
+
+- How to type it: `hidden files in <folder>`
+- Examples: `hidden files in Documents`
+- Also understood: `files marked hidden in <folder>`, `invisible files in <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Walks the folder tree with `Get-ChildItem -Recurse -Force` and keeps files whose attributes include Hidden. Files inside hidden folders are included when they carry the mark themselves. Nothing is unhidden or changed.
+- The line it runs (PowerShell): `$files = @(Get-ChildItem -LiteralPath <folder> -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Attributes -band [IO.FileAttributes]::Hidden }); if ($files.Count -eq 0) { 'No hidden files were found in that folder.' } else { $files | Sort-Object FullName | Select-Object FullName, Length, @{ n = 'System file'; e = { if ($_.Attributes -band [IO.FileAttributes]::System) { 'Yes' } else { 'No' } } } | Format-Table -AutoSize; $files.Count.ToString() + ' hidden file(s) found. Nothing was changed.' }`
+
+### same name files
+
+Lists file names that occur in more than one subfolder of a folder, with every place each name occurs. Content is not compared.
+
+- How to type it: `same name files in <folder>`
+- Examples: `same name files in Projects`
+- Also understood: `files with the same name in <folder>`, `repeated file names in <folder>`, `file names used more than once in <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Groups files by name with `Group-Object`, treating upper and lower case as the same as Windows does, and shows the groups with more than one file. For files whose content is identical use `duplicate files`. Nothing is changed.
+- The line it runs (PowerShell): `$groups = @(Get-ChildItem -LiteralPath <folder> -Recurse -File -Force -ErrorAction SilentlyContinue | Group-Object Name | Where-Object { $_.Count -gt 1 }); if ($groups.Count -eq 0) { 'No file name occurs more than once in that folder.' } else { $groups | Sort-Object Name | ForEach-Object { $_.Group } | Select-Object Name, Length, LastWriteTime, DirectoryName | Format-Table -AutoSize; $groups.Count.ToString() + ' name(s) occur more than once.' }`
+
+### file name case collisions
+
+Finds names in the same folder that differ only by upper and lower case, such as Report.txt beside report.txt, which break when copied to Windows or checked out from git.
+
+- How to type it: `file name case collisions in <folder>`
+- Examples: `file name case collisions in Projects`
+- Also understood: `case collisions in <folder>`, `names differing only by case in <folder>`, `case only name clashes in <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Groups the files and folders of each folder by their lower-case name and reports groups holding more than one exact spelling. Ordinary Windows folders prevent this, so finds usually come from case-sensitive folders, WSL or extracted archives. Nothing is renamed.
+- The line it runs (PowerShell): `$groups = @(Get-ChildItem -LiteralPath <folder> -Recurse -Force -ErrorAction SilentlyContinue | Group-Object { $_.DirectoryName.ToLowerInvariant() + '|' + $_.Name.ToLowerInvariant() } | Where-Object { @($_.Group.Name | Sort-Object -Unique -CaseSensitive).Count -gt 1 }); if ($groups.Count -eq 0) { 'No names differ only by upper and lower case in that folder.' } else { $groups | ForEach-Object { $_.Group } | Sort-Object FullName | Select-Object Name, DirectoryName | Format-Table -AutoSize; $groups.Count.ToString() + ' case collision(s) found. Nothing was renamed.' }`
+
+### deepest folders
+
+Lists the twenty most deeply nested folders below a folder, with how many levels down each one sits.
+
+- How to type it: `deepest folders in <folder>`
+- Examples: `deepest folders in Projects`
+- Also understood: `deepest subfolders of <folder>`, `folder depth in <folder>`, `most nested folders in <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Walks the folder tree with `Get-ChildItem -Directory -Recurse` and counts the levels of each folder below the one you named, which itself counts as level zero. Deep nesting is what makes paths grow long; pair this with `long paths`. Nothing is changed.
+- The line it runs (PowerShell): `$root = (Get-Item -LiteralPath <folder> -Force).FullName.TrimEnd('\'); $dirs = @(Get-ChildItem -LiteralPath <folder> -Directory -Recurse -Force -ErrorAction SilentlyContinue); if ($dirs.Count -eq 0) { 'That folder has no subfolders.' } else { $dirs | Select-Object @{ n = 'Levels down'; e = { ($_.FullName.Substring($root.Length).TrimStart('\') -split '\\').Count } }, FullName | Sort-Object @{ e = 'Levels down'; Descending = $true }, FullName | Select-Object -First 20 | Format-Table -AutoSize }`
+
+### future dated files
+
+Lists files in a folder and its subfolders whose modified time is more than five minutes in the future, a sign of a wrong clock or a bad copy.
+
+- How to type it: `future dated files in <folder>`
+- Examples: `future dated files in Downloads`
+- Also understood: `files dated in the future in <folder>`, `future files in <folder>`, `files from the future in <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Walks the folder tree and keeps files whose modified time is ahead of the current time by more than five minutes, so small clock differences do not flood the list. Creation times are not checked. Nothing is changed; `set file date` can correct a date you know is wrong.
+- The line it runs (PowerShell): `$limit = (Get-Date).AddMinutes(5); $files = @(Get-ChildItem -LiteralPath <folder> -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $limit }); if ($files.Count -eq 0) { 'No files in that folder are dated in the future.' } else { $files | Sort-Object LastWriteTime -Descending | Select-Object FullName, LastWriteTime, @{ n = 'Days ahead'; e = { [math]::Round(($_.LastWriteTime - (Get-Date)).TotalDays, 1) } } | Format-Table -AutoSize; $files.Count.ToString() + ' future-dated file(s) found. Nothing was changed.' }`
+
+### lowercase rename preview
+
+Shows what renaming every file directly inside a folder to lower-case letters would do. It is a preview only: no file is renamed.
+
+- How to type it: `lowercase rename preview in <folder>`
+- Examples: `lowercase rename preview in Pictures`
+- Also understood: `preview lowercase names in <folder>`, `lower case rename preview of <folder>`, `what would lowercase renaming do in <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Lists the files directly inside the folder whose names contain upper-case letters, extension included, with the lower-case name each would get. A name is marked as clashing when a different file already holds the lower-case spelling. Subfolders are not included and nothing is renamed.
+- The line it runs (PowerShell): `$rows = @(Get-ChildItem -LiteralPath <folder> -File -Force | Where-Object { $_.Name -cne $_.Name.ToLowerInvariant() } | ForEach-Object { $new = $_.Name.ToLowerInvariant(); [pscustomobject]@{ 'Current name' = $_.Name; 'Name after renaming' = $new; Clash = if ($new -ine $_.Name -and (Test-Path -LiteralPath (Join-Path $_.DirectoryName $new))) { 'That name is taken' } else { 'None' } } }); if ($rows.Count -eq 0) { 'Every file name in that folder is already lower case.' } else { $rows | Format-Table -AutoSize; 'Preview only. Nothing was renamed.' }`
+
+### uppercase rename preview
+
+Shows what renaming every file directly inside a folder to upper-case letters would do. It is a preview only: no file is renamed.
+
+- How to type it: `uppercase rename preview in <folder>`
+- Examples: `uppercase rename preview in Pictures`
+- Also understood: `preview uppercase names in <folder>`, `upper case rename preview of <folder>`, `what would uppercase renaming do in <folder>`
+- Safety: Safe. Runs straight away.
+- In Windows: Lists the files directly inside the folder whose names contain lower-case letters, extension included, with the upper-case name each would get. A name is marked as clashing when a different file already holds the upper-case spelling. Subfolders are not included and nothing is renamed.
+- The line it runs (PowerShell): `$rows = @(Get-ChildItem -LiteralPath <folder> -File -Force | Where-Object { $_.Name -cne $_.Name.ToUpperInvariant() } | ForEach-Object { $new = $_.Name.ToUpperInvariant(); [pscustomobject]@{ 'Current name' = $_.Name; 'Name after renaming' = $new; Clash = if ($new -ine $_.Name -and (Test-Path -LiteralPath (Join-Path $_.DirectoryName $new))) { 'That name is taken' } else { 'None' } } }); if ($rows.Count -eq 0) { 'Every file name in that folder is already upper case.' } else { $rows | Format-Table -AutoSize; 'Preview only. Nothing was renamed.' }`
+
+### add prefix to file names
+
+Adds the given text to the start of the name of every file directly inside a folder, skipping files that already start with it.
+
+- How to type it: `add prefix <text> to file names in <folder>`
+- Examples: `add prefix 2026- to file names in Pictures`
+- Also understood: `add prefix <prefix> to file names in <folder>`, `prefix file names in <folder> with <prefix>`, `put <prefix> at the start of file names in <folder>`, `prepend <prefix> to file names in <folder>`
+- Safety: **Caution.** Asks yes or no first. This renames every file directly inside <folder> by adding the prefix. References to the old names will break and there is no undo; clashing names are skipped.
+- In Windows: Uses `Get-ChildItem` on the top level of the folder and `Rename-Item` for each file. The prefix is added exactly as typed, so include any separator such as a hyphen or underscore. A prefix containing characters that cannot appear in a file name is refused, and subfolders are not renamed.
+- The line it runs (PowerShell): `$p = <prefix>; if ($p.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { 'The prefix contains a character that cannot be used in a file name. Nothing was renamed.' } else { $done = @(); $already = 0; $clash = 0; @(Get-ChildItem -LiteralPath <folder> -File -Force) | ForEach-Object { if ($_.Name.StartsWith($p)) { $already++ } elseif (Test-Path -LiteralPath (Join-Path $_.DirectoryName ($p + $_.Name))) { $clash++ } else { Rename-Item -LiteralPath $_.FullName -NewName ($p + $_.Name); $done += [pscustomobject]@{ 'Old name' = $_.Name; 'New name' = $p + $_.Name } } }; if ($done.Count -gt 0) { $done | Format-Table -AutoSize }; 'Renamed ' + $done.Count + ' file(s). Skipped ' + $already + ' already starting with the prefix and ' + $clash + ' whose new name was taken.' }`
+
+### add suffix to file names
+
+Adds the given text to the end of the name of every file directly inside a folder, just before its extension, skipping files that already end with it.
+
+- How to type it: `add suffix <text> to file names in <folder>`
+- Examples: `add suffix final to file names in Reports`
+- Also understood: `add suffix <suffix> to file names in <folder>`, `suffix file names in <folder> with <suffix>`, `put <suffix> at the end of file names in <folder>`, `append <suffix> to file names in <folder>`
+- Safety: **Caution.** Asks yes or no first. This renames every file directly inside <folder> by adding the suffix before its extension. References to the old names will break and there is no undo.
+- In Windows: Uses `Get-ChildItem` on the top level of the folder and `Rename-Item` for each file, inserting the suffix between the name and its extension so `report.pdf` becomes `report-final.pdf`. A file with no extension, and a dotfile such as `.gitignore`, simply gains the suffix at the end. A suffix containing characters that cannot appear in a file name is refused, and subfolders are not renamed.
+- The line it runs (PowerShell): `$s = <suffix>; if ($s.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { 'The suffix contains a character that cannot be used in a file name. Nothing was renamed.' } else { $done = @(); $already = 0; $clash = 0; @(Get-ChildItem -LiteralPath <folder> -File -Force) | ForEach-Object { $dotfile = $_.Name.StartsWith('.') -and $_.Name.IndexOf('.', 1) -lt 0; $stem = if ($dotfile -or -not $_.Extension) { $_.Name } else { $_.BaseName }; $ext = if ($dotfile) { '' } else { $_.Extension }; if ($stem.EndsWith($s)) { $already++ } elseif (Test-Path -LiteralPath (Join-Path $_.DirectoryName ($stem + $s + $ext))) { $clash++ } else { Rename-Item -LiteralPath $_.FullName -NewName ($stem + $s + $ext); $done += [pscustomobject]@{ 'Old name' = $_.Name; 'New name' = $stem + $s + $ext } } }; if ($done.Count -gt 0) { $done | Format-Table -AutoSize }; 'Renamed ' + $done.Count + ' file(s). Skipped ' + $already + ' already ending with the suffix and ' + $clash + ' whose new name was taken.' }`
+
+### ip addresses in file
+
+Lists every IPv4 address found in a text file, with how many times each one occurs.
+
+- How to type it: `ip addresses in file <file>`
+- Examples: `ip addresses in file server.log`
+- Also understood: `ip addresses in <file>`, `extract ip addresses from file <file>`, `ipv4 addresses in file <file>`, `addresses ip in file <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file and picks out text shaped like an IPv4 address with a regular expression, then rejects any whose four numbers exceed 255. Version numbers such as 1.2.3.4 look the same and are listed too. IPv6 addresses are not found. The file is not changed.
+- The line it runs (PowerShell): `$t = Get-Content -Raw -LiteralPath <file>; $found = @([regex]::Matches([string]$t, '\b(?:\d{1,3}\.){3}\d{1,3}\b') | ForEach-Object { $_.Value } | Where-Object { @($_ -split '\.' | Where-Object { [int]$_ -gt 255 }).Count -eq 0 }); if ($found.Count -eq 0) { 'No IP addresses were found in that file.' } else { $found | Group-Object | Sort-Object Count -Descending | Select-Object Count, @{ n = 'Address'; e = { $_.Name } } | Format-Table -AutoSize; $found.Count.ToString() + ' occurrence(s), ' + @($found | Sort-Object -Unique).Count + ' different address(es).' }`
+
+### strings in file
+
+Shows the readable text buried inside a binary file, such as a program or an unknown download, one run of characters per line.
+
+- How to type it: `strings in file <file>`
+- Examples: `strings in file setup.exe`
+- Also understood: `strings of file <file>`, `readable text in file <file>`, `text inside binary file <file>`, `extract strings from file <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the bytes and prints runs of at least four plain ASCII characters, the same idea as the Unix `strings` tool, showing the first 200 runs. Text stored as UTF-16, which many Windows programs use, is not shown, so an empty result does not prove a file holds no text. Files over 100 MB are refused. Nothing is run or changed.
+- The line it runs (PowerShell): `$item = Get-Item -LiteralPath <file> -Force; if ($item.PSIsContainer) { 'That is a folder, not a file.' } elseif ($item.Length -gt 100MB) { 'That file is over 100 MB, so it was not read whole. Try a smaller file.' } else { $t = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($item.FullName)); $runs = @([regex]::Matches($t, '[ -~]{4,}') | ForEach-Object { $_.Value }); if ($runs.Count -eq 0) { 'No readable ASCII text of four or more characters was found.' } else { $runs | Select-Object -First 200; 'Showing ' + [math]::Min(200, $runs.Count) + ' of ' + $runs.Count + ' readable run(s).' } }`
+
+### log level counts
+
+Counts how often each severity word - fatal, error, warn, info, debug, trace - appears in a log file.
+
+- How to type it: `log level counts of <file>`
+- Examples: `log level counts of server.log`
+- Also understood: `log levels in <file>`, `error and warning counts in <file>`, `severity counts of <file>`, `how many errors in log <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file and counts whole-word occurrences of each severity level without regard to case, treating WARNING as WARN. A severity word inside an ordinary message counts too, so read the figures as a guide to where the trouble is. The file is not changed.
+- The line it runs (PowerShell): `$t = [string](Get-Content -Raw -LiteralPath <file>); $levels = @('FATAL','ERROR','WARN','INFO','DEBUG','TRACE'); $rows = foreach ($level in $levels) { $pattern = if ($level -eq 'WARN') { '\bWARN(?:ING)?\b' } else { '\b' + $level + '\b' }; [pscustomobject]@{ Level = $level; Times = [regex]::Matches($t, $pattern, 'IgnoreCase').Count } }; $rows | Format-Table -AutoSize`
+
+### markdown table of contents
+
+Builds a ready-to-paste table of contents with anchor links from the headings of a markdown file. The file itself is not changed.
+
+- How to type it: `markdown table of contents of <file>`
+- Examples: `markdown table of contents of README.md`
+- Also understood: `table of contents for markdown <file>`, `markdown toc of <file>`, `contents list for markdown <file>`, `anchor links for markdown <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the headings outside fenced code blocks and writes a nested bullet list whose links use GitHub-style anchors: lower case, punctuation removed, spaces turned into hyphens, and repeated headings numbered. Paste the result into the document where the contents belong.
+- The line it runs (PowerShell): `$seen = @{}; $inFence = $false; $rows = @(Get-Content -LiteralPath <file> | ForEach-Object { if ($_ -match '^\s*(```|~~~)') { $inFence = -not $inFence } elseif (-not $inFence -and $_ -match '^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$') { $level = $matches[1].Length; $title = ($matches[2] -replace '[`*_~]', '').Trim(); $anchor = (($title.ToLowerInvariant() -replace '[^a-z0-9\s-]', '') -replace '\s+', '-').Trim('-'); if ($seen.ContainsKey($anchor)) { $seen[$anchor]++; $anchor = $anchor + '-' + $seen[$anchor] } else { $seen[$anchor] = 0 }; ('  ' * ($level - 1)) + '- [' + $title + '](#' + $anchor + ')' } }); if ($rows.Count -eq 0) { 'No markdown headings were found in that file.' } else { $rows }`
+
+### reading ease
+
+Scores how easy a text file is to read, with the school grade level it asks for. Higher ease scores mean plainer writing.
+
+- How to type it: `reading ease of <file>`
+- Examples: `reading ease of essay.txt`
+- Also understood: `how easy to read is <file>`, `flesch score of <file>`, `grade level of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Applies the Flesch reading ease and Flesch-Kincaid grade formulas to the words, sentences and estimated syllables of the file. The estimate suits English prose; code, lists and abbreviations such as `e.g.` skew it. The file is not changed.
+- The line it runs (PowerShell): `$t = [string](Get-Content -Raw -LiteralPath <file>); $words = @([regex]::Matches($t, '[A-Za-z]+') | ForEach-Object { $_.Value }); $sentences = [regex]::Matches($t, '[.!?]+(?=\s|$)').Count; if ($words.Count -eq 0) { 'No words were found in that file.' } elseif ($sentences -eq 0) { 'No sentence endings were found, so the score cannot be worked out.' } else { $syllables = 0; foreach ($w in $words) { $v = [regex]::Matches($w.ToLowerInvariant(), '[aeiouy]+').Count; if ($w -match '[^aeiouy]e$' -and $v -gt 1) { $v-- }; $syllables += [math]::Max(1, $v) }; $perSentence = $words.Count / $sentences; $perWord = $syllables / $words.Count; $ease = [math]::Round(206.835 - 1.015 * $perSentence - 84.6 * $perWord); $grade = [math]::Round(0.39 * $perSentence + 11.8 * $perWord - 15.59, 1); $band = if ($ease -ge 80) { 'Easy, plain English' } elseif ($ease -ge 60) { 'Standard, easily understood' } elseif ($ease -ge 50) { 'Fairly difficult' } elseif ($ease -ge 30) { 'Difficult, academic style' } else { 'Very difficult' }; [pscustomobject]@{ Words = $words.Count; Sentences = $sentences; 'Reading ease (0-100)' = $ease; Verdict = $band; 'Grade level' = $grade } | Format-List }`
+
+### file age
+
+Shows how many days ago a file was created, last changed and last opened, and the gap between creation and the last change.
+
+- How to type it: `file age of <file>`
+- Examples: `file age of report.pdf`
+- Also understood: `age of file <file>`, `how old is file <file>`, `days since file <file> changed`, `created and modified gap of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the three times Windows stores for the file and measures each against the current time. A file copied from elsewhere keeps its modified time but gains a fresh creation time, so a modified time older than the creation time points to a copy or a restored backup. Nothing is changed.
+- The line it runs (PowerShell): `$item = Get-Item -LiteralPath <file> -Force; $now = Get-Date; [pscustomobject]@{ File = $item.FullName; Created = $item.CreationTime; 'Created days ago' = [math]::Round(($now - $item.CreationTime).TotalDays, 1); 'Last changed' = $item.LastWriteTime; 'Changed days ago' = [math]::Round(($now - $item.LastWriteTime).TotalDays, 1); 'Last opened' = $item.LastAccessTime; 'Opened days ago' = [math]::Round(($now - $item.LastAccessTime).TotalDays, 1); 'Days from creation to last change' = [math]::Round(($item.LastWriteTime - $item.CreationTime).TotalDays, 1) } | Format-List; if ($item.LastWriteTime -lt $item.CreationTime) { 'The last change is older than the creation time, which usually means the file was copied or restored here.' }`
+
+### csv delimiter
+
+Works out which character separates the fields of a CSV file - comma, semicolon, tab or pipe - by checking the first lines.
+
+- How to type it: `csv delimiter of <file>`
+- Examples: `csv delimiter of export.csv`
+- Also understood: `csv separator of <file>`, `delimiter of csv <file>`, `what separates fields in <file>`, `csv dialect of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Counts commas, semicolons, tabs and pipes in the first twenty non-empty lines and favours the character that appears the same number of times on every line. Separators inside quoted fields are counted too, so a file full of quoted commas can mislead it. The file is not changed.
+- The line it runs (PowerShell): `$lines = @(Get-Content -LiteralPath <file> -TotalCount 40 | Where-Object { $_.Trim() } | Select-Object -First 20); if ($lines.Count -eq 0) { 'That file is empty.' } else { $candidates = @([pscustomobject]@{ Name = 'Comma'; Char = ',' }, [pscustomobject]@{ Name = 'Semicolon'; Char = ';' }, [pscustomobject]@{ Name = 'Tab'; Char = [char]9 }, [pscustomobject]@{ Name = 'Pipe'; Char = '|' }); $rows = foreach ($c in $candidates) { $counts = @($lines | ForEach-Object { [regex]::Matches($_, [regex]::Escape($c.Char)).Count }); $min = ($counts | Measure-Object -Minimum).Minimum; $max = ($counts | Measure-Object -Maximum).Maximum; [pscustomobject]@{ Separator = $c.Name; 'On first line' = $counts[0]; 'Same on every line' = if ($min -eq $max) { 'Yes' } else { 'No' }; 'Fields per row' = if ($min -gt 0 -and $min -eq $max) { $min + 1 } else { '-' }; Score = if ($min -gt 0 -and $min -eq $max) { 100 + $min } elseif ($min -gt 0) { $min } else { 0 } } }; $rows | Sort-Object Score -Descending | Select-Object Separator, 'On first line', 'Same on every line', 'Fields per row' | Format-Table -AutoSize; $best = $rows | Sort-Object Score -Descending | Select-Object -First 1; if ($best.Score -eq 0) { 'No separator was found; the file may hold a single column.' } else { 'Most likely separator: ' + $best.Separator } }`
+
+### csv column types
+
+Reports what kind of values each column of a CSV file holds - numbers, dates, true/false or text - with blank and distinct counts.
+
+- How to type it: `csv column types of <file>`
+- Examples: `csv column types of customers.csv`
+- Also understood: `csv types of <file>`, `column types in csv <file>`, `what type is each column of <file>`, `csv profile of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `Import-Csv`, so it assumes comma separation; check with `csv delimiter` first when unsure. Each value is tested as a number, then as a date, then as true/false, and otherwise counted as text. Codes with leading zeros look like numbers here. The file is not changed.
+- The line it runs (PowerShell): `$rows = @(Import-Csv -LiteralPath <file>); if ($rows.Count -eq 0) { 'That CSV file has no data rows.' } else { $report = foreach ($name in $rows[0].PSObject.Properties.Name) { $values = @($rows | ForEach-Object { $_.$name }); $blank = @($values | Where-Object { -not $_ -or -not $_.Trim() }).Count; $kinds = @{ Number = 0; Date = 0; 'True/false' = 0; Text = 0 }; foreach ($v in $values) { if ($v -and $v.Trim()) { $num = 0.0; $dt = [datetime]::MinValue; if ([double]::TryParse($v.Trim(), [Globalization.NumberStyles]::Any, [Globalization.CultureInfo]::InvariantCulture, [ref]$num)) { $kinds.Number++ } elseif ([datetime]::TryParse($v.Trim(), [ref]$dt)) { $kinds.Date++ } elseif ($v.Trim() -match '^(true|false|yes|no)$') { $kinds['True/false']++ } else { $kinds.Text++ } } }; $main = $kinds.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1; [pscustomobject]@{ Column = $name; 'Main type' = if ($main.Value -gt 0) { $main.Key } else { 'All blank' }; Numbers = $kinds.Number; Dates = $kinds.Date; 'True/false' = $kinds['True/false']; Text = $kinds.Text; Blank = $blank; Distinct = @($values | Sort-Object -Unique).Count } }; $report | Format-Table -AutoSize; 'Rows: ' + $rows.Count }`
+
+### csv duplicate rows
+
+Finds rows of a CSV file that occur more than once with every column the same, and shows how many spare copies there are.
+
+- How to type it: `csv duplicate rows of <file>`
+- Examples: `csv duplicate rows of customers.csv`
+- Also understood: `duplicate rows in csv <file>`, `repeated rows in <file>`, `csv repeated rows of <file>`, `which rows repeat in csv <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `Import-Csv` and groups rows by all of their values together, treating upper and lower case as different. Only exact copies count; rows that differ in one column are not duplicates. The file is not changed.
+- The line it runs (PowerShell): `$rows = @(Import-Csv -LiteralPath <file>); if ($rows.Count -eq 0) { 'That CSV file has no data rows.' } else { $names = $rows[0].PSObject.Properties.Name; $groups = @($rows | Group-Object -CaseSensitive { $row = $_; ($names | ForEach-Object { $row.$_ }) -join [char]31 } | Where-Object { $_.Count -gt 1 }); if ($groups.Count -eq 0) { 'No row occurs more than once in that file.' } else { $groups | Sort-Object Count -Descending | ForEach-Object { $g = $_; [pscustomobject]@{ Times = $g.Count; Row = (($names | ForEach-Object { $g.Group[0].$_ }) -join ' | ') } } | Format-Table -AutoSize -Wrap; $extra = ($groups | ForEach-Object { $_.Count - 1 } | Measure-Object -Sum).Sum; $groups.Count.ToString() + ' duplicated row(s), ' + $extra + ' spare copie(s) beyond the first of each. Nothing was changed.' } }`
+
+### json depth
+
+Measures how deeply a JSON file nests objects and lists inside each other, and counts how many of each it holds.
+
+- How to type it: `json depth of <file>`
+- Examples: `json depth of package.json`
+- Also understood: `json nesting of <file>`, `how deep is json <file>`, `json structure depth of <file>`, `json object count of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file with `ConvertFrom-Json` and walks every value. Depth counts nested objects and lists, so a single top-level object is depth 1 and a lone value is depth 0. Very deep files are the ones other tools refuse or truncate. The file is not changed.
+- The line it runs (PowerShell): `$o = Get-Content -Raw -Encoding UTF8 -LiteralPath <file> | ConvertFrom-Json; function Test-Container($x) { return ($x -is [array] -or $x -is [pscustomobject]) }; $objects = 0; $lists = 0; $values = 0; $deepest = 0; $stack = New-Object System.Collections.ArrayList; [void]$stack.Add(@{ V = $o; D = if (Test-Container $o) { 1 } else { 0 } }); while ($stack.Count -gt 0) { $item = $stack[$stack.Count - 1]; $stack.RemoveAt($stack.Count - 1); $v = $item.V; if ($v -is [array]) { $lists++; if ($item.D -gt $deepest) { $deepest = $item.D }; foreach ($child in $v) { [void]$stack.Add(@{ V = $child; D = if (Test-Container $child) { $item.D + 1 } else { $item.D } }) } } elseif ($v -is [pscustomobject]) { $objects++; if ($item.D -gt $deepest) { $deepest = $item.D }; foreach ($prop in $v.PSObject.Properties) { [void]$stack.Add(@{ V = $prop.Value; D = if (Test-Container $prop.Value) { $item.D + 1 } else { $item.D } }) } } else { $values++ } }; [pscustomobject]@{ 'Nesting depth' = $deepest; Objects = $objects; Lists = $lists; 'Plain values' = $values } | Format-List`
+
+### ini sections
+
+Lists the sections of an INI or config file and how many settings each one holds. Setting values are never shown.
+
+- How to type it: `ini sections of <file>`
+- Examples: `ini sections of settings.ini`
+- Also understood: `sections in ini file <file>`, `config sections of <file>`, `ini structure of <file>`, `settings per section in <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the file line by line, recognises `[section]` headings and `name = value` settings, and ignores comment lines starting with a semicolon or hash. Values are counted but never printed, since config files often hold passwords. A section that appears twice is merged into one line of the report. The file is not changed.
+- The line it runs (PowerShell): `$counts = [ordered]@{}; $current = '(no section)'; foreach ($line in @(Get-Content -LiteralPath <file>)) { if ($line -match '^\s*\[([^\]]+)\]\s*$') { $current = $matches[1].Trim(); if (-not $counts.Contains($current)) { $counts[$current] = 0 } } elseif ($line -match '^\s*[^=;#\[]+?\s*=') { if (-not $counts.Contains($current)) { $counts[$current] = 0 }; $counts[$current]++ } }; if ($counts.Count -eq 0) { 'No sections or settings were found in that file.' } else { $counts.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Section = $_.Key; Settings = $_.Value } } | Format-Table -AutoSize; 'Values were counted, not shown.' }`
+
+### remove blank lines to new file
+
+Writes a copy of a text file with blank lines removed, leaving the original untouched.
+
+- How to type it: `remove blank lines from <file> into <new file>`
+- Examples: `remove blank lines from notes.txt into notes-tight.txt`
+- Also understood: `remove blank lines from <file> into <destination>`, `strip blank lines from <file> to <destination>`, `blank lines removed from <file> into <destination>`
+- Safety: **Caution.** Asks yes or no first. This writes a new file at <destination> holding <file> without its blank lines. The original is kept, and the command refuses to run when the destination already exists, so nothing is overwritten.
+- In Windows: Reads the lines with `Get-Content`, drops lines that are empty or only spaces, and writes the rest as UTF-8 without a byte-order mark with `[IO.File]::WriteAllLines`. The destination folder must already exist.
+- The line it runs (PowerShell): `$dest = [IO.Path]::GetFullPath(<destination>); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = @(Get-Content -LiteralPath <file>); $kept = @($lines | Where-Object { $_.Trim().Length -gt 0 }); [IO.File]::WriteAllLines($dest, [string[]]$kept, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $kept.Count + ' line(s) to ' + $dest + ', removing ' + ($lines.Count - $kept.Count) + ' blank line(s). The original was not changed.' }`
+
+### sort lines to new file
+
+Writes a copy of a text file with its lines in alphabetical order, leaving the original untouched. Repeated lines are kept.
+
+- How to type it: `sort lines of <file> into <new file>`
+- Examples: `sort lines of names.txt into names-sorted.txt`
+- Also understood: `sort lines of <file> into <destination>`, `sorted copy of <file> into <destination>`, `write sorted lines of <file> to <destination>`, `alphabetical copy of <file> into <destination>`
+- Safety: **Caution.** Asks yes or no first. This writes a new file at <destination> holding the lines of <file> in alphabetical order. The original is kept, and the command refuses to run when the destination already exists, so nothing is overwritten.
+- In Windows: Reads the lines with `Get-Content`, orders them with `Sort-Object` treating upper and lower case as the same, and writes them as UTF-8 without a byte-order mark. Blank lines gather at the top and repeated lines are kept. The destination folder must already exist.
+- The line it runs (PowerShell): `$dest = [IO.Path]::GetFullPath(<destination>); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = @(Get-Content -LiteralPath <file> | Sort-Object); [IO.File]::WriteAllLines($dest, [string[]]$lines, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $lines.Count + ' sorted line(s) to ' + $dest + '. The original was not changed.' }`
+
+### reverse lines to new file
+
+Writes a copy of a text file with its lines in reverse order, last line first, leaving the original untouched.
+
+- How to type it: `reverse lines of <file> into <new file>`
+- Examples: `reverse lines of server.log into server-reversed.log`
+- Also understood: `reverse lines of <file> into <destination>`, `reversed copy of <file> into <destination>`, `write lines of <file> backwards to <destination>`, `lines of <file> in reverse into <destination>`
+- Safety: **Caution.** Asks yes or no first. This writes a new file at <destination> holding the lines of <file> in reverse order. The original is kept, and the command refuses to run when the destination already exists, so nothing is overwritten.
+- In Windows: Reads the lines with `Get-Content`, reverses their order with `[array]::Reverse`, and writes them as UTF-8 without a byte-order mark. The text of each line is unchanged; only the order flips. The destination folder must already exist.
+- The line it runs (PowerShell): `$dest = [IO.Path]::GetFullPath(<destination>); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = [string[]]@(Get-Content -LiteralPath <file>); [array]::Reverse($lines); [IO.File]::WriteAllLines($dest, $lines, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $lines.Count + ' line(s) in reverse order to ' + $dest + '. The original was not changed.' }`
+
+### shuffle lines to new file
+
+Writes a copy of a text file with its lines in random order, leaving the original untouched. Handy for drawing names or randomising a list.
+
+- How to type it: `shuffle lines of <file> into <new file>`
+- Examples: `shuffle lines of names.txt into names-shuffled.txt`
+- Also understood: `shuffle lines of <file> into <destination>`, `shuffled copy of <file> into <destination>`, `randomise lines of <file> into <destination>`, `random order copy of <file> into <destination>`
+- Safety: **Caution.** Asks yes or no first. This writes <destination> with the lines of <file> in a random order that cannot be reproduced. The original is kept and an existing destination is refused.
+- In Windows: Reads the lines with `Get-Content` and shuffles them with the Fisher-Yates method, so every order is equally likely, then writes them as UTF-8 without a byte-order mark. Every line is kept exactly once. The destination folder must already exist.
+- The line it runs (PowerShell): `$dest = [IO.Path]::GetFullPath(<destination>); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = [string[]]@(Get-Content -LiteralPath <file>); $rng = New-Object System.Random; for ($i = $lines.Length - 1; $i -gt 0; $i--) { $j = $rng.Next($i + 1); $swap = $lines[$i]; $lines[$i] = $lines[$j]; $lines[$j] = $swap }; [IO.File]::WriteAllLines($dest, $lines, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $lines.Count + ' shuffled line(s) to ' + $dest + '. The original was not changed.' }`
+
+### wrap text to new file
+
+Writes a copy of a text file with long lines wrapped at the width you give, leaving the original untouched.
+
+- How to type it: `wrap text of <file> at <number> characters into <new file>`
+- Examples: `wrap text of essay.txt at 80 characters into essay-wrapped.txt`
+- Also understood: `wrap text of <file> at <width> characters into <destination>`, `wrap lines of <file> at <width> characters into <destination>`, `reflow text of <file> to <width> characters into <destination>`, `wrapped copy of <file> at <width> characters into <destination>`
+- Safety: **Caution.** Asks yes or no first. This writes a new file at <destination> holding <file> wrapped at <width> characters. The original is kept, and the command refuses to run when the destination already exists, so nothing is overwritten.
+- In Windows: Wraps each line separately at word boundaries, so paragraphs and blank lines stay where they were, while runs of spaces collapse to one. A single word longer than the width is left whole on its own line. The copy is written as UTF-8 without a byte-order mark, and the destination folder must already exist.
+- The line it runs (PowerShell): `$dest = [IO.Path]::GetFullPath(<destination>); if (<width> -lt 10) { 'Give a width of at least 10 characters. Nothing was written.' } elseif (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $out = @(); foreach ($line in @(Get-Content -LiteralPath <file>)) { if (-not $line.Trim()) { $out += '' } else { $current = ''; foreach ($word in ($line.Trim() -split '\s+')) { if (-not $current) { $current = $word } elseif ($current.Length + 1 + $word.Length -le <width>) { $current = $current + ' ' + $word } else { $out += $current; $current = $word } }; if ($current) { $out += $current } } }; [IO.File]::WriteAllLines($dest, [string[]]$out, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $out.Count + ' wrapped line(s) to ' + $dest + '. The original was not changed.' }`
+
+### who is locking
+
+Shows which programs hold a file open, so you can see why it cannot be renamed or deleted.
+
+- How to type it: `who is locking <file>`
+- Examples: `who is locking report.docx`
+- Also understood: `who is using file <file>`, `what is locking <file>`, `which program locks <file>`
+- Safety: **Caution.** Asks yes or no first. This asks Windows, as administrator, which programs hold <file> open. It only reads the list; no program is closed and the file is not changed.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs the built-in openfiles query and filters it to the file name. Windows only tracks this when the maintain-objects-list setting is on; the message says so when the list is empty.
+- The line it runs (PowerShell): `$n = Split-Path -Leaf <file>; $o = openfiles /query /fo csv /v 2>&1; $hits = @($o | Select-String -SimpleMatch $n); if ($hits.Count) { $hits | ForEach-Object { $_.Line } } else { 'No program was reported holding ' + $n + ' open. If the file still refuses to move, Windows may not be tracking open files: an administrator can switch tracking on with openfiles /local on and restart.' }`
+
+## Everyday extras
+
+Media details, downloads, fonts, wallpaper history and everyday lists.
+
+### video details
+
+Shows the length, picture size, frame rate, codecs and bit rate of one video file.
+
+- How to type it: `video details <file>`
+- Examples: `video details holiday.mp4`, `how long is video recording.mkv`
+- Also understood: `details of video <file>`, `video info of <file>`, `how long is video <file>`, `resolution of video <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `ffprobe` (part of FFmpeg) and prints only the format and stream facts: duration, size and overall bit rate, then for each stream its type, codec, width and height or sample rate and channels, and frame rate. The file is only read. Without FFmpeg installed the command says so instead of guessing from the file name.
+- The line it runs (PowerShell): `& ffprobe -hide_banner -show_entries format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 <file>`
+- Needs `ffprobe` to be installed.
+
+### audio details
+
+Shows the length, codec, sample rate, channels and bit rate of one audio file.
+
+- How to type it: `audio details <file>`
+- Examples: `audio details song.mp3`, `how long is audio interview.wav`
+- Also understood: `details of audio <file>`, `song details of <file>`, `how long is audio <file>`, `music file details of <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `ffprobe` (part of FFmpeg) and prints only the format and stream facts: duration, size and overall bit rate, then the codec, sample rate and channel count of each stream. The file is only read. Without FFmpeg installed the command says so instead of guessing from the file name.
+- The line it runs (PowerShell): `& ffprobe -hide_banner -show_entries format=duration,size,bit_rate:stream=codec_type,codec_name,sample_rate,channels,bit_rate -of default=noprint_wrappers=1 <file>`
+- Needs `ffprobe` to be installed.
+
+### pictures without date taken
+
+Lists the pictures in one folder that carry no camera date taken inside the file.
+
+- How to type it: `pictures without date taken in <folder>`
+- Examples: `pictures without date taken in Holiday`
+- Also understood: `photos without date taken in <folder>`, `pictures with no date taken in <folder>`, `which pictures in <folder> have no date taken`
+- Safety: Safe. Runs straight away.
+- In Windows: Opens each picture directly inside the folder (sub-folders are not entered) with `System.Drawing` and checks for the EXIF date-taken field (property 36867), the same field the picture details command shows. Pictures without it are listed with their size and modified date; pictures Windows cannot decode, such as HEIC, are counted separately at the end because their date cannot be checked this way. Nothing is changed.
+- The line it runs (PowerShell): `Add-Type -AssemblyName System.Drawing; $ext = @('.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff'); $rows = @(); $unreadable = 0; Get-ChildItem -LiteralPath <folder> -File | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Name | ForEach-Object { $s = $null; try { $s = [System.IO.File]::OpenRead($_.FullName); $i = [System.Drawing.Image]::FromStream($s); if ($i.PropertyIdList -notcontains 36867) { $rows += [pscustomobject]@{ Name = $_.Name; 'Size (KB)' = [math]::Ceiling($_.Length / 1KB); Modified = $_.LastWriteTime } }; $i.Dispose() } catch { $unreadable++ }; if ($s) { $s.Dispose() } }; if ($rows.Count -eq 0) { 'Every readable picture in that folder carries a date taken.' } else { $rows | Format-Table -AutoSize }; if ($unreadable -gt 0) { [string]$unreadable + ' picture(s) could not be read at all, so their date taken could not be checked.' }`
+
+### screenshots by month
+
+Counts your screenshots month by month, with the total size of each month.
+
+- How to type it: `screenshots by month`
+- Examples: `screenshots by month`
+- Also understood: `screenshot count by month`, `how many screenshots each month`, `screenshots per month`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Screenshots folder inside your Pictures folder with `Get-ChildItem` and groups the files by the month they were last written, newest month first. Only that folder is counted; screenshots saved elsewhere are not included. Nothing is changed.
+- The line it runs (PowerShell): `$d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (-not (Test-Path -LiteralPath $d)) { 'There is no Screenshots folder yet: ' + $d } else { $files = @(Get-ChildItem -LiteralPath $d -File); if ($files.Count -eq 0) { 'The Screenshots folder is empty.' } else { $files | Group-Object { $_.LastWriteTime.ToString('yyyy-MM') } | Sort-Object Name -Descending | ForEach-Object { [pscustomobject]@{ Month = $_.Name; Screenshots = $_.Count; 'Size (MB)' = [math]::Round((($_.Group | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Format-Table -AutoSize } }`
+
+### downloads by type
+
+Counts the files in Downloads by file type, with the total size of each type.
+
+- How to type it: `downloads by type`
+- Examples: `downloads by type`
+- Also understood: `downloaded files by type`, `what types are in downloads`, `downloads grouped by extension`
+- Safety: Safe. Runs straight away.
+- In Windows: Finds the real Downloads folder through the Windows shell (so a moved Downloads folder is followed), reads the files directly inside it and groups them by extension, largest total size first. Files inside sub-folders of Downloads are not counted. Nothing is changed.
+- The line it runs (PowerShell): `$dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $files = @(Get-ChildItem -LiteralPath $dl -File -ErrorAction SilentlyContinue); if ($files.Count -eq 0) { 'No files were found in Downloads: ' + $dl } else { $files | Group-Object { if ($_.Extension) { $_.Extension.ToLower() } else { '(no extension)' } } | ForEach-Object { [pscustomobject]@{ Type = $_.Name; Files = $_.Count; 'Size (MB)' = [math]::Round((($_.Group | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Sort-Object 'Size (MB)' -Descending | Format-Table -AutoSize }`
+
+### largest downloads
+
+Lists the twenty biggest files in Downloads, including its sub-folders.
+
+- How to type it: `largest downloads`
+- Examples: `largest downloads`
+- Also understood: `biggest downloads`, `what is taking space in downloads`
+- Safety: Safe. Runs straight away.
+- In Windows: Finds the real Downloads folder through the Windows shell, reads every file in it and its sub-folders with `Get-ChildItem -Recurse`, and prints the twenty largest with their size and date. Nothing is deleted or moved; use the list to decide what to clear yourself.
+- The line it runs (PowerShell): `$dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $files = @(Get-ChildItem -LiteralPath $dl -File -Recurse -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 20); if ($files.Count -eq 0) { 'No files were found in Downloads: ' + $dl } else { $files | ForEach-Object { [pscustomobject]@{ Name = $_.Name; 'Size (MB)' = [math]::Round($_.Length / 1MB, 1); Modified = $_.LastWriteTime; Folder = $_.DirectoryName } } | Format-Table -AutoSize }`
+
+### installers in downloads
+
+Lists the installer files sitting in Downloads, with their sizes and dates.
+
+- How to type it: `installers in downloads`
+- Examples: `installers in downloads`
+- Also understood: `installer files in downloads`, `setup files in downloads`, `downloaded installers`
+- Safety: Safe. Runs straight away.
+- In Windows: Finds the real Downloads folder through the Windows shell and lists the files directly inside it whose extension is an installer type: exe, msi, msix, msixbundle, appx and appxbundle, largest first. An exe that is a portable program rather than an installer is listed too, because the two cannot be told apart by name alone. Nothing is run or deleted.
+- The line it runs (PowerShell): `$dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $ext = @('.exe', '.msi', '.msix', '.msixbundle', '.appx', '.appxbundle'); $files = @(Get-ChildItem -LiteralPath $dl -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Length -Descending); if ($files.Count -eq 0) { 'No installer files were found in Downloads.' } else { $files | ForEach-Object { [pscustomobject]@{ Name = $_.Name; 'Size (MB)' = [math]::Round($_.Length / 1MB, 1); Downloaded = $_.LastWriteTime } } | Format-Table -AutoSize; 'Total: ' + $files.Count + ' installer(s), ' + [math]::Round((($files | Measure-Object Length -Sum).Sum) / 1MB, 1) + ' MB.' }`
+
+### winget app details
+
+Shows what winget knows about one app: publisher, version, description and download address.
+
+- How to type it: `winget app details <id>`
+- Examples: `winget app details Microsoft.VisualStudioCode`
+- Also understood: `winget details of <app>`, `show app <app> in winget`, `app package details <app>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `winget show` with the exact package identifier, which prints the catalogue entry for the app without downloading or installing anything. Use the identifier shown by an app search or the installed apps list; a plain app name may match several packages and winget will say so.
+- The line it runs (cmd): `winget show --id <app> --exact --accept-source-agreements`
+- Needs `winget` to be installed.
+
+### app versions available
+
+Lists every version of one app that winget can install, newest first.
+
+- How to type it: `app versions available <id>`
+- Examples: `app versions available Microsoft.VisualStudioCode`
+- Also understood: `versions of app <app>`, `which versions of <app> can i install`, `winget versions of <app>`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `winget show --versions` with the exact package identifier. It only lists versions; nothing is downloaded or installed. Pair it with the pin app version command when an older version must be kept.
+- The line it runs (cmd): `winget show --id <app> --exact --versions --accept-source-agreements`
+- Needs `winget` to be installed.
+
+### store apps by size
+
+Lists the twenty biggest Microsoft Store apps for your account by the space their files take.
+
+- How to type it: `store apps by size`
+- Examples: `store apps by size`
+- Also understood: `biggest store apps`, `largest microsoft store apps`, `which store apps take the most space`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads your Store packages with `Get-AppxPackage`, leaves out shared framework packages, and adds up the files in each app's install folder. That measuring can take a little while on a PC with many apps. The size is the app's own files only; data the app saved in your account is not counted, and nothing is changed.
+- The line it runs (PowerShell): `$rows = @(Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.InstallLocation } | ForEach-Object { $sum = (Get-ChildItem -LiteralPath $_.InstallLocation -File -Recurse -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum; [pscustomobject]@{ Name = $_.Name; Version = $_.Version; 'Size (MB)' = [math]::Round($sum / 1MB, 1) } } | Sort-Object 'Size (MB)' -Descending | Select-Object -First 20); if ($rows.Count -eq 0) { 'No Store apps were found for this account.' } else { $rows | Format-Table -AutoSize }`
+
+### longest running services
+
+Lists the services that have been running the longest since they started.
+
+- How to type it: `longest running services`
+- Examples: `longest running services`
+- Also understood: `services running longest`, `oldest running services`, `when did each service start`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the running services from Windows management (`Win32_Service`) and joins each one to its process to get the real start time, then prints the fifteen longest-running. A few protected services hide their process start time and are left out. Nothing is changed.
+- The line it runs (PowerShell): `$rows = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.State -eq 'Running' -and $_.ProcessId -gt 0 } | ForEach-Object { $start = $null; try { $start = (Get-Process -Id $_.ProcessId -ErrorAction Stop).StartTime } catch { }; if ($start) { [pscustomobject]@{ Service = $_.Name; DisplayName = $_.DisplayName; Started = $start; 'Running for (days)' = [math]::Round(((Get-Date) - $start).TotalDays, 1) } } } | Sort-Object Started | Select-Object -First 15); if ($rows.Count -eq 0) { 'No running service start times could be read.' } else { $rows | Format-Table -AutoSize }`
+
+### scheduled task last result
+
+Shows when one scheduled task last ran, whether it succeeded, and when it runs next.
+
+- How to type it: `scheduled task last result <name>`
+- Examples: `scheduled task last result OneDrive Reporting Task`
+- Also understood: `last result of task <name>`, `did task <name> succeed`, `task <name> last run result`
+- Safety: Safe. Runs straight away.
+- In Windows: Finds the task by name with `Get-ScheduledTask` (the same name can exist in more than one folder, so every match is shown) and reads its run history with `Get-ScheduledTaskInfo`. A result of 0 means the last run succeeded; any other number is the code the task's program returned. Nothing is run or changed.
+- The line it runs (PowerShell): `$tasks = @(Get-ScheduledTask -TaskName <name> -ErrorAction SilentlyContinue); if ($tasks.Count -eq 0) { 'No scheduled task with that name was found. Check the name against the scheduled tasks list.' } else { $tasks | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; $result = 'Never run'; if ($i -and $i.LastRunTime -gt (Get-Date).AddYears(-20)) { if ($i.LastTaskResult -eq 0) { $result = 'Success (0)' } elseif ($i.LastTaskResult -eq 267009) { $result = 'Still running (267009)' } else { $result = 'Code ' + $i.LastTaskResult } }; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; 'Last run' = $(if ($i -and $i.LastRunTime -gt (Get-Date).AddYears(-20)) { $i.LastRunTime }); 'Last result' = $result; 'Next run' = $i.NextRunTime; 'Missed runs' = $i.NumberOfMissedRuns } } | Format-List }`
+
+### services that failed recently
+
+Lists service failures Windows recorded in the last seven days, newest first.
+
+- How to type it: `services that failed recently`
+- Examples: `services that failed recently`
+- Also understood: `recent service failures`, `service failures this week`, `which services crashed recently`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the System event log for the last seven days, keeping only Service Control Manager failure events: a service that failed to start, timed out, ended with an error, or terminated unexpectedly. Normal start and stop events are left out, so an empty list really means no recorded failures. Nothing is changed.
+- The line it runs (PowerShell): `$events = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = @(7000, 7001, 7022, 7023, 7024, 7031, 7034); StartTime = (Get-Date).AddDays(-7) } -ErrorAction SilentlyContinue); if ($events.Count -eq 0) { 'No service failures were recorded in the last seven days.' } else { $events | Select-Object -First 25 | ForEach-Object { [pscustomobject]@{ Time = $_.TimeCreated; Event = $_.Id; Message = (([string]$_.Message) -replace '\s+', ' ').Trim() } } | Format-Table -Wrap -AutoSize }`
+
+### print jobs on printer
+
+Lists the documents waiting on one named printer, with who sent each one.
+
+- How to type it: `print jobs on printer <name>`
+- Examples: `print jobs on printer HP LaserJet`
+- Also understood: `jobs on printer <name>`, `documents waiting on printer <name>`, `queue of printer <name>`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the waiting documents of the named printer with `Get-PrintJob`, the same list that printer's queue window shows. The name must match the printers list. Nothing is cancelled or changed.
+- The line it runs (PowerShell): `$j = @(Get-PrintJob -PrinterName <name> -ErrorAction SilentlyContinue); if ($j.Count -eq 0) { 'No documents are waiting on that printer, or no printer has that name. Check the name against the printers list.' } else { $j | Format-Table Id, DocumentName, UserName, JobStatus, SubmittedTime, Size -AutoSize }`
+
+### installed fonts
+
+Lists every font family installed on this PC and how many there are.
+
+- How to type it: `installed fonts`
+- Examples: `installed fonts`
+- Also understood: `fonts list`, `list fonts`, `which fonts are installed`, `font families`
+- Safety: Safe. Runs straight away.
+- In Windows: Asks Windows for the installed font families through `System.Drawing.Text.InstalledFontCollection`, the same set font menus in programs offer. Each family (for example Arial) is one line, however many weights it has. Nothing is changed.
+- The line it runs (PowerShell): `Add-Type -AssemblyName System.Drawing; $families = @((New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name } | Sort-Object); 'Font families installed: ' + $families.Count; $families`
+
+### font file details
+
+Shows which font family one font file provides, and the size of the file.
+
+- How to type it: `font file details <file>`
+- Examples: `font file details MyFont.ttf`
+- Also understood: `which font is <file>`, `details of font file <file>`
+- Safety: Safe. Runs straight away.
+- In Windows: Loads the file privately with `System.Drawing.Text.PrivateFontCollection`, which reads the family name stored inside a TrueType or OpenType font file without installing it, and reports the file size and date. Nothing is installed or changed.
+- The line it runs (PowerShell): `Add-Type -AssemblyName System.Drawing; $f = Get-Item -LiteralPath <file>; $collection = New-Object System.Drawing.Text.PrivateFontCollection; try { $collection.AddFontFile($f.FullName); $names = @($collection.Families | ForEach-Object { $_.Name }); if ($names.Count -eq 0) { 'That file holds no font family Windows can read.' } else { [pscustomobject]@{ File = $f.Name; 'Font family' = ($names -join ', '); 'Size (KB)' = [math]::Ceiling($f.Length / 1KB); Modified = $f.LastWriteTime } | Format-List } } catch { 'That file could not be read as a font. It may be damaged, or not a TrueType or OpenType font file.' } finally { $collection.Dispose() }`
+
+### wallpaper history
+
+Lists the recent desktop wallpapers Windows remembers, newest first.
+
+- How to type it: `wallpaper history`
+- Examples: `wallpaper history`
+- Also understood: `previous wallpapers`, `recent wallpapers`, `wallpapers i used before`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the BackgroundHistoryPath values under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers`, where Windows keeps the last few wallpapers so Settings can offer them again, and marks which of those picture files still exist. Nothing is changed.
+- The line it runs (PowerShell): `$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Wallpapers'; if (-not (Test-Path -LiteralPath $key)) { 'Windows has no wallpaper history for this account yet.' } else { $props = Get-ItemProperty -Path $key; $rows = @(0..4 | ForEach-Object { $path = $props.('BackgroundHistoryPath' + $_); if ($path) { [pscustomobject]@{ Order = $_ + 1; Wallpaper = $path; 'File exists' = (Test-Path -LiteralPath $path) } } }); if ($rows.Count -eq 0) { 'Windows has no wallpaper history for this account yet.' } else { $rows | Format-Table -AutoSize } }`
+
+### spotlight pictures
+
+Lists the Windows Spotlight lock screen pictures cached on this PC, largest first.
+
+- How to type it: `spotlight pictures`
+- Examples: `spotlight pictures`
+- Also understood: `lock screen pictures`, `windows spotlight images`, `spotlight lock screen photos`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Content Delivery Manager cache in your account, where Windows stores the Spotlight pictures it downloads for the lock screen, and lists the files big enough to be pictures (over 100 KB), largest first. The cached names are codes with no extension; copy one elsewhere and rename it to .jpg to view or keep it. Nothing is changed.
+- The line it runs (PowerShell): `$d = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.Windows.ContentDeliveryManager_cw5n1h2txyewy\LocalState\Assets'; if (-not (Test-Path -LiteralPath $d)) { 'No Spotlight cache was found for this account. Spotlight may be turned off for the lock screen.' } else { $files = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 100KB } | Sort-Object Length -Descending); if ($files.Count -eq 0) { 'The Spotlight cache holds no pictures right now.' } else { $files | ForEach-Object { [pscustomobject]@{ CachedName = $_.Name; 'Size (KB)' = [math]::Ceiling($_.Length / 1KB); Downloaded = $_.LastWriteTime } } | Format-Table -AutoSize; 'Folder: ' + $d } }`
+
+### hide desktop icons
+
+Hides every icon on the desktop without deleting any file or shortcut.
+
+- How to type it: `hide desktop icons`
+- Examples: `hide desktop icons`
+- Also understood: `desktop icons off`, `hide icons on desktop`, `make desktop icons disappear`
+- Safety: **Caution.** Asks yes or no first. This hides all desktop icons for your account. The files and shortcuts stay where they are and come back with the show desktop icons command, but until then they cannot be clicked on the desktop.
+- In Windows: Sets the HideIcons value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced` to 1, the same switch as right-clicking the desktop and unticking View, Show desktop icons, then asks the desktop to refresh. If the icons stay visible, right-click the desktop and choose Refresh. Other accounts are not affected.
+- The line it runs (PowerShell): `Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name HideIcons -Value 1; Add-Type -Namespace WinAPI -Name Explorer -MemberDefinition ('[DllImport(' + [char]34 + 'shell32.dll' + [char]34 + ')] public static extern void SHChangeNotify(int eventId, int flags, System.IntPtr item1, System.IntPtr item2);'); [WinAPI.Explorer]::SHChangeNotify(134217728, 4096, [System.IntPtr]::Zero, [System.IntPtr]::Zero); 'Desktop icons are now hidden. Use show desktop icons to bring them back.'`
+
+### show desktop icons
+
+Brings the desktop icons back after they were hidden.
+
+- How to type it: `show desktop icons`
+- Examples: `show desktop icons`
+- Also understood: `desktop icons on`, `bring back desktop icons`, `unhide desktop icons`
+- Safety: **Caution.** Asks yes or no first. This shows the desktop icons again for your account, including every file and shortcut stored on the desktop. Nothing is moved or deleted.
+- In Windows: Sets the HideIcons value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced` to 0, the same switch as right-clicking the desktop and ticking View, Show desktop icons, then asks the desktop to refresh. If the icons do not appear, right-click the desktop and choose Refresh. Other accounts are not affected.
+- The line it runs (PowerShell): `Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name HideIcons -Value 0; Add-Type -Namespace WinAPI -Name Explorer -MemberDefinition ('[DllImport(' + [char]34 + 'shell32.dll' + [char]34 + ')] public static extern void SHChangeNotify(int eventId, int flags, System.IntPtr item1, System.IntPtr item2);'); [WinAPI.Explorer]::SHChangeNotify(134217728, 4096, [System.IntPtr]::Zero, [System.IntPtr]::Zero); 'Desktop icons are now shown.'`
+
+### hide taskbar search
+
+Hides the search box or icon from the taskbar.
+
+- How to type it: `hide taskbar search`
+- Examples: `hide taskbar search`
+- Also understood: `taskbar search off`, `remove search from taskbar`, `hide search box on taskbar`
+- Safety: **Caution.** Asks yes or no first. This hides the search box or icon on the taskbar for your account. Search itself still works from the Start menu and with the Windows key, and the show taskbar search command brings the box back.
+- In Windows: Sets SearchboxTaskbarMode to 0 under `HKCU\Software\Microsoft\Windows\CurrentVersion\Search`, the same setting as the taskbar search choice in Settings. Windows applies it at once on most PCs; if the box stays, sign out and back in. Other accounts are not affected.
+- The line it runs (PowerShell): `Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name SearchboxTaskbarMode -Value 0; 'Taskbar search is now hidden. If it is still visible, sign out and back in.'`
+
+### show taskbar search
+
+Puts the search box back on the taskbar.
+
+- How to type it: `show taskbar search`
+- Examples: `show taskbar search`
+- Also understood: `taskbar search on`, `bring back taskbar search`, `show search box on taskbar`
+- Safety: **Caution.** Asks yes or no first. This puts the search box back on the taskbar for your account, taking space from the pinned and running app buttons. Nothing else on the taskbar changes.
+- In Windows: Sets SearchboxTaskbarMode to 2 (search box) under `HKCU\Software\Microsoft\Windows\CurrentVersion\Search`, the same setting as the taskbar search choice in Settings. Windows applies it at once on most PCs; if the box does not appear, sign out and back in. Other accounts are not affected.
+- The line it runs (PowerShell): `Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name SearchboxTaskbarMode -Value 2; 'The taskbar search box is back. If it is not visible yet, sign out and back in.'`
+
+### start menu folders
+
+Lists the folders in the Start menu with how many shortcuts each one holds.
+
+- How to type it: `start menu folders`
+- Examples: `start menu folders`
+- Also understood: `folders in start menu`, `start menu program folders`, `what folders are in the start menu`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the two Start Menu Programs folders Windows merges into the Start menu: the one in your account and the shared one for all users. Each top-level folder is listed with the shortcuts inside it and its sub-folders. Nothing is changed.
+- The line it runs (PowerShell): `$roots = @([pscustomobject]@{ Scope = 'Your account'; Path = (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') }, [pscustomobject]@{ Scope = 'All users'; Path = (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs') }); $rows = @($roots | ForEach-Object { $scope = $_.Scope; $root = $_.Path; if (Test-Path -LiteralPath $root) { Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ Scope = $scope; Folder = $_.Name; Shortcuts = @(Get-ChildItem -LiteralPath $_.FullName -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue).Count } } } }); if ($rows.Count -eq 0) { 'No folders were found in the Start menu.' } else { $rows | Sort-Object Scope, Folder | Format-Table -AutoSize }`
+
+### clipboard image size
+
+Shows the pixel size of the picture on the clipboard, if there is one.
+
+- How to type it: `clipboard image size`
+- Examples: `clipboard image size`
+- Also understood: `size of clipboard image`, `picture on clipboard size`, `how big is the clipboard picture`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the clipboard image through `System.Windows.Forms.Clipboard` and prints its width and height in pixels, megapixels and the rough memory the uncompressed picture takes. The clipboard is not changed; if it holds text or files instead of a picture, the command says so.
+- The line it runs (PowerShell): `Add-Type -AssemblyName System.Windows.Forms; $image = [System.Windows.Forms.Clipboard]::GetImage(); if ($null -eq $image) { 'The clipboard holds no picture right now.' } else { [pscustomobject]@{ Width = $image.Width; Height = $image.Height; Megapixels = [math]::Round($image.Width * $image.Height / 1000000, 1); 'Memory (MB)' = [math]::Round($image.Width * $image.Height * 4 / 1MB, 1) } | Format-List; $image.Dispose() }`
+
+### personal folders by size
+
+Shows how much space each of your everyday folders takes, biggest first.
+
+- How to type it: `personal folders by size`
+- Examples: `personal folders by size`
+- Also understood: `storage by folder`, `which of my folders is biggest`, `size of my folders`, `space by folder category`
+- Safety: Safe. Runs straight away.
+- In Windows: Asks Windows for the real path of Downloads, Documents, Desktop, Pictures, Music and Videos (following folders moved to OneDrive or another drive) and adds up every file inside each one, sub-folders included. Measuring can take a little while, and files kept online-only by OneDrive are counted at their full size. Nothing is changed.
+- The line it runs (PowerShell): `$dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $folders = [ordered]@{ Downloads = $dl; Documents = [Environment]::GetFolderPath('MyDocuments'); Desktop = [Environment]::GetFolderPath('Desktop'); Pictures = [Environment]::GetFolderPath('MyPictures'); Music = [Environment]::GetFolderPath('MyMusic'); Videos = [Environment]::GetFolderPath('MyVideos') }; $folders.GetEnumerator() | ForEach-Object { $sum = 0; $count = 0; if ($_.Value -and (Test-Path -LiteralPath $_.Value)) { $measured = Get-ChildItem -LiteralPath $_.Value -File -Recurse -ErrorAction SilentlyContinue | Measure-Object Length -Sum; $sum = $measured.Sum; $count = $measured.Count }; [pscustomobject]@{ Folder = $_.Key; Files = $count; 'Size (MB)' = [math]::Round($sum / 1MB, 1); Path = $_.Value } } | Sort-Object 'Size (MB)' -Descending | Format-Table -AutoSize`
+
+### recycle bin oldest
+
+Lists the items that have been sitting in the Recycle Bin the longest.
+
+- How to type it: `recycle bin oldest`
+- Examples: `recycle bin oldest`
+- Also understood: `oldest items in recycle bin`, `what has been in the recycle bin longest`, `oldest deleted files`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Recycle Bin through the Windows shell, the same view File Explorer shows, and prints the fifteen items with the earliest deletion date, with the folder each one was deleted from and its size. Nothing is restored or emptied.
+- The line it runs (PowerShell): `$shell = New-Object -ComObject Shell.Application; $bin = $shell.NameSpace(10); $rows = @($bin.Items() | ForEach-Object { $deleted = $bin.GetDetailsOf($_, 2); $when = $null; try { $when = [datetime]::Parse($deleted) } catch { }; [pscustomobject]@{ Name = $_.Name; 'Deleted from' = $bin.GetDetailsOf($_, 1); Deleted = $deleted; When = $when; Size = $bin.GetDetailsOf($_, 3) } }); if ($rows.Count -eq 0) { 'The Recycle Bin is empty.' } else { $rows | Sort-Object { if ($_.When) { $_.When } else { [datetime]::MaxValue } } | Select-Object -First 15 Name, 'Deleted from', Deleted, Size | Format-Table -AutoSize }`
+
+### temp files by age
+
+Shows how much of your temporary folder is fresh and how much is old leftovers.
+
+- How to type it: `temp files by age`
+- Examples: `temp files by age`
+- Also understood: `temporary files by age`, `how old are my temp files`, `temp folder age breakdown`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads every file in your account's temporary folder and groups them by age: under a day, one to seven days, one to four weeks, and over four weeks, with the count and size of each group. Files in use by running programs are skipped. Nothing is deleted; the clean temp command does the clearing.
+- The line it runs (PowerShell): `$now = Get-Date; $files = @(Get-ChildItem -LiteralPath $env:TEMP -File -Recurse -ErrorAction SilentlyContinue); if ($files.Count -eq 0) { 'Your temporary folder holds no files right now.' } else { @([pscustomobject]@{ Age = 'Under 1 day'; From = $now.AddDays(-1); To = $now }, [pscustomobject]@{ Age = '1 to 7 days'; From = $now.AddDays(-7); To = $now.AddDays(-1) }, [pscustomobject]@{ Age = '1 to 4 weeks'; From = $now.AddDays(-28); To = $now.AddDays(-7) }, [pscustomobject]@{ Age = 'Over 4 weeks'; From = [datetime]::MinValue; To = $now.AddDays(-28) }) | ForEach-Object { $from = $_.From; $to = $_.To; $group = @($files | Where-Object { $_.LastWriteTime -ge $from -and $_.LastWriteTime -lt $to }); [pscustomobject]@{ Age = $_.Age; Files = $group.Count; 'Size (MB)' = [math]::Round((($group | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Format-Table -AutoSize }`
+
+### pinned taskbar apps
+
+Lists the apps pinned to the taskbar and the program each pin points to.
+
+- How to type it: `pinned taskbar apps`
+- Examples: `pinned taskbar apps`
+- Also understood: `apps pinned to taskbar`, `taskbar pins`, `what is pinned to the taskbar`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the shortcut files in the User Pinned TaskBar folder of your account, where Windows stores taskbar pins, and follows each shortcut to its target with `WScript.Shell`. Nothing is pinned, unpinned or opened.
+- The line it runs (PowerShell): `$d = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'; if (-not (Test-Path -LiteralPath $d)) { 'No pinned taskbar apps folder was found for this account.' } else { $shell = New-Object -ComObject WScript.Shell; $rows = @(Get-ChildItem -LiteralPath $d -Filter '*.lnk' -File | Sort-Object Name | ForEach-Object { $target = ''; try { $target = $shell.CreateShortcut($_.FullName).TargetPath } catch { }; [pscustomobject]@{ App = $_.BaseName; Target = $target } }); if ($rows.Count -eq 0) { 'No apps are pinned to the taskbar.' } else { $rows | Format-Table -AutoSize } }`
+
+### broken desktop shortcuts
+
+Lists desktop shortcuts whose target file or folder no longer exists.
+
+- How to type it: `broken desktop shortcuts`
+- Examples: `broken desktop shortcuts`
+- Also understood: `dead desktop shortcuts`, `desktop shortcuts that do not work`, `check desktop shortcuts`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the shortcuts on your desktop and the shared public desktop, follows each one to its target with `WScript.Shell`, and lists those whose target path no longer exists. A shortcut to a network or removable drive that is currently disconnected is listed too, because it looks the same as a broken one. Nothing is deleted.
+- The line it runs (PowerShell): `$shell = New-Object -ComObject WScript.Shell; $desktops = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')); $rows = @($desktops | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter '*.lnk' -File -ErrorAction SilentlyContinue } | ForEach-Object { $target = ''; try { $target = $shell.CreateShortcut($_.FullName).TargetPath } catch { }; if ($target -and -not (Test-Path -LiteralPath $target)) { [pscustomobject]@{ Shortcut = $_.Name; 'Missing target' = $target; Desktop = $_.DirectoryName } } }); if ($rows.Count -eq 0) { 'Every desktop shortcut points at something that exists.' } else { $rows | Format-Table -AutoSize }`
+
+### paste as plain text
+
+Turns the copied text on the clipboard into plain text, removing fonts, colours and links formatting.
+
+- How to type it: `paste as plain text`
+- Examples: `paste as plain text`
+- Also understood: `plain text clipboard`, `remove clipboard formatting`, `strip clipboard formatting`
+- Safety: **Caution.** Asks yes or no first. This replaces what is on the clipboard with a plain-text version of the copied text. The original formatting, pictures or files on the clipboard are lost.
+- In Windows: Reads the clipboard text with Get-Clipboard and writes the same text back with Set-Clipboard, which drops rich formatting. If the clipboard holds no text, nothing is changed.
+- The line it runs (PowerShell): `$t = Get-Clipboard -Raw; if ([string]::IsNullOrEmpty($t)) { 'The clipboard holds no text, so nothing was changed.' } else { Set-Clipboard -Value $t; 'The clipboard now holds plain text (' + $t.Length + ' characters). Paste anywhere with Ctrl+V.' }`
+
+## Settings and accessibility
+
+Colour, accessibility, privacy, language and taskbar settings.
+
+### windows colour mode
+
+Shows whether Windows apps and the Windows shell itself are in light mode or dark mode, and whether transparency effects are on.
+
+- How to type it: `windows colour mode`
+- Examples: `windows colour mode`, `is dark mode on`
+- Also understood: `dark or light mode`, `is dark mode on`, `colour mode of windows`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `AppsUseLightTheme`, `SystemUsesLightTheme` and `EnableTransparency` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize` in the registry. A value of 1 means light and 0 means dark. Nothing is changed.
+- The line it runs (PowerShell): `$p = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue; function M($v) { if ($null -eq $v) { 'not recorded' } elseif ($v -eq 1) { 'light' } else { 'dark' } }; [pscustomobject]@{ 'Apps mode' = M $p.AppsUseLightTheme; 'Windows mode' = M $p.SystemUsesLightTheme; 'Transparency effects' = $(if ($null -eq $p.EnableTransparency) { 'not recorded' } elseif ($p.EnableTransparency -eq 1) { 'on' } else { 'off' }) } | Format-List`
+
+### accent colour
+
+Shows the current Windows accent colour as a hex code and whether it is shown on Start and the taskbar and on title bars.
+
+- How to type it: `accent colour`
+- Examples: `accent colour`
+- Also understood: `current accent colour`, `accent color`, `windows accent colour`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `AccentColor` and `ColorPrevalence` under `HKCU\Software\Microsoft\Windows\DWM` and `ColorPrevalence` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize` in the registry, and prints the colour as red, green and blue hex. Nothing is changed.
+- The line it runs (PowerShell): `$d = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\DWM' -ErrorAction SilentlyContinue; $p = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue; if ($null -eq $d.AccentColor) { 'Windows has not recorded an accent colour for your account. The Colors page of Settings shows the current choice.' } else { $v = $d.AccentColor -band 16777215; $hex = '#{0:X2}{1:X2}{2:X2}' -f ($v -band 255), (($v -shr 8) -band 255), (($v -shr 16) -band 255); [pscustomobject]@{ 'Accent colour' = $hex; 'On Start and taskbar' = $(if ($p.ColorPrevalence -eq 1) { 'shown' } else { 'not shown' }); 'On title bars' = $(if ($d.ColorPrevalence -eq 1) { 'shown' } else { 'not shown' }) } | Format-List }`
+
+### transparency effects
+
+Turns the transparency effects of Windows, such as the see-through taskbar and Start menu, on or off.
+
+- How to type it: `transparency effects <on or off>`
+- Examples: `transparency effects off`, `turn transparency on`
+- Also understood: `turn transparency <state>`, `windows transparency <state>`, `transparency in windows <state>`
+- Safety: **Caution.** Asks yes or no first. This turns Windows transparency effects <state>, so the taskbar, Start and some windows become see-through or solid. It changes appearance only and can be reversed with the same command.
+- In Windows: Writes `EnableTransparency` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize` in the registry, 1 for on and 0 for off, the same value as the Transparency effects switch in Settings. A word other than on or off changes nothing.
+- The line it runs (PowerShell): `$s = <state>; if ($s -eq 'on' -or $s -eq 'off') { Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name EnableTransparency -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'Transparency effects are now ' + $s + '.' } else { 'Nothing was changed. Say on or off, for example: transparency effects off.' }`
+
+### window animations
+
+Turns the minimise and maximise window animation and the taskbar animation on or off.
+
+- How to type it: `window animations <on or off>`
+- Examples: `window animations off`
+- Also understood: `turn window animations <state>`, `animations in windows <state>`, `minimise animation <state>`
+- Safety: **Caution.** Asks yes or no first. This turns window and taskbar animations <state> for your account. Windows may feel faster or plainer, some apps keep their own animations, and the same command reverses it.
+- In Windows: Writes `MinAnimate` under `HKCU\Control Panel\Desktop\WindowMetrics` and `TaskbarAnimations` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced` in the registry. Other visual effects are left alone, and a word other than on or off changes nothing.
+- The line it runs (PowerShell): `$s = <state>; if ($s -eq 'on' -or $s -eq 'off') { $v = $(if ($s -eq 'on') { 1 } else { 0 }); Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name MinAnimate -Value ([string]$v); Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name TaskbarAnimations -Value $v; 'Window and taskbar animations are now ' + $s + '. Sign out and back in if a window still behaves the old way.' } else { 'Nothing was changed. Say on or off, for example: window animations off.' }`
+
+### windows text size
+
+Sets the accessibility text size of Windows as a percentage, from 100 to 225.
+
+- How to type it: `windows text size <percent>`
+- Examples: `windows text size 125`, `accessibility text size 150`
+- Also understood: `text size in windows <percent>`, `accessibility text size <percent>`, `windows text at <percent> percent`
+- Safety: **Caution.** Asks yes or no first. This makes text across Windows and supporting apps <percent> percent of its normal size. Large values can push labels out of small windows, and 100 restores the normal size.
+- In Windows: Writes `TextScaleFactor` under `HKCU\Software\Microsoft\Accessibility` in the registry, the value behind Accessibility, Text size in Settings, kept between 100 and 225. Some apps follow only after they are reopened or after the next sign-in.
+- The line it runs (PowerShell): `$v = [Math]::Max(100, [Math]::Min(225, <percent>)); Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Accessibility' -Name TextScaleFactor -Value $v; 'Windows text size is now ' + $v + ' percent. Reopen apps that still show the old size, or sign out and back in.'`
+
+### cursor size
+
+Sets the size of the mouse pointer from 1, the smallest, to 15, the largest.
+
+- How to type it: `cursor size <1 to 15>`
+- Examples: `cursor size 3`, `pointer size 1`
+- Also understood: `mouse cursor size <size>`, `pointer size <size>`, `size of cursor <size>`
+- Safety: **Caution.** Asks yes or no first. This changes the mouse pointer to size <size> of 15 for your account. A very large pointer can cover small buttons and text, and size 1 is the usual Windows size.
+- In Windows: Writes `CursorSize` under `HKCU\Software\Microsoft\Accessibility` in the registry, the value behind Accessibility, Mouse pointer and touch in Settings, kept between 1 and 15. The pointer colour and shape are not changed.
+- The line it runs (PowerShell): `$v = [Math]::Max(1, [Math]::Min(15, <size>)); Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Accessibility' -Name CursorSize -Value $v; 'Mouse pointer size is now ' + $v + ' of 15. Sign out and back in if the pointer has not changed everywhere.'`
+
+### mouse pointer speed
+
+Sets how fast the mouse pointer moves, from 1, the slowest, to 20, the fastest. The usual Windows setting is 10.
+
+- How to type it: `mouse pointer speed <1 to 20>`
+- Examples: `mouse pointer speed 12`, `pointer speed 10`
+- Also understood: `pointer speed <speed>`, `mouse speed <speed>`, `cursor speed <speed>`
+- Safety: **Caution.** Asks yes or no first. This sets the mouse pointer speed to <speed> of 20 for your account. High values make small buttons hard to hit, and 10 is the usual Windows setting to return to.
+- In Windows: Writes `MouseSensitivity` under `HKCU\Control Panel\Mouse` in the registry, the value behind the pointer speed slider in Settings, kept between 1 and 20. Windows applies the recorded value at sign-in.
+- The line it runs (PowerShell): `$v = [Math]::Max(1, [Math]::Min(20, <speed>)); Set-ItemProperty -Path 'HKCU:\Control Panel\Mouse' -Name MouseSensitivity -Value ([string]$v); 'Mouse pointer speed is recorded as ' + $v + ' of 20. Sign out and back in for Windows to apply it everywhere.'`
+
+### pointer precision
+
+Turns Enhance pointer precision, the mouse acceleration of Windows, on or off.
+
+- How to type it: `pointer precision <on or off>`
+- Examples: `pointer precision off`, `mouse acceleration on`
+- Also understood: `enhance pointer precision <state>`, `mouse acceleration <state>`, `pointer acceleration <state>`
+- Safety: **Caution.** Asks yes or no first. This turns Enhance pointer precision <state>, so the pointer travels further the faster the mouse moves, or the same distance every time. Games and drawing can feel different.
+- In Windows: Writes `MouseSpeed`, `MouseThreshold1` and `MouseThreshold2` under `HKCU\Control Panel\Mouse` in the registry, the values behind the Enhance pointer precision box. Windows applies the recorded values at sign-in, and a word other than on or off changes nothing.
+- The line it runs (PowerShell): `$s = <state>; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\Control Panel\Mouse'; if ($s -eq 'on') { Set-ItemProperty -Path $k -Name MouseSpeed -Value '1'; Set-ItemProperty -Path $k -Name MouseThreshold1 -Value '6'; Set-ItemProperty -Path $k -Name MouseThreshold2 -Value '10' } else { Set-ItemProperty -Path $k -Name MouseSpeed -Value '0'; Set-ItemProperty -Path $k -Name MouseThreshold1 -Value '0'; Set-ItemProperty -Path $k -Name MouseThreshold2 -Value '0' }; 'Enhance pointer precision is recorded as ' + $s + '. Sign out and back in for Windows to apply it.' } else { 'Nothing was changed. Say on or off, for example: pointer precision off.' }`
+
+### mouse scroll lines
+
+Sets how many lines one notch of the mouse wheel scrolls, from 1 to 100.
+
+- How to type it: `mouse scroll lines <number>`
+- Examples: `mouse scroll lines 3`, `scroll lines 5`
+- Also understood: `scroll lines <count>`, `wheel scroll lines <count>`, `lines per scroll <count>`
+- Safety: **Caution.** Asks yes or no first. This makes each notch of the mouse wheel scroll <count> lines in apps that follow the Windows setting. Large values jump through documents quickly, and 3 is the usual setting.
+- In Windows: Writes `WheelScrollLines` under `HKCU\Control Panel\Desktop` in the registry, the value behind the scrolling choice in Settings, kept between 1 and 100. Apps that read it only when they start need reopening.
+- The line it runs (PowerShell): `$v = [Math]::Max(1, [Math]::Min(100, <count>)); Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name WheelScrollLines -Value ([string]$v); 'One notch of the mouse wheel now scrolls ' + $v + ' lines in apps that follow Windows. Reopen an app that still scrolls the old way.'`
+
+### keyboard repeat rate
+
+Sets how fast a held key repeats, from 0, the slowest, to 31, the fastest.
+
+- How to type it: `keyboard repeat rate <0 to 31>`
+- Examples: `keyboard repeat rate 31`, `key repeat rate 20`
+- Also understood: `key repeat rate <rate>`, `repeat rate of keyboard <rate>`, `held key speed <rate>`
+- Safety: **Caution.** Asks yes or no first. This sets the repeat rate of a held key to <rate> of 31. Fast rates can type extra letters when a key is held a moment too long, and the same command can lower it again.
+- In Windows: Writes `KeyboardSpeed` under `HKCU\Control Panel\Keyboard` in the registry, the value behind the Character repeat slider of the classic Keyboard window, kept between 0 and 31. Windows applies the recorded value at sign-in.
+- The line it runs (PowerShell): `$v = [Math]::Max(0, [Math]::Min(31, <rate>)); Set-ItemProperty -Path 'HKCU:\Control Panel\Keyboard' -Name KeyboardSpeed -Value ([string]$v); 'Keyboard repeat rate is recorded as ' + $v + ' of 31. Sign out and back in for Windows to apply it.'`
+
+### keyboard repeat delay
+
+Sets how long a key must be held before it starts repeating, from 0, the shortest wait, to 3, the longest.
+
+- How to type it: `keyboard repeat delay <0 to 3>`
+- Examples: `keyboard repeat delay 0`, `key repeat delay 2`
+- Also understood: `key repeat delay <delay>`, `repeat delay of keyboard <delay>`, `held key delay <delay>`
+- Safety: **Caution.** Asks yes or no first. This sets the wait before a held key starts repeating to step <delay> of 0 to 3. Short waits repeat sooner than expected, and long waits make holding Backspace feel slow.
+- In Windows: Writes `KeyboardDelay` under `HKCU\Control Panel\Keyboard` in the registry, the value behind the Repeat delay slider of the classic Keyboard window, kept between 0 and 3. Windows applies the recorded value at sign-in.
+- The line it runs (PowerShell): `$v = [Math]::Max(0, [Math]::Min(3, <delay>)); Set-ItemProperty -Path 'HKCU:\Control Panel\Keyboard' -Name KeyboardDelay -Value ([string]$v); 'Keyboard repeat delay is recorded as step ' + $v + ' of 0 to 3. Sign out and back in for Windows to apply it.'`
+
+### accessibility keys status
+
+Shows whether Sticky Keys, Filter Keys, Toggle Keys and Mouse Keys are on or off.
+
+- How to type it: `accessibility keys status`
+- Examples: `accessibility keys status`, `are sticky keys on`
+- Also understood: `sticky keys status`, `are sticky keys on`, `filter keys status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the `Flags` value under `HKCU\Control Panel\Accessibility` for StickyKeys, FilterKeys, ToggleKeys and MouseKeys in the registry; the lowest bit of each value is the on or off state. Nothing is changed.
+- The line it runs (PowerShell): `function F($k) { $v = (Get-ItemProperty -Path ('HKCU:\Control Panel\Accessibility\' + $k) -ErrorAction SilentlyContinue).Flags; if ($null -eq $v) { 'not recorded' } elseif (([int]$v) -band 1) { 'on' } else { 'off' } }; [pscustomobject]@{ 'Sticky Keys' = F 'StickyKeys'; 'Filter Keys' = F 'FilterKeys'; 'Toggle Keys' = F 'ToggleKeys'; 'Mouse Keys' = F 'MouseKeys' } | Format-List`
+
+### magnifier
+
+Starts Windows Magnifier, which enlarges part or all of the screen.
+
+- How to type it: `magnifier`
+- Examples: `magnifier`
+- Also understood: `launch magnifier`, `screen magnifier`, `turn on magnifier`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts `Magnify.exe`, the Magnifier built into Windows, the same tool as the Windows logo key and plus sign. Close its window or press Windows, Escape to stop it. No setting is changed.
+- The line it runs (cmd): `start magnify`
+
+### narrator
+
+Starts Narrator, the screen reader built into Windows, which reads the screen aloud.
+
+- How to type it: `launch narrator`
+- Examples: `launch narrator`
+- Also understood: `launch narrator`, `screen reader narrator`, `turn on narrator`, `windows screen reader`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts `narrator.exe`, the Narrator screen reader built into Windows. It begins speaking at once; close its window or press Caps Lock and Escape to stop it. No setting is changed.
+- The line it runs (cmd): `start narrator`
+
+### high contrast status
+
+Shows whether a high contrast theme is on and the name of the theme file Windows has recorded.
+
+- How to type it: `high contrast status`
+- Examples: `high contrast status`, `is high contrast on`
+- Also understood: `is high contrast on`, `contrast theme status`, `windows high contrast`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the `Flags` value under `HKCU\Control Panel\Accessibility\HighContrast`, where the lowest bit is the on or off state, and `CurrentTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes` in the registry. Nothing is changed.
+- The line it runs (PowerShell): `$v = (Get-ItemProperty -Path 'HKCU:\Control Panel\Accessibility\HighContrast' -ErrorAction SilentlyContinue).Flags; $t = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes' -ErrorAction SilentlyContinue).CurrentTheme; [pscustomobject]@{ 'High contrast' = $(if ($null -eq $v) { 'not recorded' } elseif (([int]$v) -band 1) { 'on' } else { 'off' }); 'Recorded theme file' = $(if ($t) { Split-Path -Path $t -Leaf } else { 'not recorded' }) } | Format-List`
+
+### colour filters status
+
+Shows whether a Windows colour filter is on and which filter is selected, such as greyscale or a colour blindness filter.
+
+- How to type it: `colour filters status`
+- Examples: `colour filters status`
+- Also understood: `colour filter status`, `is colour filter on`, `status of colour filters`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `Active` and `FilterType` under `HKCU\Software\Microsoft\ColorFiltering` in the registry, the values behind Accessibility, Color filters in Settings. Nothing is changed.
+- The line it runs (PowerShell): `$c = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\ColorFiltering' -ErrorAction SilentlyContinue; $names = @{ 0 = 'Greyscale'; 1 = 'Invert'; 2 = 'Greyscale inverted'; 3 = 'Red-green (green weak, deuteranopia)'; 4 = 'Red-green (red weak, protanopia)'; 5 = 'Blue-yellow (tritanopia)' }; $f = $(if ($null -eq $c.FilterType) { $null } else { $names[[int]$c.FilterType] }); [pscustomobject]@{ 'Colour filter' = $(if ($null -eq $c.Active) { 'not recorded' } elseif ($c.Active -eq 1) { 'on' } else { 'off' }); 'Selected filter' = $(if ($f) { $f } else { 'not recorded' }) } | Format-List`
+
+### mono audio
+
+Turns mono audio on or off, combining the left and right channels into both ears.
+
+- How to type it: `mono audio <on or off>`
+- Examples: `mono audio on`, `mono sound off`
+- Also understood: `turn mono audio <state>`, `mono sound <state>`, `single channel audio <state>`
+- Safety: **Caution.** Asks yes or no first. This turns mono audio <state>, so both ears hear the same combined sound or separate left and right channels again. Music and videos already playing may need restarting.
+- In Windows: Writes `AccessibilityMonoMixState` under `HKCU\Software\Microsoft\Multimedia\Audio` in the registry, 1 for on and 0 for off, the value behind the Mono audio switch in Accessibility settings. A word other than on or off changes nothing.
+- The line it runs (PowerShell): `$s = <state>; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\Software\Microsoft\Multimedia\Audio'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; Set-ItemProperty -Path $k -Name AccessibilityMonoMixState -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'Mono audio is now ' + $s + '. Restart anything already playing if it still sounds the old way.' } else { 'Nothing was changed. Say on or off, for example: mono audio on.' }`
+
+### live captions
+
+Starts Live Captions on Windows 11, which writes captions for speech playing on the PC.
+
+- How to type it: `live captions`
+- Examples: `live captions`
+- Also understood: `launch live captions`, `turn on live captions`, `captions on screen`
+- Safety: Safe. Runs straight away.
+- In Windows: Starts `LiveCaptions.exe` from the System32 folder when it exists, which it does on Windows 11; on Windows 10 the command says so and starts nothing. The first run may offer to download the speech recognition files. No setting is changed.
+- The line it runs (PowerShell): `$p = Join-Path $env:SystemRoot 'System32\LiveCaptions.exe'; if (Test-Path -LiteralPath $p) { Start-Process -FilePath $p; 'Live Captions is starting. Its window shows captions for speech playing on this PC.' } else { 'Live Captions was not found on this PC. It is part of Windows 11 and is not present on Windows 10.' }`
+
+### advertising id
+
+Turns the Windows advertising ID for your account on or off, the identifier apps can use for personalised ads.
+
+- How to type it: `advertising id <on or off>`
+- Examples: `advertising id off`
+- Also understood: `turn advertising id <state>`, `personalised ads id <state>`
+- Safety: **Caution.** Asks yes or no first. This turns the advertising ID of your account <state>. Off stops apps using it for personalised ads, while on lets apps use it again; ads themselves do not disappear either way.
+- In Windows: Writes `Enabled` under `HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo` in the registry, 1 for on and 0 for off, the value behind Privacy, General, Advertising ID in Settings. A word other than on or off changes nothing.
+- The line it runs (PowerShell): `$s = <state>; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; Set-ItemProperty -Path $k -Name Enabled -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'The advertising ID for your account is now ' + $s + '.' } else { 'Nothing was changed. Say on or off, for example: advertising id off.' }`
+
+### activity history status
+
+Shows the policy values Windows has recorded for storing and sending your activity history.
+
+- How to type it: `activity history status`
+- Examples: `activity history status`
+- Also understood: `windows activity history`, `is activity history on`, `activity history setting`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `PublishUserActivities` and `UploadUserActivities` under `HKLM\SOFTWARE\Policies\Microsoft\Windows\System` in the registry. When no policy value is recorded the command says so instead of guessing, because the account choice then decides. Nothing is changed.
+- The line it runs (PowerShell): `$p = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -ErrorAction SilentlyContinue; function A($v) { if ($null -eq $v) { 'no policy value recorded' } elseif ($v -eq 1) { 'allowed by policy' } else { 'blocked by policy' } }; [pscustomobject]@{ 'Storing activity history on this PC' = A $p.PublishUserActivities; 'Sending activity history to Microsoft' = A $p.UploadUserActivities } | Format-List`
+
+### app launch tracking
+
+Turns on or off the Windows tracking of app launches that improves Start and search results.
+
+- How to type it: `app launch tracking <on or off>`
+- Examples: `app launch tracking off`
+- Also understood: `track app launches <state>`, `windows app tracking <state>`, `launch tracking for start <state>`
+- Safety: **Caution.** Asks yes or no first. This turns Windows app launch tracking <state>. Off means Start and search stop learning from the apps you open, so their suggestions may become less personal over time.
+- In Windows: Writes `Start_TrackProgs` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced` in the registry, 1 for on and 0 for off, the value behind Privacy, General, app launch tracking in Settings. A word other than on or off changes nothing.
+- The line it runs (PowerShell): `$s = <state>; if ($s -eq 'on' -or $s -eq 'off') { Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name Start_TrackProgs -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'App launch tracking is now ' + $s + '.' } else { 'Nothing was changed. Say on or off, for example: app launch tracking off.' }`
+
+### location access
+
+Turns location access for apps on this PC on or off for your account.
+
+- How to type it: `location access <on or off>`
+- Examples: `location access off`, `turn location access on`
+- Also understood: `turn location access <state>`, `app location access <state>`, `windows location <state>`
+- Safety: **Caution.** Asks yes or no first. This turns location access for apps <state> for your account. Off can stop weather, maps and Find my device from knowing where the PC is, while on still respects each app choice.
+- In Windows: Writes `Value` as Allow or Deny under `HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location` in the registry, the account location switch behind Privacy, Location in Settings. Per-app choices are left alone, and a word other than on or off changes nothing.
+- The line it runs (PowerShell): `$s = <state>; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; Set-ItemProperty -Path $k -Name Value -Value $(if ($s -eq 'on') { 'Allow' } else { 'Deny' }); 'Location access for apps is now ' + $s + ' for your account. Per-app choices in Settings still apply.' } else { 'Nothing was changed. Say on or off, for example: location access off.' }`
+
+### diagnostics level
+
+Shows the diagnostic data level Windows has recorded for this PC, such as required or optional.
+
+- How to type it: `diagnostics level`
+- Examples: `diagnostics level`
+- Also understood: `windows diagnostics level`, `telemetry level`, `diagnostic data level`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `AllowTelemetry` and `MaxTelemetryAllowed` under `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection` in the registry. When no value is recorded, the Windows edition default decides and the command says so. Nothing is changed.
+- The line it runs (PowerShell): `$p = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection' -ErrorAction SilentlyContinue; $names = @{ 0 = 'Security (enterprise editions only)'; 1 = 'Required (basic)'; 2 = 'Enhanced'; 3 = 'Optional (full)' }; $a = $(if ($null -eq $p.AllowTelemetry) { $null } else { $names[[int]$p.AllowTelemetry] }); $m = $(if ($null -eq $p.MaxTelemetryAllowed) { $null } else { $names[[int]$p.MaxTelemetryAllowed] }); [pscustomobject]@{ 'Recorded diagnostics level' = $(if ($a) { $a } else { 'no value recorded, edition default applies' }); 'Highest level allowed' = $(if ($m) { $m } else { 'no value recorded' }) } | Format-List`
+
+### speech voices
+
+Lists the text-to-speech voices installed on this PC, with the gender, age and language code of each.
+
+- How to type it: `speech voices`
+- Examples: `speech voices`
+- Also understood: `installed speech voices`, `text to speech voices`, `voices for narrator`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the voice tokens under `HKLM\SOFTWARE\Microsoft\Speech\Voices\Tokens` and `HKLM\SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens` in the registry and lists each voice once by name. Nothing is spoken and nothing is changed.
+- The line it runs (PowerShell): `$rows = @(); foreach ($base in 'HKLM:\SOFTWARE\Microsoft\Speech\Voices\Tokens', 'HKLM:\SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens') { $rows += @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $a = Get-ItemProperty -Path ($_.PSPath + '\Attributes') -ErrorAction SilentlyContinue; if ($a.Name) { [pscustomobject]@{ Voice = $a.Name; Gender = $a.Gender; Age = $a.Age; 'Language code' = $a.Language } } }) }; if ($rows.Count -eq 0) { 'No installed speech voices were found on this PC.' } else { $rows | Sort-Object Voice -Unique | Format-Table -AutoSize }`
+
+### date and time format
+
+Shows the date and time patterns your account uses, the first day of the week, and how the current moment is written with them.
+
+- How to type it: `windows date and time format`
+- Examples: `windows date and time format`
+- Also understood: `windows date and time format`, `short date pattern`, `regional date pattern`, `clock format pattern`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads your culture with `Get-Culture`, which carries the short and long date and time patterns and the first day of the week, and prints the current date and time in those patterns. Nothing is changed.
+- The line it runs (PowerShell): `$c = Get-Culture; $f = $c.DateTimeFormat; [pscustomobject]@{ 'Region format' = $c.Name; 'Short date pattern' = $f.ShortDatePattern; 'Long date pattern' = $f.LongDatePattern; 'Short time pattern' = $f.ShortTimePattern; 'Long time pattern' = $f.LongTimePattern; 'First day of week' = $f.FirstDayOfWeek; 'Today in short form' = (Get-Date).ToString($f.ShortDatePattern); 'Time now in short form' = (Get-Date).ToString($f.ShortTimePattern) } | Format-List`
+
+### start menu layout
+
+Sets the Windows 11 Start menu layout to the default balance, more pinned apps, or more recommendations.
+
+- How to type it: `layout of start menu <default, pins or recommendations>`
+- Examples: `layout of start menu pins`, `windows start menu layout default`
+- Also understood: `layout of start menu <layout>`, `windows start menu layout <layout>`, `choose start menu layout <layout>`, `pinned area layout <layout>`
+- Safety: **Caution.** Asks yes or no first. This changes the Start menu layout to <layout> on Windows 11, giving more room to pinned apps or to recommendations. Your pinned apps themselves are not removed.
+- In Windows: Writes `Start_Layout` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced` in the registry, 0 for default, 1 for more pins and 2 for more recommendations, the value behind Personalization, Start, Layout in Windows 11. A word other than default, pins or recommendations changes nothing.
+- The line it runs (PowerShell): `$s = <layout>; $map = @{ 'default' = 0; 'pins' = 1; 'recommendations' = 2 }; if ($map.ContainsKey($s)) { Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name Start_Layout -Value $map[$s]; 'Start menu layout is now ' + $s + ' on Windows 11. Sign out and back in if Start still shows the old layout.' } else { 'Nothing was changed. Say default, pins or recommendations, for example: layout of start menu pins.' }`
+
+### screen saver timeout
+
+Switches the screen saver on and sets how many idle minutes pass before it starts.
+
+- How to type it: `screen saver timeout <minutes>`
+- Examples: `screen saver timeout 10`, `screen saver after 5 minutes`
+- Also understood: `screen saver after <minutes> minutes`, `screen saver wait <minutes> minutes`, `idle minutes before screen saver <minutes>`
+- Safety: **Caution.** Asks yes or no first. This switches the screen saver on after <minutes> idle minutes. It can interrupt reading or a paused video, and the saver picture and sign-in on resume are left as they are.
+- In Windows: Writes `ScreenSaveActive` as 1 and `ScreenSaveTimeOut` in seconds under `HKCU\Control Panel\Desktop` in the registry, kept between 1 and 1440 minutes. The chosen saver picture and whether sign-in is required on resume are not changed.
+- The line it runs (PowerShell): `$v = [Math]::Max(1, [Math]::Min(1440, <minutes>)); $k = 'HKCU:\Control Panel\Desktop'; Set-ItemProperty -Path $k -Name ScreenSaveActive -Value '1'; Set-ItemProperty -Path $k -Name ScreenSaveTimeOut -Value ([string]($v * 60)); 'The screen saver is on and starts after ' + $v + ' idle minutes.'`
+
+## Desktop and windows
+
+Virtual desktops, snapping, notifications, search, taskbar and desktop.
+
+### virtual desktops
+
+Lists your virtual desktops in order, with the name you gave each one and which one you are on.
+
+- How to type it: `virtual desktops`
+- Examples: `virtual desktops`
+- Also understood: `list virtual desktops`, `my virtual desktops`, `desktops list`, `how many virtual desktops`, `which virtual desktop`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `VirtualDesktopIDs` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops`, which holds one 16-byte desktop ID after another, and the `Name` value of each `Desktops\{id}` subkey for desktops you renamed. The current desktop comes from `CurrentVirtualDesktop` in the same key on Windows 11, or from the `SessionInfo` copy of the key on Windows 10. Nothing is changed, and no desktop is switched.
+- The line it runs (PowerShell): `$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops'; $v = Get-ItemProperty -LiteralPath $p -ErrorAction SilentlyContinue; if (-not $v -or -not $v.VirtualDesktopIDs) { 'Windows has not recorded any virtual desktops for this account yet. Press Win+Tab and choose New desktop to create one.' } else { $ids = @(); for ($i = 0; $i + 15 -lt $v.VirtualDesktopIDs.Length; $i += 16) { $ids += ([System.Guid]::new([byte[]]$v.VirtualDesktopIDs[$i..($i + 15)])).ToString() }; $raw = $v.CurrentVirtualDesktop; if (-not $raw) { $sid = (Get-Process -Id $PID).SessionId; $raw = (Get-ItemProperty -LiteralPath ('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo\' + $sid + '\VirtualDesktops') -Name CurrentVirtualDesktop -ErrorAction SilentlyContinue).CurrentVirtualDesktop }; $current = ''; if ($raw -is [string]) { $current = $raw.Trim('{', '}') } elseif ($raw) { $current = ([System.Guid]::new([byte[]]$raw)).ToString() }; $n = 0; $rows = foreach ($id in $ids) { $n++; $name = 'Desktop ' + $n; $named = Get-ItemProperty -LiteralPath ($p + '\Desktops\{' + $id + '}') -Name Name -ErrorAction SilentlyContinue; if ($named -and $named.Name) { $name = $named.Name }; [pscustomobject]@{ Number = $n; Name = $name; Current = $(if ($id -eq $current) { 'You are here' } else { '' }); Id = $id } }; $rows | Format-Table -AutoSize; 'Virtual desktops: ' + $ids.Count + '. Switch with Win+Ctrl+Left and Win+Ctrl+Right, or see them all with Win+Tab.' }`
+
+### toggle snap assist
+
+Switches snap assist suggestions on or off: the thumbnails Windows offers for the empty half after you snap a window.
+
+- How to type it: `toggle snap assist`
+- Examples: `toggle snap assist`
+- Also understood: `switch snap assist`, `turn snap assist on or off`, `flip snap assist`
+- Safety: **Caution.** Asks yes or no first. This flips snap assist for your account. Off means Windows stops suggesting windows for the empty half after you snap one; snapping itself keeps working.
+- In Windows: Writes `SnapAssist` (1 or 0) under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`, treating a missing value as the Windows default of on, and reports the state before and after. Explorer is not restarted; if the change does not show the next time you snap a window, sign out and back in.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name SnapAssist -ErrorAction SilentlyContinue).SnapAssist; $wasOn = ($null -eq $cur -or $cur -ne 0); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name SnapAssist -Value $new -PropertyType DWord -Force | Out-Null; 'Snap assist was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 1) { 'on: after you snap a window, Windows suggests windows for the empty half.' } else { 'off: Windows will not suggest windows for the empty half.' }) + ' If nothing changes when you next snap a window, sign out and back in.' `
+
+### toggle shake to minimise
+
+Switches Aero Shake on or off: shaking a title bar to minimise every other window.
+
+- How to type it: `toggle shake to minimise`
+- Examples: `toggle shake to minimise`
+- Also understood: `toggle shake to minimize`, `switch aero shake`, `turn shake to minimise on or off`, `flip aero shake`
+- Safety: **Caution.** Asks yes or no first. This flips Aero Shake for your account. On means shaking a window minimises every other window, which is easy to trigger by accident while dragging.
+- In Windows: Writes `DisallowShaking` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`: 1 means shaking is disallowed, 0 or a missing value means shake to minimise is allowed. The command reports the state in plain words before and after, because the stored value reads backwards. Explorer is not restarted; if shaking behaves as before, sign out and back in.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name DisallowShaking -ErrorAction SilentlyContinue).DisallowShaking; $wasOn = ($null -eq $cur -or $cur -eq 0); $new = if ($wasOn) { 1 } else { 0 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name DisallowShaking -Value $new -PropertyType DWord -Force | Out-Null; 'Shake to minimise was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 0) { 'on: shake a title bar to minimise every other window, shake again to bring them back.' } else { 'off: shaking a title bar will not minimise other windows.' }) + ' If nothing changes, sign out and back in.' `
+
+### title bar colour
+
+Shows whether your accent colour is shown on title bars, the accent colour itself as a hex code, and light or dark mode for apps and Windows.
+
+- How to type it: `title bar colour`
+- Examples: `title bar colour`
+- Also understood: `title bar color`, `accent colour value`, `accent color value`, `what is my accent colour`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `ColorPrevalence` and `AccentColor` under `HKCU\Software\Microsoft\Windows\DWM`. ColorPrevalence 1 shows the accent colour on title bars (on Windows 10 also on the taskbar and Start); AccentColor is stored as alpha, blue, green, red bytes and is decoded to a #RRGGBB code. Light or dark mode comes from `AppsUseLightTheme` and `SystemUsesLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`. Nothing is changed.
+- The line it runs (PowerShell): `$dwm = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\DWM' -ErrorAction SilentlyContinue; $per = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue; function Mode($value) { if ($null -eq $value) { 'Not set (Windows default)' } elseif ($value -eq 1) { 'Light' } elseif ($value -eq 0) { 'Dark' } else { 'Value ' + $value } }; 'Accent colour on title bars: ' + $(if ($null -eq $dwm.ColorPrevalence) { 'Not set (Windows default: off)' } elseif ($dwm.ColorPrevalence -eq 1) { 'On' } else { 'Off' }); if ($null -ne $dwm.AccentColor) { $b = [System.BitConverter]::GetBytes([int]$dwm.AccentColor); 'Accent colour: #{0:X2}{1:X2}{2:X2}' -f $b[0], $b[1], $b[2] } else { 'Accent colour: not recorded yet. Pick one in Settings, Personalization, Colors.' }; 'App mode: ' + (Mode $per.AppsUseLightTheme); 'Windows mode: ' + (Mode $per.SystemUsesLightTheme)`
+
+### alt-tab behaviour
+
+Shows how many browser tabs Alt+Tab includes, and whether the old-style Alt+Tab box is in use.
+
+- How to type it: `alt-tab behaviour`
+- Examples: `alt-tab behaviour`
+- Also understood: `alt-tab behavior`, `alt tab settings status`, `browser tabs in alt-tab`, `how many tabs in alt-tab`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `MultiTaskingAltTabFilter` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`: 0 shows all open browser tabs in Alt+Tab, 1 the five most recent, 2 the three most recent and 3 none. A missing value means the Windows default for your build, and the command says so. `AltTabSettings` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer` is also reported when set, because 1 brings back the old-style Alt+Tab box. Nothing is changed.
+- The line it runs (PowerShell): `$a = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name MultiTaskingAltTabFilter -ErrorAction SilentlyContinue; $f = $a.MultiTaskingAltTabFilter; 'Browser tabs in Alt+Tab: ' + $(if ($null -eq $f) { 'Windows default for this build (no value set). Set it in Settings, System, Multitasking.' } elseif ($f -eq 0) { 'All open tabs' } elseif ($f -eq 1) { 'Five most recent tabs' } elseif ($f -eq 2) { 'Three most recent tabs' } elseif ($f -eq 3) { 'No browser tabs, windows only' } else { 'Value ' + $f }); $old = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' -Name AltTabSettings -ErrorAction SilentlyContinue).AltTabSettings; 'Old-style Alt+Tab box: ' + $(if ($old -eq 1) { 'On (AltTabSettings is 1)' } else { 'Off (the normal thumbnail switcher)' })`
+
+### notifications status
+
+Shows whether notification banners are allowed, how many apps have notifications on or off, which apps are muted, and the size of the notification history database.
+
+- How to type it: `notifications status`
+- Examples: `notifications status`
+- Also understood: `notification status`, `are notifications on`, `muted notification apps`, `notification history size`, `how many apps can notify`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `ToastEnabled` under `HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications` for the master banner switch, then every app subkey under `HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings`, where `Enabled` 0 means that app is muted and 1 or a missing value means it may notify. The history database is measured as a file (`wpndatabase.db` in your local app data); the notifications inside it are not counted, because Windows keeps that database locked and its format is not a public list. Do not disturb itself is not read here: Windows stores it in a form this command will not guess at, so check it in Settings, System, Notifications. Nothing is changed or cleared.
+- The line it runs (PowerShell): `$toast = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' -Name ToastEnabled -ErrorAction SilentlyContinue).ToastEnabled; 'Notification banners: ' + $(if ($null -eq $toast) { 'Allowed (Windows default, no value set)' } elseif ($toast -eq 1) { 'Allowed' } elseif ($toast -eq 0) { 'Off for every app (ToastEnabled is 0)' } else { 'Value ' + $toast }); $apps = @(Get-ChildItem -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings' -ErrorAction SilentlyContinue | ForEach-Object { $v = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue; [pscustomobject]@{ App = $_.PSChildName; Enabled = $v.Enabled } }); $muted = @($apps | Where-Object { $_.Enabled -eq 0 }); 'Apps Windows knows about: ' + $apps.Count + ' (' + ($apps.Count - $muted.Count) + ' may notify, ' + $muted.Count + ' muted)'; if ($muted.Count -gt 0) { 'Muted apps:'; $muted | ForEach-Object { '  ' + $_.App } }; $db = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Notifications\wpndatabase.db'; $f = Get-Item -LiteralPath $db -ErrorAction SilentlyContinue; if ($f) { 'Notification history database: ' + [math]::Round($f.Length / 1KB, 0) + ' KB, last written ' + $f.LastWriteTime } else { 'No notification history database was found for this account.' }`
+
+### open windows
+
+Lists the windows that are open now, by program and window title, and counts your File Explorer windows.
+
+- How to type it: `open windows`
+- Examples: `open windows`
+- Also understood: `list open windows`, `which windows are open`, `window titles`, `open window list`
+- Safety: Safe. Runs straight away.
+- In Windows: Asks every running process for its main window title with `Get-Process` and lists the ones that have a title, so background services stay out. Minimised windows are included; a program with several windows may show only its main one, and store apps can appear under their host program. File Explorer windows are counted through the Windows shell. Nothing is opened, closed or brought to the front.
+- The line it runs (PowerShell): `$w = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Sort-Object ProcessName, MainWindowTitle); if ($w.Count -eq 0) { 'No process reported a window title.' } else { $w | Select-Object @{ n = 'Program'; e = { $_.ProcessName } }, Id, @{ n = 'Window title'; e = { $_.MainWindowTitle } } | Format-Table -AutoSize; 'Windows with a title: ' + $w.Count }; try { $e = @((New-Object -ComObject Shell.Application).Windows()); 'File Explorer windows reported by the shell: ' + $e.Count } catch { 'The shell did not report File Explorer windows.' }`
+
+### search index locations
+
+Lists the locations Windows Search is told to index, which of them are included, and where the index data lives.
+
+- How to type it: `search index locations`
+- Examples: `search index locations`
+- Also understood: `indexed locations`, `what is indexed`, `search indexing locations`, `folders in search index`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the crawl rules under `HKLM\SOFTWARE\Microsoft\Windows Search\CrawlScopeManager\Windows\SystemIndex\WorkingSetRules`, where each rule carries a `URL` location and an `Include` flag, and `DataDirectory` under `HKLM\SOFTWARE\Microsoft\Windows Search` for the index folder. This is the rule list Windows itself maintains for Indexing Options; the service state and index file size are the separate `search index status` command. Nothing is changed.
+- The line it runs (PowerShell): `$base = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows Search' -ErrorAction SilentlyContinue; if ($base.DataDirectory) { 'Index data folder: ' + $base.DataDirectory }; $p = 'HKLM:\SOFTWARE\Microsoft\Windows Search\CrawlScopeManager\Windows\SystemIndex\WorkingSetRules'; if (-not (Test-Path -LiteralPath $p)) { 'The crawl rule list was not found, so indexed locations cannot be listed here. Indexing Options in Windows shows them.' } else { $rows = @(Get-ChildItem -LiteralPath $p -ErrorAction SilentlyContinue | ForEach-Object { $r = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue; if ($r.URL) { [pscustomobject]@{ Location = $r.URL; Included = $(if ($r.Include -eq 1) { 'Yes' } elseif ($r.Include -eq 0) { 'No' } else { 'Not recorded' }) } } } | Sort-Object Location); if ($rows.Count -eq 0) { 'No crawl rules with a location were recorded.' } else { $rows | Format-Table -AutoSize; 'Indexed-location rules: ' + $rows.Count } }`
+
+### search indexed items
+
+Asks Windows Search how many items are in the index and how many are still waiting to be indexed.
+
+- How to type it: `search indexed items`
+- Examples: `search indexed items`
+- Also understood: `how many items indexed`, `indexed items count`, `items in search index`, `search index count`
+- Safety: Safe. Runs straight away.
+- In Windows: Creates the Windows Search manager (`Microsoft.Search.Interop.CSearchManager`), opens the `SystemIndex` catalog and calls its `NumberOfItems` and `NumberOfItemsToIndex` methods, the same figures Indexing Options shows. If the search service is stopped or the catalog cannot be opened, the command says so instead of printing a made-up count. Nothing is changed and no re-index is started.
+- The line it runs (PowerShell): `try { $m = New-Object -ComObject 'Microsoft.Search.Interop.CSearchManager'; $c = $m.GetCatalog('SystemIndex'); $n = $c.NumberOfItems(); $inc = 0; $notif = 0; $high = 0; try { $c.NumberOfItemsToIndex([ref]$inc, [ref]$notif, [ref]$high) } catch { }; 'Items in the Windows Search index: ' + $n; 'Still waiting to be indexed: ' + ($inc + $notif + $high) + ' (new or changed ' + $inc + ', notified ' + $notif + ', high priority ' + $high + ')' } catch { 'Windows Search did not answer. The Windows Search service may be stopped; the search index status command shows the service and the index file.' }`
+
+### toggle web search in start
+
+Switches web search suggestions in Start and taskbar Search on or off, leaving local app, file and Settings results alone.
+
+- How to type it: `toggle web search in start`
+- Examples: `toggle web search in start`
+- Also understood: `switch web search in start`, `turn web results in start on or off`, `flip bing search in start`
+- Safety: **Caution.** Asks yes or no first. This flips web suggestions in Start and Search for your account. Off removes Bing results while local apps and files still appear; it applies after Explorer restarts.
+- In Windows: Writes `DisableSearchBoxSuggestions` under `HKCU\Software\Policies\Microsoft\Windows\Explorer`: 1 disables search-box web suggestions, 0 allows them, and a missing value is treated as allowed. This is the per-user Explorer policy value for the search box; it does not touch your browser, its search engine, or the Windows Search index. Explorer is not restarted by the command, so sign out and back in if Search looks unchanged.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Policies\Microsoft\Windows\Explorer'; $cur = (Get-ItemProperty -LiteralPath $p -Name DisableSearchBoxSuggestions -ErrorAction SilentlyContinue).DisableSearchBoxSuggestions; $wasOn = ($null -eq $cur -or $cur -eq 0); $new = if ($wasOn) { 1 } else { 0 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name DisableSearchBoxSuggestions -Value $new -PropertyType DWord -Force | Out-Null; 'Web search suggestions in Start were ' + $(if ($wasOn) { 'allowed' } else { 'off' }) + ' and are now ' + $(if ($new -eq 1) { 'off: Start and taskbar Search show local apps, files and Settings without Bing web suggestions.' } else { 'allowed: Start and taskbar Search can show Bing web suggestions again.' }) + ' Sign out and back in if Search still looks the same.' `
+
+### toggle recent items in start
+
+Switches whether Windows tracks recently opened documents for Start, jump lists and File Explorer.
+
+- How to type it: `toggle recent items in start`
+- Examples: `toggle recent items in start`
+- Also understood: `switch recent items tracking`, `turn recent documents in start on or off`, `flip start recent items`
+- Safety: **Caution.** Asks yes or no first. This flips recent-document tracking for your account. Off stops Windows recording newly opened documents for Start, jump lists and Explorer Recent.
+- In Windows: Writes `Start_TrackDocs` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`: 1 tracks recently opened documents, 0 does not, and a missing value is treated as the Windows default of tracking on. The separate `recent files` command lists what is already recorded; this command only flips the tracking switch and deletes nothing.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name Start_TrackDocs -ErrorAction SilentlyContinue).Start_TrackDocs; $wasOn = ($null -eq $cur -or $cur -ne 0); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name Start_TrackDocs -Value $new -PropertyType DWord -Force | Out-Null; 'Recent-document tracking was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 1) { 'on: Windows records documents you open for Start, jump lists and Recent.' } else { 'off: Windows stops recording newly opened documents. Already-recorded items were not deleted.' }) `
+
+### jump lists
+
+Counts the jump-list files Windows keeps for taskbar and Start right-click menus, with their total size and the newest one.
+
+- How to type it: `jump lists`
+- Examples: `jump lists`
+- Also understood: `jump list files`, `how many jump lists`, `taskbar jump list data`
+- Safety: Safe. Runs straight away.
+- In Windows: Measures the `AutomaticDestinations` and `CustomDestinations` folders under `%APPDATA%\Microsoft\Windows\Recent`, where Windows stores one jump-list file per program. The files are counted and measured only; their contents are a private binary format and are not decoded or deleted. Nothing is changed.
+- The line it runs (PowerShell): `$base = Join-Path $env:APPDATA 'Microsoft\Windows\Recent'; foreach ($sub in 'AutomaticDestinations', 'CustomDestinations') { $d = Join-Path $base $sub; $f = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue); if ($f.Count -eq 0) { $sub + ': no jump-list files.' } else { $newest = $f | Sort-Object LastWriteTime -Descending | Select-Object -First 1; $sub + ': ' + $f.Count + ' files, ' + [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1KB, 0) + ' KB, newest ' + $newest.Name + ' written ' + $newest.LastWriteTime } }`
+
+### desktop icon size
+
+Shows the desktop icon size Windows has stored, and how many items sit on your desktop and the public desktop.
+
+- How to type it: `desktop icon size`
+- Examples: `desktop icon size`
+- Also understood: `how big are desktop icons`, `desktop icons count`, `how many desktop icons`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `IconSize` under `HKCU\Software\Microsoft\Windows\Shell\Bags\1\Desktop`, where Explorer stores the desktop view: 32 is small icons, 48 medium and 96 large, and a missing value means the medium default. Items are counted in your Desktop folder and in the public Desktop folder that every account shares. Nothing is moved, resized or deleted.
+- The line it runs (PowerShell): `$v = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\Shell\Bags\1\Desktop' -Name IconSize -ErrorAction SilentlyContinue).IconSize; 'Desktop icon size: ' + $(if ($null -eq $v) { 'Medium (Windows default, no value stored)' } elseif ($v -le 32) { 'Small (' + $v + ' pixels)' } elseif ($v -le 48) { 'Medium (' + $v + ' pixels)' } elseif ($v -le 96) { 'Large (' + $v + ' pixels)' } else { $v + ' pixels' }); $mine = [Environment]::GetFolderPath('Desktop'); $public = Join-Path $env:PUBLIC 'Desktop'; 'Items in your Desktop folder (' + $mine + '): ' + @(Get-ChildItem -LiteralPath $mine -Force -ErrorAction SilentlyContinue).Count; 'Items in the public Desktop folder (' + $public + '): ' + @(Get-ChildItem -LiteralPath $public -Force -ErrorAction SilentlyContinue).Count`
+
+### wallpaper slideshow
+
+Shows the desktop slideshow timing and shuffle setting, and how the current wallpaper picture is fitted to the screen.
+
+- How to type it: `wallpaper slideshow`
+- Examples: `wallpaper slideshow`
+- Also understood: `slideshow wallpaper status`, `desktop slideshow interval`, `wallpaper change interval`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `Interval` and `Shuffle` under `HKCU\Control Panel\Personalization\Desktop Slideshow` (the interval is stored in milliseconds) and `WallpaperStyle` and `TileWallpaper` under `HKCU\Control Panel\Desktop` for the picture fit: fill, fit, stretch, tile, centre or span. When no slideshow interval is stored, the desktop is on a single picture, and the command says so. The picture path itself is the separate `current wallpaper` command. Nothing is changed.
+- The line it runs (PowerShell): `$s = Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Personalization\Desktop Slideshow' -ErrorAction SilentlyContinue; if ($null -eq $s.Interval) { 'Desktop slideshow: no interval is stored, so the desktop is using a single picture or a theme default.' } else { $mins = [math]::Round($s.Interval / 60000, 1); 'Desktop slideshow interval: every ' + $mins + ' minutes (' + $s.Interval + ' milliseconds stored)'; 'Shuffle order: ' + $(if ($s.Shuffle -eq 1) { 'On' } elseif ($s.Shuffle -eq 0) { 'Off' } else { 'Not recorded' }) }; $d = Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -ErrorAction SilentlyContinue; $fit = switch ([string]$d.WallpaperStyle) { '10' { 'Fill' } '6' { 'Fit' } '2' { 'Stretch' } '0' { if ($d.TileWallpaper -eq '1') { 'Tile' } else { 'Centre' } } '22' { 'Span across screens' } default { 'Not recorded' } }; 'Wallpaper fit: ' + $fit`
+
+### lock screen slideshow
+
+Shows whether Windows Spotlight rotates the lock screen picture, whether its tips overlay is on, and whether a fixed lock screen picture is forced.
+
+- How to type it: `lock screen slideshow`
+- Examples: `lock screen slideshow`
+- Also understood: `lock screen spotlight status`, `windows spotlight lock screen`, `rotating lock screen`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `RotatingLockScreenEnabled` and `RotatingLockScreenOverlayEnabled` under `HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager`, which drive Windows Spotlight on the lock screen, and checks the `LockScreenImage` policy under `HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization` for a picture forced by an administrator. Nothing is changed.
+- The line it runs (PowerShell): `$c = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' -ErrorAction SilentlyContinue; function State($value) { if ($null -eq $value) { 'Not recorded (Windows default)' } elseif ($value -eq 1) { 'On' } elseif ($value -eq 0) { 'Off' } else { 'Value ' + $value } }; 'Windows Spotlight rotating lock screen picture: ' + (State $c.RotatingLockScreenEnabled); 'Spotlight tips and facts overlay: ' + (State $c.RotatingLockScreenOverlayEnabled); $forced = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization' -Name LockScreenImage -ErrorAction SilentlyContinue).LockScreenImage; if ($forced) { 'A lock screen picture is forced by policy: ' + $forced } else { 'No lock screen picture is forced by policy.' }`
+
+### clipboard history status
+
+Shows whether clipboard history (Win+V) is on, and whether clipboard sync across devices is recorded as on.
+
+- How to type it: `clipboard history status`
+- Examples: `clipboard history status`
+- Also understood: `is clipboard history on`, `win v history status`, `clipboard sync status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `EnableClipboardHistory` and, when present, `EnableCloudClipboard` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Clipboard`. A missing history value means the Windows default, which is off until you turn history on in Settings or with Win+V. Pinned clipboard items are managed inside the Win+V panel itself; this command does not read or list your clipboard contents. Nothing is changed.
+- The line it runs (PowerShell): `$c = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Clipboard' -ErrorAction SilentlyContinue; 'Clipboard history (Win+V): ' + $(if ($null -eq $c.EnableClipboardHistory) { 'Off (Windows default, no value set)' } elseif ($c.EnableClipboardHistory -eq 1) { 'On' } elseif ($c.EnableClipboardHistory -eq 0) { 'Off' } else { 'Value ' + $c.EnableClipboardHistory }); 'Clipboard sync across devices: ' + $(if ($null -eq $c.EnableCloudClipboard) { 'Not recorded here. Check Settings, System, Clipboard.' } elseif ($c.EnableCloudClipboard -eq 1) { 'On' } elseif ($c.EnableCloudClipboard -eq 0) { 'Off' } else { 'Value ' + $c.EnableCloudClipboard })`
+
+### taskbar layout
+
+Shows taskbar alignment and size, and whether the Task View, Widgets, Copilot and Search buttons and clock seconds are shown.
+
+- How to type it: `taskbar layout`
+- Examples: `taskbar layout`
+- Also understood: `taskbar buttons status`, `taskbar alignment`, `which taskbar buttons are shown`, `copilot button status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Windows 11 taskbar values under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`: `TaskbarAl` (0 left, 1 centre), `TaskbarSi` (0 small, 1 medium, 2 large), `ShowTaskViewButton`, `TaskbarDa` for Widgets, `ShowCopilotButton` and `ShowSecondsInSystemClock`, plus `SearchboxTaskbarMode` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Search` (0 hidden, 1 icon, 2 search box). A value that was never set is reported as not recorded rather than guessed, because defaults differ between Windows 10 and 11. Nothing is changed.
+- The line it runs (PowerShell): `$a = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -ErrorAction SilentlyContinue; $s = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -ErrorAction SilentlyContinue; function Shown($value) { if ($null -eq $value) { 'Not recorded (Windows default)' } elseif ($value -eq 1) { 'Shown' } elseif ($value -eq 0) { 'Hidden' } else { 'Value ' + $value } }; 'Taskbar alignment: ' + $(if ($null -eq $a.TaskbarAl) { 'Not recorded (Windows default)' } elseif ($a.TaskbarAl -eq 0) { 'Left' } elseif ($a.TaskbarAl -eq 1) { 'Centre' } else { 'Value ' + $a.TaskbarAl }); 'Taskbar size: ' + $(if ($null -eq $a.TaskbarSi) { 'Not recorded (Windows default)' } elseif ($a.TaskbarSi -eq 0) { 'Small' } elseif ($a.TaskbarSi -eq 1) { 'Medium' } elseif ($a.TaskbarSi -eq 2) { 'Large' } else { 'Value ' + $a.TaskbarSi }); 'Task View button: ' + (Shown $a.ShowTaskViewButton); 'Widgets button: ' + (Shown $a.TaskbarDa); 'Copilot button: ' + (Shown $a.ShowCopilotButton); 'Seconds in the taskbar clock: ' + (Shown $a.ShowSecondsInSystemClock); 'Search on the taskbar: ' + $(if ($null -eq $s.SearchboxTaskbarMode) { 'Not recorded (Windows default)' } elseif ($s.SearchboxTaskbarMode -eq 0) { 'Hidden' } elseif ($s.SearchboxTaskbarMode -eq 1) { 'Icon only' } elseif ($s.SearchboxTaskbarMode -eq 2) { 'Search box' } else { 'Value ' + $s.SearchboxTaskbarMode })`
+
+### toggle taskbar clock seconds
+
+Shows or hides seconds in the taskbar clock.
+
+- How to type it: `toggle taskbar clock seconds`
+- Examples: `toggle taskbar clock seconds`
+- Also understood: `switch clock seconds`, `show or hide seconds in taskbar clock`, `flip clock seconds`
+- Safety: **Caution.** Asks yes or no first. This flips seconds in the taskbar clock for your account. Showing them widens the clock and redraws it every second; Explorer may need a restart.
+- In Windows: Writes `ShowSecondsInSystemClock` (1 or 0) under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`, treating a missing value as the Windows default of hidden, and reports the state before and after. Explorer is not restarted by the command.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name ShowSecondsInSystemClock -ErrorAction SilentlyContinue).ShowSecondsInSystemClock; $wasOn = ($cur -eq 1); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name ShowSecondsInSystemClock -Value $new -PropertyType DWord -Force | Out-Null; 'Seconds in the taskbar clock were ' + $(if ($wasOn) { 'shown' } else { 'hidden' }) + ' and are now set to ' + $(if ($new -eq 1) { 'shown.' } else { 'hidden.' }) + ' Sign out and back in if the clock does not change.' `
+
+### toggle widgets button
+
+Shows or hides the Widgets button on the taskbar. The widgets board itself is not removed.
+
+- How to type it: `toggle widgets button`
+- Examples: `toggle widgets button`
+- Also understood: `switch widgets button`, `show or hide widgets button`, `flip widgets board button`
+- Safety: **Caution.** Asks yes or no first. This flips the Widgets button on your taskbar; hiding it frees space and the board still opens with Win+W. A sign-out may be needed before it follows.
+- In Windows: Writes `TaskbarDa` (1 shown, 0 hidden) under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`, treating a missing value as shown, and reports the state before and after. This is the taskbar button only; it does not uninstall Widgets or change the board's contents. Explorer is not restarted by the command.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name TaskbarDa -ErrorAction SilentlyContinue).TaskbarDa; $wasOn = ($null -eq $cur -or $cur -ne 0); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name TaskbarDa -Value $new -PropertyType DWord -Force | Out-Null; 'The Widgets button was ' + $(if ($wasOn) { 'shown' } else { 'hidden' }) + ' and is now set to ' + $(if ($new -eq 1) { 'shown.' } else { 'hidden. Win+W still opens the widgets board.' }) + ' Sign out and back in if the taskbar does not change.' `
+
+### system tray icons
+
+Lists the notification-area icons Windows has registered for you, and whether each is shown on the taskbar or kept in the overflow menu.
+
+- How to type it: `system tray icons`
+- Examples: `system tray icons`
+- Also understood: `tray icons list`, `notification area icons`, `which tray icons are shown`, `hidden tray icons`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads every subkey under `HKCU\Control Panel\NotifyIconSettings`, where Windows 11 records each notification-area icon with its `ExecutablePath` and an `IsPromoted` flag: 1 shows the icon on the taskbar, 0 keeps it in the overflow menu behind the arrow. An app appears here only after it has run at least once, and old entries for removed apps can remain. Nothing is shown, hidden or deleted.
+- The line it runs (PowerShell): `$p = 'HKCU:\Control Panel\NotifyIconSettings'; if (-not (Test-Path -LiteralPath $p)) { 'Windows has not recorded any notification-area icons for this account yet. This list is a Windows 11 record; on Windows 10, see Settings, Personalization, Taskbar.' } else { $rows = @(Get-ChildItem -LiteralPath $p -ErrorAction SilentlyContinue | ForEach-Object { $v = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue; if ($v.ExecutablePath) { [pscustomobject]@{ Program = [System.IO.Path]::GetFileName($v.ExecutablePath); Shown = $(if ($v.IsPromoted -eq 1) { 'On taskbar' } elseif ($v.IsPromoted -eq 0) { 'Overflow menu' } else { 'Not recorded' }); Path = $v.ExecutablePath } } } | Sort-Object Shown, Program); if ($rows.Count -eq 0) { 'No notification-area icons with a program path were recorded.' } else { $rows | Format-Table -AutoSize; 'Registered tray icons: ' + $rows.Count + ' (' + @($rows | Where-Object { $_.Shown -eq 'On taskbar' }).Count + ' on the taskbar, ' + @($rows | Where-Object { $_.Shown -eq 'Overflow menu' }).Count + ' in the overflow menu)' } }`
+
+### toggle print screen snipping
+
+Switches whether the Print Screen key opens the snipping bar or copies the whole screen to the clipboard.
+
+- How to type it: `toggle print screen snipping`
+- Examples: `toggle print screen snipping`
+- Also understood: `switch print screen key`, `turn print screen snipping on or off`, `flip print screen snip`
+- Safety: **Caution.** Asks yes or no first. This flips the Print Screen key for your account. With snipping on it opens the snipping bar; off, it copies the whole screen to the clipboard again.
+- In Windows: Writes `PrintScreenKeyForSnippingEnabled` (1 or 0) under `HKCU\Control Panel\Keyboard`, treating a missing value as off, and reports the state before and after. This is the same switch as Settings, Accessibility, Keyboard, Use the Print screen key to open screen capture.
+- The line it runs (PowerShell): `$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Control Panel\Keyboard'; $cur = (Get-ItemProperty -LiteralPath $p -Name PrintScreenKeyForSnippingEnabled -ErrorAction SilentlyContinue).PrintScreenKeyForSnippingEnabled; $wasOn = ($cur -eq 1); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name PrintScreenKeyForSnippingEnabled -Value $new -PropertyType DWord -Force | Out-Null; 'Print Screen snipping was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 1) { 'on: Print Screen opens the snipping bar.' } else { 'off: Print Screen copies the whole screen to the clipboard. Win+Shift+S still snips.' }) `
+
+### game bar recording
+
+Shows whether Game Bar capture and background recording are on, and how many clips are in your Captures folder.
+
+- How to type it: `game bar recording`
+- Examples: `game bar recording`
+- Also understood: `game dvr status`, `background recording status`, `screen recording status`, `captures folder count`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `AppCaptureEnabled` and `HistoricalCaptureEnabled` under `HKCU\Software\Microsoft\Windows\CurrentVersion\GameDVR` and `GameDVR_Enabled` under `HKCU\System\GameConfigStore`, then counts the files in the Captures folder inside your Videos folder. A missing value is reported as not recorded, because Game Bar defaults vary by build and policy. Nothing is recorded, started or deleted; Win+G opens Game Bar itself.
+- The line it runs (PowerShell): `$g = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' -ErrorAction SilentlyContinue; $cfg = Get-ItemProperty -LiteralPath 'HKCU:\System\GameConfigStore' -ErrorAction SilentlyContinue; function State($value) { if ($null -eq $value) { 'Not recorded (Windows default)' } elseif ($value -eq 1) { 'On' } elseif ($value -eq 0) { 'Off' } else { 'Value ' + $value } }; 'Game Bar capture: ' + (State $g.AppCaptureEnabled); 'Background recording (record what happened): ' + (State $g.HistoricalCaptureEnabled); 'Game DVR master switch: ' + (State $cfg.GameDVR_Enabled); $d = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Captures'; $f = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue); if ($f.Count -eq 0) { 'No clips in ' + $d } else { $newest = $f | Sort-Object LastWriteTime -Descending | Select-Object -First 1; 'Clips in ' + $d + ': ' + $f.Count + ' files, ' + [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) + ' MB, newest ' + $newest.Name + ' written ' + $newest.LastWriteTime }`
+
+### colour profile files
+
+Lists the colour profile files installed on this PC, with size and date, newest first.
+
+- How to type it: `colour profile files`
+- Examples: `colour profile files`
+- Also understood: `color profile files`, `installed icc profiles`, `icc profile files`, `list colour profile files`
+- Safety: Safe. Runs straight away.
+- In Windows: Lists the `.icc` and `.icm` files in `C:\Windows\System32\spool\drivers\color`, the folder Windows keeps installed colour profiles in, and shows the thirty newest. Which profile a monitor or printer actually uses is set in Colour Management, which is a separate command; a file being installed here does not mean it is assigned. Nothing is changed.
+- The line it runs (PowerShell): `$d = Join-Path $env:SystemRoot 'System32\spool\drivers\color'; $f = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.icc', '.icm' } | Sort-Object LastWriteTime -Descending); if ($f.Count -eq 0) { 'No colour profile files were found in ' + $d } else { $f | Select-Object -First 30 Name, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, LastWriteTime | Format-Table -AutoSize; 'Colour profile files installed: ' + $f.Count + ' in ' + $d }`
+
+### display orientation
+
+Shows each screen's size in pixels, whether it is landscape or portrait, which is the main screen and the usable area left by the taskbar.
+
+- How to type it: `display orientation`
+- Examples: `display orientation`
+- Also understood: `screen orientation`, `is my screen portrait or landscape`, `monitor orientation`, `display layout pixels`
+- Safety: Safe. Runs straight away.
+- In Windows: Asks Windows for every screen through .NET `System.Windows.Forms.Screen`, which reports the full bounds, the working area left after the taskbar and docked bars, and which screen is primary. Orientation is read from the shape: wider than tall is landscape, taller than wide is portrait. This reports the current layout only; changing orientation or choosing duplicate or extend is done in Display settings and the projection commands. Nothing is changed.
+- The line it runs (PowerShell): `Add-Type -AssemblyName System.Windows.Forms; $n = 0; [System.Windows.Forms.Screen]::AllScreens | ForEach-Object { $n++; $b = $_.Bounds; $w = $_.WorkingArea; [pscustomobject]@{ Screen = $n; Main = $(if ($_.Primary) { 'Main screen' } else { '' }); Size = ([string]$b.Width + ' x ' + $b.Height); Orientation = $(if ($b.Width -gt $b.Height) { 'Landscape' } elseif ($b.Height -gt $b.Width) { 'Portrait' } else { 'Square' }); Position = ([string]$b.X + ', ' + $b.Y); 'Working area' = ([string]$w.Width + ' x ' + $w.Height) } } | Format-Table -AutoSize`
+
+### sticky notes data
+
+Shows where Sticky Notes keeps its notes database for your account, how large it is and when it was last written.
+
+- How to type it: `sticky notes data`
+- Examples: `sticky notes data`
+- Also understood: `where are sticky notes stored`, `sticky notes size`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks for `plum.sqlite` in the Sticky Notes package data under your local app data (`Packages\Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe\LocalState`) and reports its size and last-written time. The notes inside are not read or listed, and the database is not copied or changed; copying it while Sticky Notes is running can give an incomplete backup, so close the app first if you back it up by hand.
+- The line it runs (PowerShell): `$d = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe\LocalState'; $f = Get-Item -LiteralPath (Join-Path $d 'plum.sqlite') -ErrorAction SilentlyContinue; if ($f) { 'Sticky Notes database: ' + $f.FullName; 'Size: ' + [math]::Round($f.Length / 1KB, 0) + ' KB, last written ' + $f.LastWriteTime; 'Close Sticky Notes before copying this file as a backup.' } elseif (Test-Path -LiteralPath $d) { 'The Sticky Notes data folder exists (' + $d + ') but no notes database was found in it yet.' } else { 'No Sticky Notes data was found for this account. The app may not be installed, or it has never been opened.' }`
+
+## Gaming, sharing and recovery
+
+Gaming, phone and nearby sharing, recovery, Storage Sense and OneDrive.
+
+### game mode status
+
+Shows whether Windows Game Mode is on for your account, which reduces background activity while a game runs.
+
+- How to type it: `game mode status`
+- Examples: `game mode status`
+- Also understood: `is game mode on`, `game mode state`, `check game mode`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads AutoGameModeEnabled under HKCU\Software\Microsoft\GameBar, the value Settings > Gaming > Game Mode writes. If the value has never been set, Windows uses its default, which is on.
+- The line it runs (PowerShell): `$v = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\GameBar' -ErrorAction SilentlyContinue).AutoGameModeEnabled; if ($null -eq $v) { 'Game Mode has not been set for your account, so the Windows default applies: on.' } elseif ($v -eq 1) { 'Game Mode is ON for your account.' } elseif ($v -eq 0) { 'Game Mode is OFF for your account.' } else { 'Game Mode value is ' + $v + ', which is not the usual 0 or 1. Check Settings > Gaming > Game Mode.' }`
+
+### toggle game mode
+
+Switches Windows Game Mode off if it is on, and on if it is off, for your account.
+
+- How to type it: `toggle game mode`
+- Examples: `toggle game mode`
+- Also understood: `switch game mode`, `turn game mode on or off`, `flip game mode`
+- Safety: **Caution.** Asks yes or no first. This changes Game Mode for your account at once. Off means updates, notifications and background apps are no longer held back while you play.
+- In Windows: Writes AutoGameModeEnabled under HKCU\Software\Microsoft\GameBar, the same value as Settings > Gaming > Game Mode. A value that was never set counts as the Windows default, on, so the first toggle switches it off. No administrator permission is needed because the setting belongs to your account.
+- The line it runs (PowerShell): `$k = 'HKCU:\Software\Microsoft\GameBar'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).AutoGameModeEnabled; $n = if ($v -eq 0) { 1 } else { 0 }; Set-ItemProperty -Path $k -Name AutoGameModeEnabled -Value $n -Type DWord; if ($n -eq 1) { 'Game Mode is now ON for your account.' } else { 'Game Mode is now OFF for your account.' }`
+
+### toggle game bar
+
+Switches whether the Xbox button on a controller opens Xbox Game Bar, for your account.
+
+- How to type it: `toggle game bar`
+- Examples: `toggle game bar`
+- Also understood: `toggle xbox game bar`, `switch game bar`, `game bar on or off`
+- Safety: **Caution.** Asks yes or no first. This changes only whether the controller Xbox button opens Game Bar. Captures and background recording keep their own settings either way.
+- In Windows: Writes UseNexusForGameBarEnabled under HKCU\Software\Microsoft\GameBar, the value behind Settings > Gaming > Xbox Game Bar. A value that was never set counts as on, so the first toggle switches the controller button off. Win+G is not changed.
+- The line it runs (PowerShell): `$k = 'HKCU:\Software\Microsoft\GameBar'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).UseNexusForGameBarEnabled; $n = if ($v -eq 0) { 1 } else { 0 }; Set-ItemProperty -Path $k -Name UseNexusForGameBarEnabled -Value $n -Type DWord; if ($n -eq 1) { 'The controller Xbox button will now open Xbox Game Bar.' } else { 'The controller Xbox button will no longer open Xbox Game Bar.' }`
+
+### game captures size
+
+Shows how many game clips and screenshots are in the Captures folder and how much space they use.
+
+- How to type it: `game captures size`
+- Examples: `game captures size`
+- Also understood: `captures folder size`, `game clips size`, `how big is captures folder`, `xbox captures size`
+- Safety: Safe. Runs straight away.
+- In Windows: Measures the Captures folder inside your Videos folder, where Xbox Game Bar saves clips and screenshots by default, following the Videos folder if Windows has moved it. A Captures folder moved on its own in Game Bar settings is not followed, and nothing is deleted.
+- The line it runs (PowerShell): `$p = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Captures'; if (Test-Path -LiteralPath $p) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -ErrorAction SilentlyContinue); $mb = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeMB = $mb; Newest = ($f | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime } | Format-List } else { 'No Captures folder was found at ' + $p + '. Game Bar creates it when the first clip or screenshot is saved.' }`
+
+### gpu preferences
+
+Lists the apps you have given a graphics preference, such as high performance or power saving, in Windows graphics settings.
+
+- How to type it: `gpu preferences`
+- Examples: `gpu preferences`
+- Also understood: `graphics preferences`, `app gpu preferences`, `which apps use high performance gpu`, `per app graphics settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the per-app values under HKCU\Software\Microsoft\DirectX\UserGpuPreferences, written by Settings > System > Display > Graphics. In each setting GpuPreference 0 means let Windows decide, 1 is power saving and 2 is high performance. The global DirectXUserGlobalSettings value is left out because it is not an app.
+- The line it runs (PowerShell): `$k = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'; $p = Get-ItemProperty -Path $k -ErrorAction SilentlyContinue; if (-not $p) { 'No per-app GPU preferences are set for your account.' } else { $rows = @($p.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' -and $_.Name -ne 'DirectXUserGlobalSettings' } | ForEach-Object { [pscustomobject]@{ App = $_.Name; Setting = [string]$_.Value } }); if ($rows.Count -eq 0) { 'No per-app GPU preferences are set for your account.' } else { $rows | Format-Table -AutoSize } }`
+
+### variable refresh rate
+
+Shows whether Windows variable refresh rate for games is on for your account.
+
+- How to type it: `variable refresh rate`
+- Examples: `variable refresh rate`
+- Also understood: `vrr status`, `is variable refresh rate on`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads VRROptimizeEnable inside DirectXUserGlobalSettings under HKCU\Software\Microsoft\DirectX\UserGpuPreferences, the value Settings > System > Display > Graphics > Advanced graphics settings writes. It is off by default and only does something with a VRR-capable monitor and driver; games with their own VRR support are not affected either way.
+- The line it runs (PowerShell): `$v = [string](Get-ItemProperty -Path 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' -ErrorAction SilentlyContinue).DirectXUserGlobalSettings; if ($v -match 'VRROptimizeEnable=1') { 'Variable refresh rate for games is ON for your account.' } elseif ($v -match 'VRROptimizeEnable=0') { 'Variable refresh rate for games is OFF for your account.' } else { 'Variable refresh rate has not been set for your account, so the Windows default applies: off.' }`
+
+### xbox app status
+
+Shows whether the Xbox app is installed on this PC, its version, and whether it is running now.
+
+- How to type it: `xbox app status`
+- Examples: `xbox app status`
+- Also understood: `is xbox app installed`, `xbox app version`, `do i have xbox app`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks for the Microsoft.GamingApp package, the current Xbox app, and the older Microsoft.XboxApp package, with Get-AppxPackage, and checks for a running Xbox app process. Nothing is installed or opened.
+- The line it runs (PowerShell): `$pkgs = @(Get-AppxPackage -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue) + @(Get-AppxPackage -Name 'Microsoft.XboxApp' -ErrorAction SilentlyContinue); $running = [bool](Get-Process -Name 'XboxPcApp', 'GamingApp' -ErrorAction SilentlyContinue); if ($pkgs.Count -eq 0) { 'The Xbox app is not installed for your account.' } else { $pkgs | ForEach-Object { [pscustomobject]@{ Package = $_.Name; Version = $_.Version.ToString(); RunningNow = $running } } | Format-Table -AutoSize }`
+
+### phone link status
+
+Shows whether Phone Link is installed for your account, its version, and whether it is running now.
+
+- How to type it: `phone link status`
+- Examples: `phone link status`
+- Also understood: `is phone link installed`, `phone link version`, `your phone app status`, `is my phone linked`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks for the Microsoft.YourPhone package with Get-AppxPackage and checks for its YourPhone and PhoneExperienceHost processes. Installed and running does not prove a phone is linked and syncing; that state is shown inside Phone Link itself.
+- The line it runs (PowerShell): `$p = Get-AppxPackage -Name 'Microsoft.YourPhone' -ErrorAction SilentlyContinue; $running = [bool](Get-Process -Name 'YourPhone', 'PhoneExperienceHost' -ErrorAction SilentlyContinue); if (-not $p) { 'Phone Link is not installed for your account.' } else { [pscustomobject]@{ Package = $p.Name; Version = $p.Version.ToString(); RunningNow = $running } | Format-List; if (-not $running) { 'It is installed but not running. Open it with: open phone link' } }`
+
+### open phone link
+
+Opens the Phone Link app, where a phone is linked and its photos, messages and notifications are shown.
+
+- How to type it: `open phone link`
+- Examples: `open phone link`
+- Also understood: `phone link`, `launch phone link`, `open your phone app`, `my phone app`
+- Safety: Safe. Runs straight away.
+- In Windows: Checks that the Microsoft.YourPhone package exists, then starts it through its AppsFolder address Microsoft.YourPhone_8wekyb3d8bbwe!App. If it is not installed, nothing is downloaded; it says so instead.
+- The line it runs (PowerShell): `$p = Get-AppxPackage -Name 'Microsoft.YourPhone' -ErrorAction SilentlyContinue; if ($p) { Start-Process 'explorer.exe' -ArgumentList 'shell:AppsFolder\Microsoft.YourPhone_8wekyb3d8bbwe!App'; 'Phone Link is opening.' } else { 'Phone Link is not installed for your account, so there is nothing to open. It can be installed from the Microsoft Store.' }`
+
+### nearby sharing status
+
+Shows whether nearby sharing is off, limited to your own devices, or open to everyone nearby.
+
+- How to type it: `nearby sharing status`
+- Examples: `nearby sharing status`
+- Also understood: `is nearby sharing on`, `nearby share status`, `check nearby sharing`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads NearShareChannelUserAuthzPolicy under HKCU\Software\Microsoft\Windows\CurrentVersion\CDP, the value Settings > System > Nearby sharing writes: 0 is off, 1 is my devices only and 2 is everyone nearby. If it has never been set, the Windows default is off. Bluetooth or Wi-Fi is still needed for an actual transfer.
+- The line it runs (PowerShell): `$v = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CDP' -ErrorAction SilentlyContinue).NearShareChannelUserAuthzPolicy; if ($null -eq $v) { 'Nearby sharing has not been set for your account, so the Windows default applies: off.' } elseif ($v -eq 0) { 'Nearby sharing is OFF.' } elseif ($v -eq 1) { 'Nearby sharing is ON for my devices only.' } elseif ($v -eq 2) { 'Nearby sharing is ON for everyone nearby. Your PC name is visible to nearby devices.' } else { 'Nearby sharing value is ' + $v + '. Check Settings > System > Nearby sharing for what Windows calls it.' }`
+
+### toggle nearby sharing
+
+Switches nearby sharing between off and my devices only, for your account.
+
+- How to type it: `toggle nearby sharing`
+- Examples: `toggle nearby sharing`
+- Also understood: `switch nearby sharing`, `nearby sharing on or off`, `flip nearby sharing`
+- Safety: **Caution.** Asks yes or no first. Turning nearby sharing on makes this PC discoverable only to your own devices on the same Microsoft account, never to everyone nearby. Off stops nearby sharing.
+- In Windows: Writes NearShareChannelUserAuthzPolicy under HKCU\Software\Microsoft\Windows\CurrentVersion\CDP and its SettingsPage subkey, the values Settings > System > Nearby sharing writes. On always means 1, my devices only; the everyone-nearby value 2 is never written by this command, and an existing 2 is switched off.
+- The line it runs (PowerShell): `$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CDP'; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).NearShareChannelUserAuthzPolicy; $n = if ($null -ne $v -and $v -ge 1) { 0 } else { 1 }; foreach ($key in @($k, ($k + '\SettingsPage'))) { if (-not (Test-Path -Path $key)) { New-Item -Path $key -Force | Out-Null }; Set-ItemProperty -Path $key -Name NearShareChannelUserAuthzPolicy -Value $n -Type DWord }; if ($n -eq 1) { 'Nearby sharing is now ON for my devices only.' } else { 'Nearby sharing is now OFF.' }`
+
+### miracast support
+
+Shows whether the Wi-Fi driver of this PC supports wireless display (Miracast) casting.
+
+- How to type it: `miracast support`
+- Examples: `miracast support`
+- Also understood: `wireless display support`, `can this pc cast`, `does this pc support miracast`, `cast support`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the driver report of `netsh wlan show drivers` and prints its wireless display and Wi-Fi Direct lines. This proves the driver claims support; it does not search for a TV or display nearby, and a PC with no Wi-Fi adapter reports that instead.
+- The line it runs (PowerShell): `$o = @(netsh wlan show drivers 2>$null); $lines = @($o | Where-Object { $_ -match 'Wireless Display|Wi-Fi Direct|802\.11' } | ForEach-Object { $_.Trim() }); if ($lines.Count -gt 0) { $lines } else { 'Windows reported no Wi-Fi driver lines, so wireless display support could not be read. This PC may have no Wi-Fi adapter, or the WLAN service is stopped.' }`
+
+### recovery environment status
+
+Shows whether the Windows Recovery Environment is enabled and where its image is stored.
+
+- How to type it: `recovery environment status`
+- Examples: `recovery environment status`
+- Also understood: `windows recovery environment`, `winre status`, `is recovery enabled`, `reagentc info`
+- Safety: **Caution.** Asks yes or no first. This only reads the recovery configuration, but Windows allows that for administrators alone, so an administrator window opens. Nothing is enabled, disabled or moved.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `reagentc /info` in an administrator window. A disabled recovery environment means startup repair, Reset this PC from recovery and the advanced startup menu may be unavailable until it is enabled again.
+- The line it runs (cmd): `reagentc /info`
+
+### reset and recovery settings
+
+Opens the Recovery page of Settings, which holds Reset this PC and the advanced startup restart used for startup repair.
+
+- How to type it: `reset and recovery settings`
+- Examples: `reset this pc`, `startup repair`
+- Also understood: `reset this pc`, `startup repair`, `recovery settings`, `advanced startup settings`, `open recovery page`
+- Safety: **Caution.** Asks yes or no first. This only opens the Recovery page, but that page can reset Windows and its Restart now button closes every app at once. Read each screen before agreeing.
+- In Windows: Opens Settings at System > Recovery with `start ms-settings:recovery`. Reset this PC and Advanced startup are both on that page; startup repair itself runs from the blue advanced startup menu after the restart.
+- The line it runs (cmd): `start ms-settings:recovery`
+
+### safe boot status
+
+Shows whether safe boot is set on the current Windows boot entry, and which safe mode it would use.
+
+- How to type it: `safe boot status`
+- Examples: `safe boot status`
+- Also understood: `is safe boot set`, `safe mode boot status`, `check safeboot`
+- Safety: **Caution.** Asks yes or no first. This only reads the boot configuration, but Windows allows that for administrators alone, so an administrator window opens. No boot setting is changed, so the next start is exactly as it was.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `bcdedit /enum {current}` in an administrator window and looks for a safeboot line on the current boot entry. No safeboot line means Windows starts normally; a line such as safeboot Minimal or Network means every start goes to that safe mode until the value is removed.
+- The line it runs (PowerShell): `$o = @(bcdedit /enum ('{' + 'current}')); $safe = @($o | Where-Object { $_ -match '^\s*safeboot\s' }); $desc = @($o | Where-Object { $_ -match '^\s*description\s' } | ForEach-Object { $_.Trim() }); $desc; if ($safe.Count -gt 0) { $safe | ForEach-Object { $_.Trim() }; 'Safe boot IS set on the current entry: Windows will start in that safe mode.' } else { 'Safe boot is not set on the current entry: Windows starts normally.' }`
+
+### schedule memory diagnostic
+
+Opens Windows Memory Diagnostic so the memory test can be scheduled for the next start instead of running at once.
+
+- How to type it: `schedule memory diagnostic`
+- Examples: `schedule memory diagnostic`
+- Also understood: `schedule memory test`, `memory diagnostic next restart`, `test memory on next restart`
+- Safety: **Caution.** Asks yes or no first. This opens Windows Memory Diagnostic. Restart now there closes every app at once and the test runs for many minutes, so save your work first.
+- In Windows: Starts `mdsched.exe`. Windows asks for administrator permission, then offers Restart now or check for problems the next time the computer starts; the second choice is the schedule, and cancelling schedules nothing.
+- The line it runs (cmd): `start mdsched`
+
+### driver verifier status
+
+Shows the Driver Verifier settings in force, or that no drivers are being verified.
+
+- How to type it: `driver verifier status`
+- Examples: `driver verifier status`
+- Also understood: `verifier status`, `is driver verifier on`, `which drivers are verified`
+- Safety: **Caution.** Asks yes or no first. This only queries Driver Verifier, but Windows allows that for administrators alone, so an administrator window opens. No driver is added to or removed from verification.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `verifier /querysettings` in an administrator window. Verifier left on for drivers can slow the PC and cause deliberate blue screens when a driver misbehaves, which is why knowing whether it is on matters after troubleshooting.
+- The line it runs (cmd): `verifier /querysettings`
+
+### reliability history count
+
+Counts the reliability records of the last 30 days, grouped by what reported them.
+
+- How to type it: `reliability history count`
+- Examples: `reliability history count`
+- Also understood: `reliability records count`, `how many reliability events`, `stability records last month`
+- Safety: Safe. Runs straight away.
+- In Windows: Counts Win32_ReliabilityRecords from the last 30 days, the records Reliability Monitor is built on, grouped by source. It is a count of recorded failures, installs and warnings, not the stability score itself; the day-by-day view is the existing reliability monitor command.
+- The line it runs (PowerShell): `$since = (Get-Date).AddDays(-30); $r = @(Get-CimInstance -ClassName Win32_ReliabilityRecords -ErrorAction SilentlyContinue | Where-Object { $_.TimeGenerated -ge $since }); if ($r.Count -eq 0) { 'No reliability records were found for the last 30 days.' } else { 'Reliability records in the last 30 days: ' + $r.Count; $r | Group-Object SourceName | Sort-Object Count -Descending | Select-Object Count, Name | Format-Table -AutoSize }`
+
+### problem reports
+
+Counts the Windows Error Reporting problem reports kept on this PC and lists the ten newest.
+
+- How to type it: `problem reports`
+- Examples: `problem reports`
+- Also understood: `windows error reports`, `wer reports`, `crash reports kept`, `how many problem reports`
+- Safety: Safe. Runs straight away.
+- In Windows: Looks in the ReportArchive and ReportQueue folders under ProgramData\Microsoft\Windows\WER, where Windows Error Reporting keeps a folder per problem report. Reports Windows will not let your account read are skipped, so the count can be lower than the real total; nothing is opened or deleted.
+- The line it runs (PowerShell): `$base = Join-Path $env:ProgramData 'Microsoft\Windows\WER'; $rows = @(); foreach ($kind in @('ReportArchive', 'ReportQueue')) { $p = Join-Path $base $kind; if (Test-Path -LiteralPath $p) { $rows += @(Get-ChildItem -LiteralPath $p -Directory -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ Kind = $kind; Report = $_.Name; Date = $_.LastWriteTime } }) } }; if ($rows.Count -eq 0) { 'No readable problem reports were found in the Windows Error Reporting folders.' } else { 'Readable problem reports kept: ' + $rows.Count; $rows | Sort-Object Date -Descending | Select-Object -First 10 | Format-Table -AutoSize }`
+
+### run troubleshooter
+
+Opens one Windows troubleshooter: network, audio, printer or windows update.
+
+- How to type it: `run troubleshooter <network|audio|printer|windows update>`
+- Examples: `run troubleshooter network`, `run troubleshooter audio`, `run troubleshooter printer`, `run troubleshooter windows update`
+- Also understood: `troubleshoot <kind>`, `open <kind> troubleshooter`
+- Safety: **Caution.** Asks yes or no first. This opens the <kind> troubleshooter. It may offer fixes that reset settings or restart services; nothing is applied until you approve it there.
+- In Windows: Starts the classic diagnostic with `msdt.exe /id` and the matching package: NetworkDiagnosticsNetworkAdapter, AudioPlaybackDiagnostic, PrinterDiagnostic or WindowsUpdateDiagnostic. On newer Windows 11 builds Microsoft redirects some of these to the Get Help app, which then runs the same checks.
+- The line it runs (PowerShell): `$ids = @{ 'network' = 'NetworkDiagnosticsNetworkAdapter'; 'audio' = 'AudioPlaybackDiagnostic'; 'sound' = 'AudioPlaybackDiagnostic'; 'printer' = 'PrinterDiagnostic'; 'printing' = 'PrinterDiagnostic'; 'windows update' = 'WindowsUpdateDiagnostic'; 'update' = 'WindowsUpdateDiagnostic' }; $key = (<kind>).Trim().ToLowerInvariant(); if ($ids.ContainsKey($key)) { Start-Process 'msdt.exe' -ArgumentList '/id', $ids[$key]; 'The ' + $key + ' troubleshooter is opening.' } else { 'Choose one troubleshooter: network, audio, printer or windows update. For example: run troubleshooter network' }`
+
+### delivery optimisation peers
+
+Shows the current Delivery Optimisation jobs, how many peers each has and how much came from peers.
+
+- How to type it: `delivery optimisation peers`
+- Examples: `delivery optimisation peers`
+- Also understood: `delivery optimization peers`, `update peers`, `how many update peers`, `delivery optimisation status`
+- Safety: **Caution.** Asks yes or no first. This only reads Delivery Optimisation job status, but Windows allows that for administrators alone, so an administrator window opens. No download is started, paused or shared, and peer addresses are not printed.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `Get-DeliveryOptimizationStatus` in an administrator window and prints status, download mode, peer count and peer bytes per job. No jobs listed means nothing is downloading or cached for sharing right now, which is normal between updates.
+- The line it runs (PowerShell): `$j = @(Get-DeliveryOptimizationStatus -ErrorAction SilentlyContinue); if ($j.Count -eq 0) { 'No Delivery Optimisation jobs are active or cached right now.' } else { $j | Select-Object Status, DownloadMode, NumPeers, BytesFromPeers, BytesToPeers, PercentPeerCaching, TotalBytesDownloaded | Format-Table -AutoSize }`
+
+### storage sense status
+
+Shows whether Storage Sense automatic cleanup is on for your account and how often it is set to run.
+
+- How to type it: `storage sense status`
+- Examples: `storage sense status`
+- Also understood: `is storage sense on`, `storage sense schedule`, `check storage sense`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads values 01 (on or off) and 2048 (run cadence) under HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy, where Settings > System > Storage > Storage Sense stores them. If nothing is stored there, Windows defaults apply and this command says so instead of guessing.
+- The line it runs (PowerShell): `$p = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' -ErrorAction SilentlyContinue; if (-not $p -or $null -eq $p.'01') { 'Storage Sense has not been configured for your account, so the Windows default for this version applies. See Settings > System > Storage > Storage Sense.' } else { if ($p.'01' -eq 1) { 'Storage Sense is ON for your account.' } else { 'Storage Sense is OFF for your account.' }; switch ($p.'2048') { 1 { 'It is set to run every day.' } 7 { 'It is set to run every week.' } 30 { 'It is set to run every month.' } 0 { 'It is set to run during low free disk space.' } default { if ($null -ne $p.'2048') { 'Run cadence value: ' + $p.'2048' } } } }`
+
+### toggle storage sense
+
+Switches Storage Sense automatic cleanup off if it is on, and on if it is off, for your account.
+
+- How to type it: `toggle storage sense`
+- Examples: `toggle storage sense`
+- Also understood: `switch storage sense`, `storage sense on or off`, `flip storage sense`
+- Safety: **Caution.** Asks yes or no first. Turning Storage Sense on lets Windows automatically delete temporary files and, at the ages set in its settings, Recycle Bin and Downloads files. Off stops that cleanup.
+- In Windows: Writes value 01 under HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy, the same value as the Storage Sense switch in Settings. If it was never set, Windows 11 counts as on by default and Windows 10 as off, so the first toggle moves away from that default. No cleanup runs at the moment of toggling.
+- The line it runs (PowerShell): `$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).'01'; $current = if ($null -ne $v) { $v } elseif ([Environment]::OSVersion.Version.Build -ge 22000) { 1 } else { 0 }; $n = if ($current -eq 1) { 0 } else { 1 }; Set-ItemProperty -Path $k -Name '01' -Value $n -Type DWord; if ($n -eq 1) { 'Storage Sense is now ON for your account.' } else { 'Storage Sense is now OFF for your account.' }`
+
+### run storage sense now
+
+Starts a Storage Sense cleanup now, using the cleanup ages already set in Storage Sense settings.
+
+- How to type it: `run storage sense now`
+- Examples: `run storage sense now`
+- Also understood: `run storage sense`, `storage sense cleanup now`, `clean up with storage sense`
+- Safety: **Critical.** You must type `CLEAN` to continue. This runs Storage Sense cleanup now. Temporary files, and Recycle Bin and Downloads files older than the ages in its settings, are deleted for good.
+- In Windows: Starts the StorageSense scheduled task under \Microsoft\Windows\StorageSense, the same cleanup as the Run Storage Sense now button in Settings. It uses your existing Storage Sense settings unchanged and runs in the background, so the space freed is best checked afterwards on the Storage page.
+- The line it runs (PowerShell): `$t = Get-ScheduledTask -TaskPath '\Microsoft\Windows\StorageSense\' -TaskName 'StorageSense' -ErrorAction SilentlyContinue; if ($t) { Start-ScheduledTask -InputObject $t; 'Storage Sense cleanup has started in the background with your existing settings.' } else { 'The StorageSense scheduled task was not found on this PC, so nothing was cleaned. The Run now button is in Settings > System > Storage > Storage Sense.' }`
+
+### compact os status
+
+Shows whether Windows itself is stored compressed by Compact OS on this PC.
+
+- How to type it: `compact os status`
+- Examples: `compact os status`
+- Also understood: `is compact os on`, `compactos status`, `is windows compressed`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `compact.exe /CompactOS:query`, which reports whether the operating system is in the compact state. It only queries; Windows files are not compressed or uncompressed by this command.
+- The line it runs (cmd): `compact.exe /CompactOS:query`
+
+### shadow storage usage
+
+Shows how much space System Restore shadow copies use on each drive, and the maximum they may grow to.
+
+- How to type it: `shadow storage usage`
+- Examples: `shadow storage usage`
+- Also understood: `system restore usage`, `shadow copy storage`, `how much space do restore points use`, `restore point space`
+- Safety: **Caution.** Asks yes or no first. This only lists shadow copy storage, but Windows allows that for administrators alone, so an administrator window opens. No restore point is deleted and no limit is changed.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: Runs `vssadmin list shadowstorage` in an administrator window. Used, allocated and maximum space are shown per volume; no items listed usually means System Protection is off for every drive.
+- The line it runs (cmd): `vssadmin list shadowstorage`
+
+### file history backup status
+
+Shows the File History service state, the backup target it is configured for, and its scheduled tasks.
+
+- How to type it: `file history backup status`
+- Examples: `file history backup status`, `backup schedule`
+- Also understood: `backup schedule`, `file history target`, `when does file history run`, `file history service status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the fhsvc service state, the TargetURL in your File History Config1.xml under AppData\Local\Microsoft\Windows\FileHistory\Configuration, and the tasks under \Microsoft\Windows\FileHistory. A running service alone does not prove the last backup succeeded; the File History page shows the last run.
+- The line it runs (PowerShell): `$svc = Get-Service -Name fhsvc -ErrorAction SilentlyContinue; if ($svc) { 'File History service (fhsvc): ' + $svc.Status + ', start type ' + $svc.StartType } else { 'The File History service (fhsvc) was not found.' }; $cfg = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\FileHistory\Configuration\Config1.xml'; if (Test-Path -LiteralPath $cfg) { try { [xml]$x = Get-Content -LiteralPath $cfg -Raw; $node = $x.SelectSingleNode('//TargetURL'); if ($node -and $node.InnerText) { 'Configured backup target: ' + $node.InnerText } else { 'File History has a configuration file, but no target was found in it.' } } catch { 'The File History configuration file exists but could not be read as XML.' } } else { 'No File History configuration was found for your account, so it has probably never been set up.' }; $tasks = @(Get-ScheduledTask -TaskPath '\Microsoft\Windows\FileHistory\' -ErrorAction SilentlyContinue); if ($tasks.Count -gt 0) { $tasks | ForEach-Object { $info = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Task = $_.TaskName; State = $_.State; LastRun = $info.LastRunTime; NextRun = $info.NextRunTime } } | Format-Table -AutoSize }`
+
+### onedrive status
+
+Shows whether OneDrive is running and which account folders it is set up to sync on this PC.
+
+- How to type it: `onedrive status`
+- Examples: `onedrive status`, `sync status`
+- Also understood: `onedrive folder`, `sync status`, `is onedrive running`, `onedrive sync status`, `where is my onedrive folder`
+- Safety: Safe. Runs straight away.
+- In Windows: Checks for the OneDrive process and reads each account folder under HKCU\Software\Microsoft\OneDrive\Accounts. Account e-mail addresses are deliberately not printed. Running with a folder set up does not prove every file has synced; per-file errors are shown by the OneDrive tray icon.
+- The line it runs (PowerShell): `$running = [bool](Get-Process -Name 'OneDrive' -ErrorAction SilentlyContinue); if ($running) { 'OneDrive is running.' } else { 'OneDrive is NOT running, so nothing is syncing right now.' }; $base = 'HKCU:\Software\Microsoft\OneDrive\Accounts'; $rows = @(); if (Test-Path -Path $base) { $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $folder = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).UserFolder; if ($folder) { [pscustomobject]@{ Account = $_.PSChildName; Folder = $folder; FolderExists = (Test-Path -LiteralPath $folder) } } }) }; if ($rows.Count -gt 0) { $rows | Format-Table -AutoSize } else { 'No OneDrive account folder is set up for your account.' }`
+
+## Devices and peripherals
+
+Scanners, printer alerts, Bluetooth battery, USB power, drivers and sensors.
+
+### scanners and imaging devices
+
+Lists the scanners and other imaging devices connected now, and whether the Windows image service is running.
+
+- How to type it: `scanners and imaging devices`
+- Examples: `scanners`
+- Also understood: `scanners`, `connected scanners`, `scanner list`, `imaging devices`, `is scanner connected`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices of the Image class with `Get-PnpDevice -Class Image -PresentOnly` (scanners and multifunction printer scanners live in this class; a camera can appear here too on some PCs) and the state of the Windows Image Acquisition service (`StiSvc`). Nothing is changed and no scan is started.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -Class Image -PresentOnly -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No scanner or imaging device is connected now.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName -AutoSize }; Get-Service -Name StiSvc -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize`
+
+### printer toner and paper alerts
+
+Shows each printer with the alert Windows reports for it, such as low toner, no toner, low paper or a paper jam.
+
+- How to type it: `printer toner and paper alerts`
+- Examples: `printer ink levels`
+- Also understood: `printer ink levels`, `printer toner levels`, `how much ink is in printer`, `low toner check`, `printer alerts`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `Win32_Printer` and decodes its DetectedErrorState value (low paper, no paper, low toner, no toner, door open, jammed, offline and so on). Windows and WMI do not expose an ink or toner percentage for most printers, so no percentage is invented here; the printer maker app or the printer web page is where a percentage lives. Nothing is changed.
+- The line it runs (PowerShell): `$e = @{ 0 = 'Unknown'; 1 = 'Other'; 2 = 'No error'; 3 = 'Low paper'; 4 = 'No paper'; 5 = 'Low toner'; 6 = 'No toner'; 7 = 'Door open'; 8 = 'Jammed'; 9 = 'Offline'; 10 = 'Service requested'; 11 = 'Output bin full' }; Get-CimInstance Win32_Printer | Sort-Object Name | Select-Object Name, @{ Name = 'Alert'; Expression = { if ($null -ne $_.DetectedErrorState -and $e.ContainsKey([int]$_.DetectedErrorState)) { $e[[int]$_.DetectedErrorState] } else { 'Not reported' } } }, WorkOffline, Queued, JobCountSinceLastReset | Format-Table -AutoSize; 'Note: Windows does not report an ink or toner percentage for most printers. The alert above is what the driver tells Windows.'`
+
+### cancel print jobs
+
+Cancels every document waiting in every printer queue, one job at a time, without restarting the print service.
+
+- How to type it: `cancel print jobs`
+- Examples: `cancel print jobs`
+- Also understood: `cancel every print job`, `cancel all printing jobs`, `stop all print jobs`, `cancel queued documents`
+- Safety: **Caution.** Asks yes or no first. This cancels every document waiting on every printer, including documents other people sent to a shared printer. Cancelled documents must be printed again.
+- In Windows: Lists the waiting documents of every printer with `Get-PrintJob` and cancels each one with `Remove-PrintJob`, then counts what is left. Unlike `clear printer queue`, the Print Spooler service is not stopped and no spool files are deleted, so a truly stuck job may survive; that command is the stronger fix. Jobs belonging to other users may refuse to cancel without administrator rights.
+- The line it runs (PowerShell): `$j = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); if ($j.Count -eq 0) { 'No documents are waiting to be printed, so nothing was cancelled.' } else { $j | ForEach-Object { Remove-PrintJob -PrinterName $_.PrinterName -ID $_.Id -ErrorAction SilentlyContinue }; $left = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); 'Cancelled ' + ($j.Count - $left.Count) + ' of ' + $j.Count + ' waiting document(s). ' + $left.Count + ' still in the queues.' }`
+
+### printers offline
+
+Lists the printers Windows currently sees as offline or not responding.
+
+- How to type it: `printers offline`
+- Examples: `printers offline`
+- Also understood: `offline printers`, `which printers are offline`, `printer not responding`, `printers not responding`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `Win32_Printer` and keeps printers whose WorkOffline flag is set or whose PrinterState is Offline (7). A printer that is switched off, asleep or disconnected shows here; a printer Windows has never heard from since sign-in may also show as offline until it wakes. Nothing is changed.
+- The line it runs (PowerShell): `$p = @(Get-CimInstance Win32_Printer | Where-Object { $_.WorkOffline -or $_.PrinterState -eq 7 }); if ($p.Count -eq 0) { 'No printer is marked offline. Every installed printer reports that it is reachable or idle.' } else { $p | Sort-Object Name | Format-Table Name, DriverName, PortName, WorkOffline -AutoSize }`
+
+### camera frame rate info
+
+Shows each camera with its driver version and date, and states plainly where the real frame rate can be seen.
+
+- How to type it: `camera frame rate info`
+- Examples: `camera fps`
+- Also understood: `webcam frame rate`, `camera fps`, `how many fps is camera`, `camera frames per second`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the installed camera and imaging drivers from `Win32_PnPSignedDriver`. Windows PnP and WMI do not expose the frame rates or resolutions a camera supports, so no frame rate is invented here: the supported modes are listed in the Windows Camera app settings and in the maker specification for the model shown. Nothing is changed and the camera is not switched on.
+- The line it runs (PowerShell): `$d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -in 'Camera', 'Image' -and $_.DeviceName }); if ($d.Count -eq 0) { 'No camera driver is recorded on this PC.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, Manufacturer, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } } -AutoSize }; 'Windows does not report camera frame rates through WMI. Open the Camera app settings to see the video modes this camera offers.'`
+
+### microphones list
+
+Lists the microphones and recording inputs that are active now, ready to record.
+
+- How to type it: `microphones list`
+- Examples: `microphones list`
+- Also understood: `active microphones`, `recording inputs list`, `which microphones are active`, `available microphones`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the recording (Capture) endpoints from the MMDevices part of the Registry and keeps only the active ones (DeviceState 1), so disabled, unplugged and not-present inputs are left out; `microphone status` shows those too. Nothing is changed and nothing is recorded.
+- The line it runs (PowerShell): `$base = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; if ($name) { $name } } }); if ($rows.Count -eq 0) { 'No active microphone or recording input was found on this PC.' } else { 'Active recording inputs:'; $rows | Sort-Object }`
+
+### speakers list
+
+Lists the speakers, headphones and other playback outputs that are active now, ready to play sound.
+
+- How to type it: `speakers list`
+- Examples: `speakers list`
+- Also understood: `active speakers`, `playback outputs list`, `which speakers are active`, `available speakers`, `headphones list`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the playback (Render) endpoints from the MMDevices part of the Registry and keeps only the active ones (DeviceState 1), so disabled, unplugged and not-present outputs are left out; `audio endpoints` shows those too. Nothing is changed and no sound is played.
+- The line it runs (PowerShell): `$base = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; if ($name) { $name } } }); if ($rows.Count -eq 0) { 'No active speaker or playback output was found on this PC.' } else { 'Active playback outputs:'; $rows | Sort-Object }`
+
+### bluetooth battery levels
+
+Shows the battery percentage of connected Bluetooth headsets, mice, keyboards and other peripherals that report one.
+
+- How to type it: `bluetooth battery levels`
+- Examples: `bluetooth battery levels`
+- Also understood: `headset battery level`, `bluetooth headset battery`, `wireless mouse battery`, `battery of bluetooth devices`, `bluetooth device battery percent`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present Bluetooth peripheral entries (`Get-PnpDevice -PresentOnly`, instance names beginning BTHENUM or BTHLE) and the Bluetooth battery level device property Windows itself shows in Settings (key {104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2). A device whose driver does not publish a level, and most devices on a vendor 2.4 GHz USB receiver, show as not reported rather than a guessed number. Nothing is changed.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'BTHENUM*' -or $_.InstanceId -like 'BTHLE*' }); if ($d.Count -eq 0) { 'No Bluetooth peripheral is connected now. Connect the headset, mouse or keyboard and try again.' } else { $rows = @($d | ForEach-Object { $level = $null; try { $level = (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName '{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2' -ErrorAction Stop).Data } catch { }; [PSCustomObject]@{ Device = $_.FriendlyName; BatteryPercent = $level } } | Group-Object Device | ForEach-Object { $withLevel = @($_.Group | Where-Object { $null -ne $_.BatteryPercent }); [PSCustomObject]@{ Device = $_.Name; Battery = $(if ($withLevel.Count -gt 0) { [string]$withLevel[0].BatteryPercent + ' percent' } else { 'Not reported to Windows' }) } }); $rows | Sort-Object Device | Format-Table -AutoSize }`
+
+### bluetooth device services
+
+Lists the Bluetooth services each paired device offers, such as audio, hands-free calling or human interface, decoded from the service codes.
+
+- How to type it: `bluetooth device services`
+- Examples: `bluetooth device services`
+- Also understood: `paired device services`, `bluetooth services of devices`, `what services does bluetooth device offer`, `bluetooth profiles`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the Bluetooth peripheral entries (`Get-PnpDevice -Class Bluetooth`, instance names beginning BTHENUM) and decodes the service UUID in each instance name for the common profiles: audio sink and source, hands-free, headset, human interface, serial port, file transfer and the standard GATT services. An unrecognised code is shown as its raw UUID. Status OK means the device is present now. Nothing is changed.
+- The line it runs (PowerShell): `$s = @{ '00001101' = 'Serial Port'; '00001105' = 'OBEX Object Push'; '00001106' = 'OBEX File Transfer'; '00001108' = 'Headset'; '0000110a' = 'Audio Source'; '0000110b' = 'Audio Sink (music)'; '0000110c' = 'AVRCP Target'; '0000110e' = 'AVRCP Controller'; '0000111e' = 'Hands-Free'; '00001124' = 'Human Interface (keyboard/mouse)'; '00001200' = 'PnP Information'; '00001800' = 'Generic Access'; '00001801' = 'Generic Attribute'; '0000180a' = 'Device Information'; '0000180f' = 'Battery Service'; '00001812' = 'HID over GATT' }; $d = @(Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'BTHENUM*' }); if ($d.Count -eq 0) { 'No paired Bluetooth peripheral entries were found on this PC.' } else { $d | ForEach-Object { $code = $null; if ($_.InstanceId -match '\{([0-9a-fA-F]{8})-[0-9a-fA-F-]{27}\}') { $code = $Matches[1].ToLower() }; [PSCustomObject]@{ Device = $_.FriendlyName; Status = $_.Status; Service = $(if ($code -and $s.ContainsKey($code)) { $s[$code] } elseif ($code) { 'Service code ' + $code } else { 'Main device entry' }) } } | Sort-Object Device, Service | Format-Table -AutoSize }`
+
+### usb selective suspend
+
+Shows whether Windows may put idle USB devices to sleep in the current power plan, plugged in and on battery.
+
+- How to type it: `usb selective suspend`
+- Examples: `usb selective suspend`
+- Also understood: `is usb selective suspend on`, `usb power saving setting`, `usb sleep setting`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `powercfg /query` for the USB settings subgroup and the USB selective suspend setting of the current power plan. A current value index of 1 means Enabled and 0 means Disabled, shown separately for plugged in (AC) and on battery (DC). Nothing is changed.
+- The line it runs (cmd): `powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226`
+
+### usb hubs and power
+
+Lists the USB hubs connected now with the power saving values Windows has stored for each hub.
+
+- How to type it: `usb hubs and power`
+- Examples: `usb hubs`
+- Also understood: `usb hubs`, `usb hub list`, `usb root hubs`, `hub power settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present USB devices whose name contains hub (`Get-PnpDevice -PresentOnly`) and the SelectiveSuspendEnabled, AllowIdleIrpInD3 and EnhancedPowerManagementEnabled values under each hub Device Parameters key in the Registry. A blank value means Windows stored no per-hub override and the power plan setting applies; see `usb selective suspend`. Nothing is changed.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'USB\*' -and $_.FriendlyName -match 'hub' }); if ($d.Count -eq 0) { 'No USB hub was found among the connected devices.' } else { $d | Sort-Object FriendlyName | ForEach-Object { $p = Get-ItemProperty -Path ('HKLM:\SYSTEM\CurrentControlSet\Enum\' + $_.InstanceId + '\Device Parameters') -ErrorAction SilentlyContinue; [PSCustomObject]@{ Hub = $_.FriendlyName; Status = $_.Status; SelectiveSuspend = $p.SelectiveSuspendEnabled; AllowIdleSleep = $p.AllowIdleIrpInD3; EnhancedPower = $p.EnhancedPowerManagementEnabled } } | Format-Table -AutoSize }`
+
+### oldest drivers
+
+Lists the fifteen oldest device drivers on this PC by driver date, with their age in years.
+
+- How to type it: `oldest drivers`
+- Examples: `oldest drivers`
+- Also understood: `old drivers list`, `drivers by age`, `how old are drivers`, `ancient drivers`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the device drivers with `Get-CimInstance Win32_PnPSignedDriver`, sorts them by DriverDate from oldest first and shows the first fifteen. An old date alone does not mean a driver is wrong; many inbox Windows drivers keep an old fixed date on purpose. Nothing is changed. The query can take several seconds.
+- The line it runs (PowerShell): `Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName -and $_.DriverDate } | Sort-Object DriverDate | Select-Object -First 15 DeviceName, DeviceClass, DriverVersion, @{ Name = 'Date'; Expression = { $_.DriverDate.ToString('yyyy-MM-dd') } }, @{ Name = 'AgeYears'; Expression = { [math]::Round(((Get-Date) - $_.DriverDate).TotalDays / 365.25, 1) } }, DriverProviderName | Format-Table -AutoSize`
+
+### unsigned drivers
+
+Lists the device drivers Windows records as not signed, with the device and package file of each.
+
+- How to type it: `unsigned drivers`
+- Examples: `unsigned drivers`
+- Also understood: `drivers not signed`, `unsigned device drivers`, `which drivers are unsigned`, `driver signature check`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the device drivers with `Get-CimInstance Win32_PnPSignedDriver` and keeps those whose IsSigned flag is false. An unsigned driver is not automatically harmful, but on a normal PC most drivers are signed by Microsoft or the maker, so each line here is worth recognising. Nothing is changed. The query can take several seconds.
+- The line it runs (PowerShell): `$d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName -and $_.IsSigned -eq $false }); if ($d.Count -eq 0) { 'Every device driver Windows records is signed.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, DeviceClass, DriverVersion, InfName, DriverProviderName -AutoSize }`
+
+### driver store size
+
+Shows how much disk space the Windows driver store uses and how many driver packages it holds.
+
+- How to type it: `driver store size`
+- Examples: `driver store size`
+- Also understood: `size of driver store`, `driver packages size`, `how big is driver store`, `driverstore size`
+- Safety: Safe. Runs straight away.
+- In Windows: Measures the files under System32\DriverStore\FileRepository, where Windows keeps a copy of every driver package it has installed, and counts the package folders. Folders Windows will not let this account read are skipped, so on some PCs the size is a lower bound. Nothing is deleted; old packages are removed through Disk Cleanup or `pnputil`, not by deleting folders by hand.
+- The line it runs (PowerShell): `$root = Join-Path $env:SystemRoot 'System32\DriverStore\FileRepository'; $pkgs = @(Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue); $files = @(Get-ChildItem -Path $root -Recurse -File -ErrorAction SilentlyContinue); $bytes = ($files | Measure-Object -Property Length -Sum).Sum; [PSCustomObject]@{ 'Driver packages' = $pkgs.Count; 'Files' = $files.Count; 'Size GB' = [math]::Round($bytes / 1GB, 2); 'Folder' = $root } | Format-List`
+
+### monitor colour depth
+
+Shows the colour depth in bits per pixel that each display adapter is currently driving, with its resolution.
+
+- How to type it: `monitor colour depth`
+- Examples: `monitor colour depth`
+- Also understood: `monitor color depth`, `colour depth of screen`, `bits per pixel`, `screen colour depth`, `display colour depth`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads CurrentBitsPerPixel and the current resolution of each display adapter from `Win32_VideoController`. The figure is per adapter display mode, so several monitors on one adapter share the reading; 32 bits per pixel is the usual Windows desktop mode. Nothing is changed.
+- The line it runs (PowerShell): `$d = @(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentBitsPerPixel }); if ($d.Count -eq 0) { 'Windows does not report a current colour depth for any display adapter on this PC.' } else { $d | Select-Object Name, @{ Name = 'Resolution'; Expression = { [string]$_.CurrentHorizontalResolution + ' x ' + $_.CurrentVerticalResolution } }, @{ Name = 'BitsPerPixel'; Expression = { $_.CurrentBitsPerPixel } }, @{ Name = 'Colours'; Expression = { $_.CurrentNumberOfColors } } | Format-Table -AutoSize }`
+
+### display mode details
+
+Shows the full current display mode of each adapter: mode description, refresh rate range and colour count.
+
+- How to type it: `display mode details`
+- Examples: `display mode details`
+- Also understood: `current display mode`, `video mode details`, `adapter display mode`, `display mode description`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads VideoModeDescription, the current and minimum/maximum refresh rates and the colour count of each display adapter from `Win32_VideoController`. An adapter with no screen attached shows blanks. Nothing is changed.
+- The line it runs (PowerShell): `Get-CimInstance Win32_VideoController | Select-Object Name, VideoModeDescription, CurrentRefreshRate, MinRefreshRate, MaxRefreshRate, CurrentNumberOfColors, VideoProcessor | Format-List`
+
+### pen and touch status
+
+Shows the pen, touch screen and digitizer devices connected now and whether touch input is switched on for your account.
+
+- How to type it: `pen and touch status`
+- Examples: `pen and touch status`
+- Also understood: `touch screen status`, `is touch screen working`, `pen status`, `digitizer status`, `stylus status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices whose name mentions touch, pen, stylus or digitizer (`Get-PnpDevice -PresentOnly`) and the TouchGate value of your account, where 1 means touch input is on and 0 means it is off. A PC with no touch hardware simply lists nothing. Nothing is changed.
+- The line it runs (PowerShell): `$gate = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Wisp\Touch' -Name TouchGate -ErrorAction SilentlyContinue).TouchGate; Write-Output ('Touch input for your account: ' + $(if ($gate -eq 1) { 'on' } elseif ($gate -eq 0) { 'off' } else { 'not recorded (Windows default is on)' })); $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'touch|pen|stylus|digitizer' }); if ($d.Count -eq 0) { 'No pen, touch screen or digitizer device is connected now.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }`
+
+### touchpad settings
+
+Shows the precision touchpad device and the touchpad settings Windows has stored for your account, such as taps and scrolling.
+
+- How to type it: `touchpad settings`
+- Examples: `touchpad settings`
+- Also understood: `touchpad gestures`, `precision touchpad settings`, `trackpad settings`, `touchpad tap settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present touchpad device (`Get-PnpDevice -PresentOnly`, name mentioning touchpad or precision) and every value under the PrecisionTouchPad key of your account, where for the on/off values 1 means on and 0 means off. If the key is missing, this PC uses a maker touchpad driver with its own settings app instead. Nothing is changed.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'touchpad|precision' }); if ($d.Count -gt 0) { $d | Format-Table Status, Class, FriendlyName -AutoSize } else { 'No touchpad device was found by name among the connected devices.' }; $p = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PrecisionTouchPad' -ErrorAction SilentlyContinue; if ($p) { 'Precision touchpad settings for your account (1 = on, 0 = off):'; $p.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | Sort-Object Name | ForEach-Object { $_.Name + ' = ' + $_.Value } } else { 'No precision touchpad settings are stored for your account. A maker touchpad driver keeps its settings in its own app.' }`
+
+### hello fingerprint and face devices
+
+Shows the fingerprint reader and infrared face camera Windows Hello can use, and whether the biometric service is running.
+
+- How to type it: `hello fingerprint and face devices`
+- Examples: `hello fingerprint and face devices`
+- Also understood: `fingerprint reader status`, `face recognition camera`, `windows hello devices`, `biometric devices`, `infrared camera status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices of the Biometric class and any camera whose name mentions infrared, IR or Hello (`Get-PnpDevice -PresentOnly`), plus the state of the Windows Biometric Service (`WbioSrvc`). This shows the hardware only; whether a finger or face is enrolled is shown in Settings > Accounts > Sign-in options, and `windows hello status` covers the PIN. Nothing is changed.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Class -eq 'Biometric' -or $_.FriendlyName -match 'infrared|\bIR\b|hello|fingerprint' }); if ($d.Count -eq 0) { 'No fingerprint reader or infrared face camera was found on this PC.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }; Get-Service -Name WbioSrvc -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize`
+
+### smart card readers
+
+Lists the smart card readers connected now and whether the Windows smart card service is running.
+
+- How to type it: `smart card readers`
+- Examples: `smart card readers`
+- Also understood: `smartcard readers`, `card reader status`, `is smart card reader connected`, `smart card service`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices of the SmartCardReader class (`Get-PnpDevice -Class SmartCardReader -PresentOnly`) and the state of the Smart Card service (`SCardSvr`), which often starts only when a card is used, so stopped does not by itself mean broken. Nothing is changed and no card is read.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -Class SmartCardReader -PresentOnly -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No smart card reader is connected now.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName -AutoSize }; Get-Service -Name SCardSvr -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize`
+
+### nfc devices
+
+Lists the NFC and near field proximity devices connected now, if this PC has any.
+
+- How to type it: `nfc devices`
+- Examples: `nfc devices`
+- Also understood: `nfc status`, `near field communication devices`, `does pc have nfc`, `proximity devices`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices whose name mentions NFC, near field or proximity (`Get-PnpDevice -PresentOnly`). Most desktop PCs and many laptops have no NFC hardware, so an empty answer is normal and does not mean a fault. Nothing is changed.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'NFC|near field|proximity' }); if ($d.Count -eq 0) { 'No NFC or near field device was found on this PC. Most PCs do not have one.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }`
+
+### location sensor and gps
+
+Shows the GPS, GNSS and location sensor devices on this PC and whether the Windows geolocation service is running.
+
+- How to type it: `location sensor and gps`
+- Examples: `location sensor and gps`
+- Also understood: `gps sensor status`, `does pc have gps`, `gnss devices`, `location devices`, `geolocation service status`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices of the Sensor class whose name mentions GPS, GNSS or location, plus any connected device with GPS or GNSS in its name (`Get-PnpDevice -PresentOnly`), and the state of the Geolocation Service (`lfsvc`). Many PCs have no GPS hardware and estimate location from Wi-Fi instead. Nothing is changed and no location is read.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'GPS|GNSS|location' }); if ($d.Count -eq 0) { 'No GPS, GNSS or location sensor device was found. This PC likely estimates location from Wi-Fi and its network address.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }; Get-Service -Name lfsvc -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize`
+
+### ambient light sensor
+
+Shows whether this PC has an ambient light sensor, the part that lets Windows adjust screen brightness by itself.
+
+- How to type it: `ambient light sensor`
+- Examples: `ambient light sensor`
+- Also understood: `light sensor status`, `does pc have light sensor`, `automatic brightness sensor`, `als sensor`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the present devices of the Sensor class and any connected device whose name mentions ambient, light sensor or ALS (`Get-PnpDevice -PresentOnly`). Without this sensor, the automatic brightness option in Display settings has nothing to measure. Nothing is changed.
+- The line it runs (PowerShell): `$d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Class -eq 'Sensor' -or $_.FriendlyName -match 'ambient|light sensor|\bALS\b' }); if ($d.Count -eq 0) { 'No ambient light sensor or other sensor device was found on this PC.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }`
+
+### wake capable devices
+
+Lists every device that could be allowed to wake this PC from sleep, whether it is allowed right now or not.
+
+- How to type it: `wake capable devices`
+- Examples: `wake capable devices`
+- Also understood: `devices that could wake pc`, `wake programmable devices`, `which devices support waking pc`, `wake capable list`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `powercfg /devicequery wake_programmable`, the devices whose driver and hardware support waking the PC and whose wake setting can be changed. This is the wider list; `wake devices` shows the smaller list that is actually allowed to wake the PC right now. Nothing is changed.
+- The line it runs (cmd): `powercfg /devicequery wake_programmable`
+
+### usb wake status
+
+Shows which USB hubs and USB-named devices are currently allowed to wake this PC from sleep.
+
+- How to type it: `usb wake status`
+- Examples: `usb wake status`
+- Also understood: `can usb wake pc`, `usb devices that wake pc`, `usb wake armed`, `wake pc from usb`
+- Safety: Safe. Runs straight away.
+- In Windows: Runs `powercfg /devicequery wake_armed` and picks out the entries whose name mentions USB or a hub. A USB keyboard or mouse is usually listed by its own name without the word USB, so also check the full list from `wake devices`. Nothing is changed.
+- The line it runs (PowerShell): `$w = @(powercfg /devicequery wake_armed | Where-Object { $_ -and $_ -notmatch 'NONE' }); if ($w.Count -eq 0) { 'No device is currently allowed to wake this PC from sleep.' } else { $u = @($w | Where-Object { $_ -match 'USB|hub' }); if ($u.Count -eq 0) { 'No USB hub or USB-named device is allowed to wake this PC. Devices allowed to wake it:'; $w } else { 'USB devices allowed to wake this PC:'; $u; 'All devices allowed to wake this PC: ' + $w.Count } }`
+
+### wake on lan status
+
+Shows, for each network adapter that supports it, whether Wake on Magic Packet and Wake on Pattern are switched on.
+
+- How to type it: `wake on lan status`
+- Examples: `wake on lan status`
+- Also understood: `wake on magic packet status`, `is wake on lan on`, `wol status`, `network wake settings`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads the advanced properties of the network adapters with `Get-NetAdapterAdvancedProperty` and keeps the WakeOnMagicPacket, WakeOnPattern and PME entries the driver exposes. An adapter whose driver exposes none of these either does not support Wake on LAN or is controlled only from the BIOS/UEFI setup. Nothing is changed.
+- The line it runs (PowerShell): `$p = @(Get-NetAdapterAdvancedProperty -ErrorAction SilentlyContinue | Where-Object { $_.RegistryKeyword -match 'WakeOnMagicPacket|WakeOnPattern|PME' }); if ($p.Count -eq 0) { 'No network adapter driver on this PC exposes Wake on LAN properties to Windows. Check the BIOS or UEFI setup for a Wake on LAN option.' } else { $p | Sort-Object Name, DisplayName | Format-Table Name, DisplayName, DisplayValue -AutoSize }`
+
+### network adapter power management
+
+Shows the power management settings of each network adapter: wake on magic packet, wake on pattern and sleep on disconnect.
+
+- How to type it: `network adapter power management`
+- Examples: `network adapter power management`
+- Also understood: `nic power management`, `adapter power settings`, `ethernet power management`, `network card power saving`
+- Safety: Safe. Runs straight away.
+- In Windows: Reads `Get-NetAdapterPowerManagement`, the same switches as the Power Management tab of the adapter in Device Manager. DeviceSleepOnDisconnect lets the adapter sleep when the cable is unplugged, a common cause of a network that is slow to come back. Nothing is changed.
+- The line it runs (PowerShell): `$a = @(Get-NetAdapterPowerManagement -ErrorAction SilentlyContinue); if ($a.Count -eq 0) { 'Windows did not report power management settings for any network adapter.' } else { $a | Sort-Object Name | Format-Table Name, WakeOnMagicPacket, WakeOnPattern, DeviceSleepOnDisconnect -AutoSize }`
+
+### audio enhancements and spatial sound
+
+Shows which active playback devices have audio enhancements registered, and which spatial sound apps are installed.
+
+- How to type it: `audio enhancements and spatial sound`
+- Examples: `spatial sound status`
+- Also understood: `audio enhancements status`, `spatial sound status`, `is spatial sound on`, `sound enhancements check`, `windows sonic status`
+- Safety: Safe. Runs straight away.
+- In Windows: Checks each active playback endpoint in the MMDevices part of the Registry for an FxProperties key, which is where Windows registers the audio processing objects behind enhancements, and lists installed spatial sound apps (Dolby, DTS, Sonic) with `Get-AppxPackage`. An installed app or a registered enhancement does not prove it is switched on for the current device; that switch is in Settings > System > Sound. Nothing is changed.
+- The line it runs (PowerShell): `$base = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; [PSCustomObject]@{ PlaybackDevice = $name; EnhancementsRegistered = (Test-Path -Path ($_.PSPath + '\FxProperties')) } } }); if ($rows.Count -eq 0) { 'No active playback device was found.' } else { $rows | Sort-Object PlaybackDevice | Format-Table -AutoSize }; $apps = @(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Dolby|DTS|Sonic|Spatial' }); if ($apps.Count -eq 0) { 'No Dolby, DTS or Sonic spatial sound app is installed.' } else { 'Spatial sound apps installed:'; $apps | Sort-Object Name | Format-Table Name, Version -AutoSize }`
+
+### turn off usb selective suspend
+
+Turns off USB selective suspend in the current power plan, plugged in and on battery, so idle USB devices are not put to sleep.
+
+- How to type it: `turn off usb selective suspend`
+- Examples: `turn off usb selective suspend`
+- Also understood: `disable usb selective suspend`, `usb selective suspend off`, `stop usb devices sleeping`, `keep usb devices awake`
+- Safety: **Caution.** Asks yes or no first. This changes the current power plan so idle USB devices are no longer put to sleep, plugged in or on battery. USB devices will use more power.
+- Needs *administrator* permission; Windows asks for it for this one command.
+- In Windows: In an administrator window, sets the USB selective suspend setting of the current power plan to Disabled (0) for AC and DC with `powercfg /setacvalueindex` and `/setdcvalueindex`, reapplies the plan with `/setactive`, then reads the setting back with `/query` so the result is shown. Only the current power plan is changed.
+- The line it runs (PowerShell): `powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0; powercfg /setdcvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0; powercfg /setactive SCHEME_CURRENT; powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226`
+
 ## Windows commands that are stopped first
 
 Normal Windows commands run inside arkShell unchanged: `cmd` commands and programs through `cmd`, PowerShell commands through PowerShell. The raw commands below are stopped first, with their own warning, because they can destroy data, cut the network connection, stop Windows services or turn the PC off. This check reads the typed line only; it cannot see inside scripts or batch files.
@@ -10632,9 +13545,13 @@ Normal Windows commands run inside arkShell unchanged: `cmd` commands and progra
 | rename-computer | Caution | This renames this PC. The new name applies after a restart, and shares or remote connections that use the old name will stop finding this PC. |
 | powercfg with `/setacvalueindex` or `/setdcvalueindex` or `/setactive` | Caution | This rewrites a setting in the active power plan, such as what the lid or power button does. The change applies at once and is not shown in the usual Settings pages. |
 | powercfg with `/size` or `-size` | Caution | This changes the size of the hibernation file. Too small a file can stop hibernation and fast startup from working until the size is restored. |
+| git with `-d` or `--delete` | Caution | This deletes a Git branch. With -D, commits that exist only on that branch become hard to find again. |
+| git with `--amend` | Caution | This rewrites the newest commit, folding in staged changes and changing its identity. If the commit was already pushed, other people keep the old version. |
+| openfiles with `/local` | Caution | This switches Windows open-file tracking on or off for the whole PC and needs a restart to take effect. Tracking itself uses a little memory for every open file. |
+| msdt | Caution | This starts a Windows troubleshooter, which can change settings, restart services or reset parts of Windows while it repairs a problem. |
 
 ## What contacts the internet
 
 `public ip` is the only command of arkShell that asks an internet service for information by itself: it sends one request to api.ipify.org and shows the address that comes back. `internet check` sends two test messages (ping) to your router and to the public address 1.1.1.1 and looks up one website name, and reads nothing else. `ping`, `trace route`, `dns lookup`, `test port`, `remote shell`, `remote desktop`, `send file`, `shares on`, `map drive` and `browse network path` contact only the computer you name. `search apps`, `app info`, `install app`, `update app` and `update all apps` let the Windows package manager (winget) contact its catalogue. `clone repo`, `pull` and `push` let Git contact the repository's server; the Python and Node.js package commands let pip and npm contact their package indexes. `defender update` lets Microsoft Defender download its definitions, `check for updates` opens Windows Update, and `sync clock` asks the Windows time service to contact its time server. `website certificate` contacts only the website you name. `repair windows image` and `enable feature` let Windows fetch missing parts from Windows Update, `add linux distribution` lets WSL download the distribution, and `restore project packages` lets npm contact its package index. The `web` group contacts only the website you name, and downloads only the file you ask for. The `cloud` and `cluster` groups let the GitHub, Azure, AWS, Google Cloud and Kubernetes tools contact the accounts and clusters you are signed in to; `fetch all`, container image and compose commands, and the package audit and outdated checks let Git, Docker, npm and pip contact their servers. No other command uses the network, and arkShell itself sends nothing about you or this PC anywhere.
 
-910 commands in this version.
+1167 commands in this version.

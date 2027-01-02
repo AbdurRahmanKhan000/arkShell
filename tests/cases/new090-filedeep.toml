@@ -1,0 +1,156 @@
+# Cases for the filedeep group (0.9.0). Paths resolve against C:\\Work.
+
+[[case]]
+type = "newest in each subfolder of Projects"
+id = "filedeep.newest-in-each-subfolder"
+line = "ps: $subs = @(Get-ChildItem -LiteralPath 'C:\\Work\\Projects' -Directory -Force -ErrorAction SilentlyContinue); if ($subs.Count -eq 0) { 'That folder has no subfolders.' } else { $subs | Sort-Object Name | ForEach-Object { $f = Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1; [pscustomobject]@{ Subfolder = $_.Name; Newest = if ($f) { $f.FullName } else { '(no files)' }; Changed = if ($f) { $f.LastWriteTime } else { $null }; Bytes = if ($f) { $f.Length } else { 0 } } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "files without extension in Projects"
+id = "filedeep.files-without-extension"
+line = "ps: $files = @(Get-ChildItem -LiteralPath 'C:\\Work\\Projects' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.Extension -or ($_.Name.StartsWith('.') -and $_.Name.IndexOf('.', 1) -lt 0) }); if ($files.Count -eq 0) { 'Every file in that folder has an extension.' } else { $files | Sort-Object FullName | Select-Object FullName, Length, LastWriteTime | Format-Table -AutoSize; $files.Count.ToString() + ' file(s) without an extension.' }"
+
+[[case]]
+type = "long paths over 200 characters in Projects"
+id = "filedeep.long-paths"
+line = "ps: if (200 -lt 1) { 'Give a character count of at least 1.' } else { $items = @(Get-ChildItem -LiteralPath 'C:\\Work\\Projects' -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.FullName.Length -gt 200 }); if ($items.Count -eq 0) { 'No path in that folder is longer than 200 characters.' } else { $items | Sort-Object { $_.FullName.Length } -Descending | Select-Object @{ n = 'Characters'; e = { $_.FullName.Length } }, FullName | Format-Table -AutoSize; $items.Count.ToString() + ' path(s) longer than 200 characters.' } }"
+
+[[case]]
+type = "long file names over 80 characters in Downloads"
+id = "filedeep.long-file-names"
+line = "ps: if (80 -lt 1) { 'Give a character count of at least 1.' } else { $files = @(Get-ChildItem -LiteralPath 'C:\\Work\\Downloads' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name.Length -gt 80 }); if ($files.Count -eq 0) { 'No file name in that folder is longer than 80 characters.' } else { $files | Sort-Object { $_.Name.Length } -Descending | Select-Object @{ n = 'Characters'; e = { $_.Name.Length } }, Name, DirectoryName | Format-Table -AutoSize; $files.Count.ToString() + ' file name(s) longer than 80 characters.' } }"
+
+[[case]]
+type = "problem file names in Projects"
+id = "filedeep.problem-file-names"
+line = "ps: $reserved = @('CON','PRN','AUX','NUL') + (1..9 | ForEach-Object { 'COM' + $_ }) + (1..9 | ForEach-Object { 'LPT' + $_ }); $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Projects' -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $issues = @(); $base = ($_.Name -split '\\.')[0].Trim().ToUpperInvariant(); if ($reserved -contains $base) { $issues += 'Reserved Windows name' }; if ($_.Name.StartsWith(' ')) { $issues += 'Starts with a space' }; if ($_.Name.EndsWith(' ')) { $issues += 'Ends with a space' }; if ($_.Name.EndsWith('.')) { $issues += 'Ends with a dot' }; if ($issues.Count -gt 0) { [pscustomobject]@{ Name = $_.Name; Problem = $issues -join '; '; FullName = $_.FullName } } }); if ($rows.Count -eq 0) { 'No problem names were found in that folder.' } else { $rows | Sort-Object FullName | Format-Table -AutoSize; $rows.Count.ToString() + ' problem name(s) found. Nothing was renamed.' }"
+
+[[case]]
+type = "hidden files in Documents"
+id = "filedeep.hidden-files"
+line = "ps: $files = @(Get-ChildItem -LiteralPath 'C:\\Work\\Documents' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Attributes -band [IO.FileAttributes]::Hidden }); if ($files.Count -eq 0) { 'No hidden files were found in that folder.' } else { $files | Sort-Object FullName | Select-Object FullName, Length, @{ n = 'System file'; e = { if ($_.Attributes -band [IO.FileAttributes]::System) { 'Yes' } else { 'No' } } } | Format-Table -AutoSize; $files.Count.ToString() + ' hidden file(s) found. Nothing was changed.' }"
+
+[[case]]
+type = "same name files in Projects"
+id = "filedeep.same-name-files"
+line = "ps: $groups = @(Get-ChildItem -LiteralPath 'C:\\Work\\Projects' -Recurse -File -Force -ErrorAction SilentlyContinue | Group-Object Name | Where-Object { $_.Count -gt 1 }); if ($groups.Count -eq 0) { 'No file name occurs more than once in that folder.' } else { $groups | Sort-Object Name | ForEach-Object { $_.Group } | Select-Object Name, Length, LastWriteTime, DirectoryName | Format-Table -AutoSize; $groups.Count.ToString() + ' name(s) occur more than once.' }"
+
+[[case]]
+type = "file name case collisions in Projects"
+id = "filedeep.file-name-case-collisions"
+line = "ps: $groups = @(Get-ChildItem -LiteralPath 'C:\\Work\\Projects' -Recurse -Force -ErrorAction SilentlyContinue | Group-Object { $_.DirectoryName.ToLowerInvariant() + '|' + $_.Name.ToLowerInvariant() } | Where-Object { @($_.Group.Name | Sort-Object -Unique -CaseSensitive).Count -gt 1 }); if ($groups.Count -eq 0) { 'No names differ only by upper and lower case in that folder.' } else { $groups | ForEach-Object { $_.Group } | Sort-Object FullName | Select-Object Name, DirectoryName | Format-Table -AutoSize; $groups.Count.ToString() + ' case collision(s) found. Nothing was renamed.' }"
+
+[[case]]
+type = "deepest folders in Projects"
+id = "filedeep.deepest-folders"
+line = "ps: $root = (Get-Item -LiteralPath 'C:\\Work\\Projects' -Force).FullName.TrimEnd('\\'); $dirs = @(Get-ChildItem -LiteralPath 'C:\\Work\\Projects' -Directory -Recurse -Force -ErrorAction SilentlyContinue); if ($dirs.Count -eq 0) { 'That folder has no subfolders.' } else { $dirs | Select-Object @{ n = 'Levels down'; e = { ($_.FullName.Substring($root.Length).TrimStart('\\') -split '\\\\').Count } }, FullName | Sort-Object @{ e = 'Levels down'; Descending = $true }, FullName | Select-Object -First 20 | Format-Table -AutoSize }"
+
+[[case]]
+type = "future dated files in Downloads"
+id = "filedeep.future-dated-files"
+line = "ps: $limit = (Get-Date).AddMinutes(5); $files = @(Get-ChildItem -LiteralPath 'C:\\Work\\Downloads' -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $limit }); if ($files.Count -eq 0) { 'No files in that folder are dated in the future.' } else { $files | Sort-Object LastWriteTime -Descending | Select-Object FullName, LastWriteTime, @{ n = 'Days ahead'; e = { [math]::Round(($_.LastWriteTime - (Get-Date)).TotalDays, 1) } } | Format-Table -AutoSize; $files.Count.ToString() + ' future-dated file(s) found. Nothing was changed.' }"
+
+[[case]]
+type = "lowercase rename preview in Pictures"
+id = "filedeep.lowercase-rename-preview"
+line = "ps: $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Pictures' -File -Force | Where-Object { $_.Name -cne $_.Name.ToLowerInvariant() } | ForEach-Object { $new = $_.Name.ToLowerInvariant(); [pscustomobject]@{ 'Current name' = $_.Name; 'Name after renaming' = $new; Clash = if ($new -ine $_.Name -and (Test-Path -LiteralPath (Join-Path $_.DirectoryName $new))) { 'That name is taken' } else { 'None' } } }); if ($rows.Count -eq 0) { 'Every file name in that folder is already lower case.' } else { $rows | Format-Table -AutoSize; 'Preview only. Nothing was renamed.' }"
+
+[[case]]
+type = "uppercase rename preview in Pictures"
+id = "filedeep.uppercase-rename-preview"
+line = "ps: $rows = @(Get-ChildItem -LiteralPath 'C:\\Work\\Pictures' -File -Force | Where-Object { $_.Name -cne $_.Name.ToUpperInvariant() } | ForEach-Object { $new = $_.Name.ToUpperInvariant(); [pscustomobject]@{ 'Current name' = $_.Name; 'Name after renaming' = $new; Clash = if ($new -ine $_.Name -and (Test-Path -LiteralPath (Join-Path $_.DirectoryName $new))) { 'That name is taken' } else { 'None' } } }); if ($rows.Count -eq 0) { 'Every file name in that folder is already upper case.' } else { $rows | Format-Table -AutoSize; 'Preview only. Nothing was renamed.' }"
+
+[[case]]
+type = "add prefix 2026- to file names in Pictures"
+id = "filedeep.add-prefix-to-file-names"
+line = "ps: $p = '2026-'; if ($p.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { 'The prefix contains a character that cannot be used in a file name. Nothing was renamed.' } else { $done = @(); $already = 0; $clash = 0; @(Get-ChildItem -LiteralPath 'C:\\Work\\Pictures' -File -Force) | ForEach-Object { if ($_.Name.StartsWith($p)) { $already++ } elseif (Test-Path -LiteralPath (Join-Path $_.DirectoryName ($p + $_.Name))) { $clash++ } else { Rename-Item -LiteralPath $_.FullName -NewName ($p + $_.Name); $done += [pscustomobject]@{ 'Old name' = $_.Name; 'New name' = $p + $_.Name } } }; if ($done.Count -gt 0) { $done | Format-Table -AutoSize }; 'Renamed ' + $done.Count + ' file(s). Skipped ' + $already + ' already starting with the prefix and ' + $clash + ' whose new name was taken.' }"
+
+[[case]]
+type = "add suffix final to file names in Reports"
+id = "filedeep.add-suffix-to-file-names"
+line = "ps: $s = 'final'; if ($s.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { 'The suffix contains a character that cannot be used in a file name. Nothing was renamed.' } else { $done = @(); $already = 0; $clash = 0; @(Get-ChildItem -LiteralPath 'C:\\Work\\Reports' -File -Force) | ForEach-Object { $dotfile = $_.Name.StartsWith('.') -and $_.Name.IndexOf('.', 1) -lt 0; $stem = if ($dotfile -or -not $_.Extension) { $_.Name } else { $_.BaseName }; $ext = if ($dotfile) { '' } else { $_.Extension }; if ($stem.EndsWith($s)) { $already++ } elseif (Test-Path -LiteralPath (Join-Path $_.DirectoryName ($stem + $s + $ext))) { $clash++ } else { Rename-Item -LiteralPath $_.FullName -NewName ($stem + $s + $ext); $done += [pscustomobject]@{ 'Old name' = $_.Name; 'New name' = $stem + $s + $ext } } }; if ($done.Count -gt 0) { $done | Format-Table -AutoSize }; 'Renamed ' + $done.Count + ' file(s). Skipped ' + $already + ' already ending with the suffix and ' + $clash + ' whose new name was taken.' }"
+
+[[case]]
+type = "ip addresses in file server.log"
+id = "filedeep.ip-addresses-in-file"
+line = "ps: $t = Get-Content -Raw -LiteralPath 'C:\\Work\\server.log'; $found = @([regex]::Matches([string]$t, '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b') | ForEach-Object { $_.Value } | Where-Object { @($_ -split '\\.' | Where-Object { [int]$_ -gt 255 }).Count -eq 0 }); if ($found.Count -eq 0) { 'No IP addresses were found in that file.' } else { $found | Group-Object | Sort-Object Count -Descending | Select-Object Count, @{ n = 'Address'; e = { $_.Name } } | Format-Table -AutoSize; $found.Count.ToString() + ' occurrence(s), ' + @($found | Sort-Object -Unique).Count + ' different address(es).' }"
+
+[[case]]
+type = "strings in file setup.exe"
+id = "filedeep.strings-in-file"
+line = "ps: $item = Get-Item -LiteralPath 'C:\\Work\\setup.exe' -Force; if ($item.PSIsContainer) { 'That is a folder, not a file.' } elseif ($item.Length -gt 100MB) { 'That file is over 100 MB, so it was not read whole. Try a smaller file.' } else { $t = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($item.FullName)); $runs = @([regex]::Matches($t, '[ -~]{4,}') | ForEach-Object { $_.Value }); if ($runs.Count -eq 0) { 'No readable ASCII text of four or more characters was found.' } else { $runs | Select-Object -First 200; 'Showing ' + [math]::Min(200, $runs.Count) + ' of ' + $runs.Count + ' readable run(s).' } }"
+
+[[case]]
+type = "log level counts of server.log"
+id = "filedeep.log-level-counts"
+line = "ps: $t = [string](Get-Content -Raw -LiteralPath 'C:\\Work\\server.log'); $levels = @('FATAL','ERROR','WARN','INFO','DEBUG','TRACE'); $rows = foreach ($level in $levels) { $pattern = if ($level -eq 'WARN') { '\\bWARN(?:ING)?\\b' } else { '\\b' + $level + '\\b' }; [pscustomobject]@{ Level = $level; Times = [regex]::Matches($t, $pattern, 'IgnoreCase').Count } }; $rows | Format-Table -AutoSize"
+
+[[case]]
+type = "markdown table of contents of README.md"
+id = "filedeep.markdown-table-of-contents"
+line = "ps: $seen = @{}; $inFence = $false; $rows = @(Get-Content -LiteralPath 'C:\\Work\\README.md' | ForEach-Object { if ($_ -match '^\\s*(```|~~~)') { $inFence = -not $inFence } elseif (-not $inFence -and $_ -match '^\\s{0,3}(#{1,6})\\s+(.+?)\\s*#*\\s*$') { $level = $matches[1].Length; $title = ($matches[2] -replace '[`*_~]', '').Trim(); $anchor = (($title.ToLowerInvariant() -replace '[^a-z0-9\\s-]', '') -replace '\\s+', '-').Trim('-'); if ($seen.ContainsKey($anchor)) { $seen[$anchor]++; $anchor = $anchor + '-' + $seen[$anchor] } else { $seen[$anchor] = 0 }; ('  ' * ($level - 1)) + '- [' + $title + '](#' + $anchor + ')' } }); if ($rows.Count -eq 0) { 'No markdown headings were found in that file.' } else { $rows }"
+
+[[case]]
+type = "reading ease of essay.txt"
+id = "filedeep.reading-ease"
+line = "ps: $t = [string](Get-Content -Raw -LiteralPath 'C:\\Work\\essay.txt'); $words = @([regex]::Matches($t, '[A-Za-z]+') | ForEach-Object { $_.Value }); $sentences = [regex]::Matches($t, '[.!?]+(?=\\s|$)').Count; if ($words.Count -eq 0) { 'No words were found in that file.' } elseif ($sentences -eq 0) { 'No sentence endings were found, so the score cannot be worked out.' } else { $syllables = 0; foreach ($w in $words) { $v = [regex]::Matches($w.ToLowerInvariant(), '[aeiouy]+').Count; if ($w -match '[^aeiouy]e$' -and $v -gt 1) { $v-- }; $syllables += [math]::Max(1, $v) }; $perSentence = $words.Count / $sentences; $perWord = $syllables / $words.Count; $ease = [math]::Round(206.835 - 1.015 * $perSentence - 84.6 * $perWord); $grade = [math]::Round(0.39 * $perSentence + 11.8 * $perWord - 15.59, 1); $band = if ($ease -ge 80) { 'Easy, plain English' } elseif ($ease -ge 60) { 'Standard, easily understood' } elseif ($ease -ge 50) { 'Fairly difficult' } elseif ($ease -ge 30) { 'Difficult, academic style' } else { 'Very difficult' }; [pscustomobject]@{ Words = $words.Count; Sentences = $sentences; 'Reading ease (0-100)' = $ease; Verdict = $band; 'Grade level' = $grade } | Format-List }"
+
+[[case]]
+type = "file age of report.pdf"
+id = "filedeep.file-age"
+line = "ps: $item = Get-Item -LiteralPath 'C:\\Work\\report.pdf' -Force; $now = Get-Date; [pscustomobject]@{ File = $item.FullName; Created = $item.CreationTime; 'Created days ago' = [math]::Round(($now - $item.CreationTime).TotalDays, 1); 'Last changed' = $item.LastWriteTime; 'Changed days ago' = [math]::Round(($now - $item.LastWriteTime).TotalDays, 1); 'Last opened' = $item.LastAccessTime; 'Opened days ago' = [math]::Round(($now - $item.LastAccessTime).TotalDays, 1); 'Days from creation to last change' = [math]::Round(($item.LastWriteTime - $item.CreationTime).TotalDays, 1) } | Format-List; if ($item.LastWriteTime -lt $item.CreationTime) { 'The last change is older than the creation time, which usually means the file was copied or restored here.' }"
+
+[[case]]
+type = "csv delimiter of export.csv"
+id = "filedeep.csv-delimiter"
+line = "ps: $lines = @(Get-Content -LiteralPath 'C:\\Work\\export.csv' -TotalCount 40 | Where-Object { $_.Trim() } | Select-Object -First 20); if ($lines.Count -eq 0) { 'That file is empty.' } else { $candidates = @([pscustomobject]@{ Name = 'Comma'; Char = ',' }, [pscustomobject]@{ Name = 'Semicolon'; Char = ';' }, [pscustomobject]@{ Name = 'Tab'; Char = [char]9 }, [pscustomobject]@{ Name = 'Pipe'; Char = '|' }); $rows = foreach ($c in $candidates) { $counts = @($lines | ForEach-Object { [regex]::Matches($_, [regex]::Escape($c.Char)).Count }); $min = ($counts | Measure-Object -Minimum).Minimum; $max = ($counts | Measure-Object -Maximum).Maximum; [pscustomobject]@{ Separator = $c.Name; 'On first line' = $counts[0]; 'Same on every line' = if ($min -eq $max) { 'Yes' } else { 'No' }; 'Fields per row' = if ($min -gt 0 -and $min -eq $max) { $min + 1 } else { '-' }; Score = if ($min -gt 0 -and $min -eq $max) { 100 + $min } elseif ($min -gt 0) { $min } else { 0 } } }; $rows | Sort-Object Score -Descending | Select-Object Separator, 'On first line', 'Same on every line', 'Fields per row' | Format-Table -AutoSize; $best = $rows | Sort-Object Score -Descending | Select-Object -First 1; if ($best.Score -eq 0) { 'No separator was found; the file may hold a single column.' } else { 'Most likely separator: ' + $best.Separator } }"
+
+[[case]]
+type = "csv column types of customers.csv"
+id = "filedeep.csv-column-types"
+line = "ps: $rows = @(Import-Csv -LiteralPath 'C:\\Work\\customers.csv'); if ($rows.Count -eq 0) { 'That CSV file has no data rows.' } else { $report = foreach ($name in $rows[0].PSObject.Properties.Name) { $values = @($rows | ForEach-Object { $_.$name }); $blank = @($values | Where-Object { -not $_ -or -not $_.Trim() }).Count; $kinds = @{ Number = 0; Date = 0; 'True/false' = 0; Text = 0 }; foreach ($v in $values) { if ($v -and $v.Trim()) { $num = 0.0; $dt = [datetime]::MinValue; if ([double]::TryParse($v.Trim(), [Globalization.NumberStyles]::Any, [Globalization.CultureInfo]::InvariantCulture, [ref]$num)) { $kinds.Number++ } elseif ([datetime]::TryParse($v.Trim(), [ref]$dt)) { $kinds.Date++ } elseif ($v.Trim() -match '^(true|false|yes|no)$') { $kinds['True/false']++ } else { $kinds.Text++ } } }; $main = $kinds.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1; [pscustomobject]@{ Column = $name; 'Main type' = if ($main.Value -gt 0) { $main.Key } else { 'All blank' }; Numbers = $kinds.Number; Dates = $kinds.Date; 'True/false' = $kinds['True/false']; Text = $kinds.Text; Blank = $blank; Distinct = @($values | Sort-Object -Unique).Count } }; $report | Format-Table -AutoSize; 'Rows: ' + $rows.Count }"
+
+[[case]]
+type = "csv duplicate rows of customers.csv"
+id = "filedeep.csv-duplicate-rows"
+line = "ps: $rows = @(Import-Csv -LiteralPath 'C:\\Work\\customers.csv'); if ($rows.Count -eq 0) { 'That CSV file has no data rows.' } else { $names = $rows[0].PSObject.Properties.Name; $groups = @($rows | Group-Object -CaseSensitive { $row = $_; ($names | ForEach-Object { $row.$_ }) -join [char]31 } | Where-Object { $_.Count -gt 1 }); if ($groups.Count -eq 0) { 'No row occurs more than once in that file.' } else { $groups | Sort-Object Count -Descending | ForEach-Object { $g = $_; [pscustomobject]@{ Times = $g.Count; Row = (($names | ForEach-Object { $g.Group[0].$_ }) -join ' | ') } } | Format-Table -AutoSize -Wrap; $extra = ($groups | ForEach-Object { $_.Count - 1 } | Measure-Object -Sum).Sum; $groups.Count.ToString() + ' duplicated row(s), ' + $extra + ' spare copie(s) beyond the first of each. Nothing was changed.' } }"
+
+[[case]]
+type = "json depth of package.json"
+id = "filedeep.json-depth"
+line = "ps: $o = Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:\\Work\\package.json' | ConvertFrom-Json; function Test-Container($x) { return ($x -is [array] -or $x -is [pscustomobject]) }; $objects = 0; $lists = 0; $values = 0; $deepest = 0; $stack = New-Object System.Collections.ArrayList; [void]$stack.Add(@{ V = $o; D = if (Test-Container $o) { 1 } else { 0 } }); while ($stack.Count -gt 0) { $item = $stack[$stack.Count - 1]; $stack.RemoveAt($stack.Count - 1); $v = $item.V; if ($v -is [array]) { $lists++; if ($item.D -gt $deepest) { $deepest = $item.D }; foreach ($child in $v) { [void]$stack.Add(@{ V = $child; D = if (Test-Container $child) { $item.D + 1 } else { $item.D } }) } } elseif ($v -is [pscustomobject]) { $objects++; if ($item.D -gt $deepest) { $deepest = $item.D }; foreach ($prop in $v.PSObject.Properties) { [void]$stack.Add(@{ V = $prop.Value; D = if (Test-Container $prop.Value) { $item.D + 1 } else { $item.D } }) } } else { $values++ } }; [pscustomobject]@{ 'Nesting depth' = $deepest; Objects = $objects; Lists = $lists; 'Plain values' = $values } | Format-List"
+
+[[case]]
+type = "ini sections of settings.ini"
+id = "filedeep.ini-sections"
+line = "ps: $counts = [ordered]@{}; $current = '(no section)'; foreach ($line in @(Get-Content -LiteralPath 'C:\\Work\\settings.ini')) { if ($line -match '^\\s*\\[([^\\]]+)\\]\\s*$') { $current = $matches[1].Trim(); if (-not $counts.Contains($current)) { $counts[$current] = 0 } } elseif ($line -match '^\\s*[^=;#\\[]+?\\s*=') { if (-not $counts.Contains($current)) { $counts[$current] = 0 }; $counts[$current]++ } }; if ($counts.Count -eq 0) { 'No sections or settings were found in that file.' } else { $counts.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Section = $_.Key; Settings = $_.Value } } | Format-Table -AutoSize; 'Values were counted, not shown.' }"
+
+[[case]]
+type = "remove blank lines from notes.txt into notes-tight.txt"
+id = "filedeep.remove-blank-lines-to-new-file"
+line = "ps: $dest = [IO.Path]::GetFullPath('C:\\Work\\notes-tight.txt'); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = @(Get-Content -LiteralPath 'C:\\Work\\notes.txt'); $kept = @($lines | Where-Object { $_.Trim().Length -gt 0 }); [IO.File]::WriteAllLines($dest, [string[]]$kept, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $kept.Count + ' line(s) to ' + $dest + ', removing ' + ($lines.Count - $kept.Count) + ' blank line(s). The original was not changed.' }"
+
+[[case]]
+type = "sort lines of names.txt into names-sorted.txt"
+id = "filedeep.sort-lines-to-new-file"
+line = "ps: $dest = [IO.Path]::GetFullPath('C:\\Work\\names-sorted.txt'); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = @(Get-Content -LiteralPath 'C:\\Work\\names.txt' | Sort-Object); [IO.File]::WriteAllLines($dest, [string[]]$lines, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $lines.Count + ' sorted line(s) to ' + $dest + '. The original was not changed.' }"
+
+[[case]]
+type = "reverse lines of server.log into server-reversed.log"
+id = "filedeep.reverse-lines-to-new-file"
+line = "ps: $dest = [IO.Path]::GetFullPath('C:\\Work\\server-reversed.log'); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = [string[]]@(Get-Content -LiteralPath 'C:\\Work\\server.log'); [array]::Reverse($lines); [IO.File]::WriteAllLines($dest, $lines, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $lines.Count + ' line(s) in reverse order to ' + $dest + '. The original was not changed.' }"
+
+[[case]]
+type = "shuffle lines of names.txt into names-shuffled.txt"
+id = "filedeep.shuffle-lines-to-new-file"
+line = "ps: $dest = [IO.Path]::GetFullPath('C:\\Work\\names-shuffled.txt'); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = [string[]]@(Get-Content -LiteralPath 'C:\\Work\\names.txt'); $rng = New-Object System.Random; for ($i = $lines.Length - 1; $i -gt 0; $i--) { $j = $rng.Next($i + 1); $swap = $lines[$i]; $lines[$i] = $lines[$j]; $lines[$j] = $swap }; [IO.File]::WriteAllLines($dest, $lines, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $lines.Count + ' shuffled line(s) to ' + $dest + '. The original was not changed.' }"
+
+[[case]]
+type = "wrap text of essay.txt at 80 characters into essay-wrapped.txt"
+id = "filedeep.wrap-text-to-new-file"
+line = "ps: $dest = [IO.Path]::GetFullPath('C:\\Work\\essay-wrapped.txt'); if (80 -lt 10) { 'Give a width of at least 10 characters. Nothing was written.' } elseif (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $out = @(); foreach ($line in @(Get-Content -LiteralPath 'C:\\Work\\essay.txt')) { if (-not $line.Trim()) { $out += '' } else { $current = ''; foreach ($word in ($line.Trim() -split '\\s+')) { if (-not $current) { $current = $word } elseif ($current.Length + 1 + $word.Length -le 80) { $current = $current + ' ' + $word } else { $out += $current; $current = $word } }; if ($current) { $out += $current } } }; [IO.File]::WriteAllLines($dest, [string[]]$out, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $out.Count + ' wrapped line(s) to ' + $dest + '. The original was not changed.' }"
+
+[[case]]
+type = "who is locking report.docx"
+id = "filedeep.who-is-locking"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = Split-Path -Leaf 'C:\\Work\\report.docx'; $o = openfiles /query /fo csv /v 2>&1; $hits = @($o | Select-String -SimpleMatch $n); if ($hits.Count) { $hits | ForEach-Object { $_.Line } } else { 'No program was reported holding ' + $n + ' open. If the file still refuses to move, Windows may not be tracking open files: an administrator can switch tracking on with openfiles /local on and restart.' }\""

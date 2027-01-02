@@ -1,0 +1,400 @@
+# System deep settings: Windows appearance, Explorer, clipboard, taskbar and
+# deeper system switches that the plainer settings pages only open.
+
+[group]
+id = "sysdeep"
+title = "System deep settings"
+summary = "Dark mode, file extensions, clipboard history, taskbar, long paths and core isolation."
+
+[[command]]
+id = "sysdeep.dark-mode-on"
+name = "dark mode on"
+summary = "Switches Windows apps and the Windows shell (Start, taskbar and Settings) to dark mode for your account."
+usage = "dark mode on"
+patterns = ["dark mode on", "turn on dark mode", "enable dark mode", "switch to dark mode"]
+examples = ["dark mode on"]
+risk = "caution"
+warning = "This switches your account to dark mode straight away. Apps that follow the Windows theme change colour at once; apps with their own theme setting keep theirs."
+changes = true
+behind = "Sets `AppsUseLightTheme` and `SystemUsesLightTheme` to 0 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize`, the same values Settings > Personalization > Colors writes. The colour settings command opens that page instead."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name AppsUseLightTheme -Value 0; Set-ItemProperty -LiteralPath $p -Name SystemUsesLightTheme -Value 0; 'Dark mode is on for apps and for Windows. An app that keeps its own theme is unchanged.';'''
+via = "powershell"
+fail = "Dark mode could not be switched on. Open Settings, Personalization, Colors and choose Dark there."
+
+[[command]]
+id = "sysdeep.light-mode-on"
+name = "light mode on"
+summary = "Switches Windows apps and the Windows shell (Start, taskbar and Settings) to light mode for your account."
+usage = "light mode on"
+patterns = ["light mode on", "turn on light mode", "enable light mode", "switch to light mode"]
+examples = ["light mode on"]
+risk = "caution"
+warning = "This switches your account to light mode straight away. Apps that follow the Windows theme change colour at once; apps with their own theme setting keep theirs."
+changes = true
+behind = "Sets `AppsUseLightTheme` and `SystemUsesLightTheme` to 1 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize`, the same values Settings > Personalization > Colors writes."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name AppsUseLightTheme -Value 1; Set-ItemProperty -LiteralPath $p -Name SystemUsesLightTheme -Value 1; 'Light mode is on for apps and for Windows. An app that keeps its own theme is unchanged.';'''
+via = "powershell"
+fail = "Light mode could not be switched on. Open Settings, Personalization, Colors and choose Light there."
+
+[[command]]
+id = "sysdeep.show-file-extensions"
+name = "show file extensions"
+summary = "Makes File Explorer show the extension (.docx, .exe and so on) after every file name."
+usage = "show file extensions"
+patterns = ["show file extensions", "show extensions in explorer", "always show file extensions", "display file extensions"]
+examples = ["show file extensions"]
+risk = "caution"
+warning = "This shows the extension after every file name in Explorer. Renaming a file then includes its extension, so changing that part by accident can stop the file opening in its usual app."
+changes = true
+behind = "Sets `HideFileExt` to 0 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`, the same value as the View option in Explorer. Already-open Explorer windows may need reopening before they show the change."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name HideFileExt -Value 0; 'File extensions will now be shown. Reopen an Explorer window if it still hides them.';'''
+via = "powershell"
+fail = "The Explorer setting could not be changed. In Explorer, use View, Show, File name extensions instead."
+
+[[command]]
+id = "sysdeep.hide-file-extensions"
+name = "hide file extensions"
+summary = "Makes File Explorer hide the extension of file types Windows knows, showing only the name."
+usage = "hide file extensions"
+patterns = ["hide file extensions", "hide extensions in explorer", "stop showing file extensions", "do not show file extensions"]
+examples = ["hide file extensions"]
+risk = "caution"
+warning = "This hides known file extensions in Explorer, so a program named invoice.pdf.exe can look like a PDF. Only hide them if you are sure you do not rely on extensions to spot such files."
+changes = true
+behind = "Sets `HideFileExt` to 1 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`, the Windows default. Already-open Explorer windows may need reopening before they show the change."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name HideFileExt -Value 1; 'Known file extensions will now be hidden. Reopen an Explorer window if it still shows them.';'''
+via = "powershell"
+fail = "The Explorer setting could not be changed. In Explorer, use View, Show, File name extensions instead."
+
+[[command]]
+id = "sysdeep.show-hidden-files"
+name = "show hidden files"
+summary = "Makes File Explorer show files and folders that are marked hidden."
+usage = "show hidden files"
+patterns = ["show hidden files", "show hidden files and folders", "display hidden files", "reveal hidden files in explorer"]
+examples = ["show hidden files"]
+risk = "caution"
+warning = "This shows hidden files and folders in Explorer, including ones Windows and apps keep out of sight on purpose. Deleting or renaming those can break the app that owns them."
+changes = true
+behind = "Sets `Hidden` to 1 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`. Protected operating system files stay hidden; that is a separate Explorer option this command does not touch."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name Hidden -Value 1; 'Hidden files and folders will now be shown. Protected operating system files stay hidden.';'''
+via = "powershell"
+fail = "The Explorer setting could not be changed. In Explorer, use View, Show, Hidden items instead."
+
+[[command]]
+id = "sysdeep.hide-hidden-files"
+name = "hide hidden files"
+summary = "Makes File Explorer hide files and folders that are marked hidden again."
+usage = "hide hidden files"
+patterns = ["hide hidden files", "hide hidden files and folders", "stop showing hidden files", "do not show hidden files"]
+examples = ["hide hidden files"]
+risk = "caution"
+warning = "This hides hidden files and folders in Explorer again. Nothing is deleted; the files are only taken out of sight, so a folder you were working in may seem to vanish from its parent."
+changes = true
+behind = "Sets `Hidden` to 2 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`, the Windows default. The hide file command marks one file hidden; this command controls whether Explorer displays such files."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name Hidden -Value 2; 'Hidden files and folders will now be hidden again. Nothing was deleted.';'''
+via = "powershell"
+fail = "The Explorer setting could not be changed. In Explorer, use View, Show, Hidden items instead."
+
+[[command]]
+id = "sysdeep.clipboard-history-on"
+name = "clipboard history on"
+summary = "Turns on clipboard history, so Win+V shows a list of things you copied earlier instead of only the latest one."
+usage = "clipboard history on"
+patterns = ["clipboard history on", "turn on clipboard history", "enable clipboard history", "keep clipboard history"]
+examples = ["clipboard history on"]
+risk = "caution"
+warning = "This keeps a history of what you copy, including anything sensitive, until you clear it with Win+V. Anyone using your signed-in account can open that list."
+changes = true
+behind = "Sets `EnableClipboardHistory` to 1 under `HKCU\\Software\\Microsoft\\Clipboard`, the same switch as Settings > System > Clipboard. Syncing that history to your other devices is a separate switch on that page."
+run = '''$p = 'HKCU:\Software\Microsoft\Clipboard'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name EnableClipboardHistory -Value 1; 'Clipboard history is on. Press Win+V to see what you have copied.';'''
+via = "powershell"
+fail = "Clipboard history could not be turned on. Open Settings, System, Clipboard and turn it on there."
+
+[[command]]
+id = "sysdeep.clipboard-history-off"
+name = "clipboard history off"
+summary = "Turns off clipboard history, so only the most recent copied item is kept."
+usage = "clipboard history off"
+patterns = ["clipboard history off", "turn off clipboard history", "disable clipboard history", "stop keeping clipboard history"]
+examples = ["clipboard history off"]
+risk = "caution"
+warning = "This turns clipboard history off, so Win+V no longer offers earlier copied items. Clear the existing list in Settings if it holds anything sensitive."
+changes = true
+behind = "Sets `EnableClipboardHistory` to 0 under `HKCU\\Software\\Microsoft\\Clipboard`, the same switch as Settings > System > Clipboard. The clear clipboard command empties the current clipboard; this command stops the history being kept."
+run = '''$p = 'HKCU:\Software\Microsoft\Clipboard'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name EnableClipboardHistory -Value 0; 'Clipboard history is off. Only the latest copied item is kept.';'''
+via = "powershell"
+fail = "Clipboard history could not be turned off. Open Settings, System, Clipboard and turn it off there."
+
+[[command]]
+id = "sysdeep.taskbar-align-left"
+name = "taskbar align left"
+summary = "Moves the Start button and taskbar icons to the left end of the taskbar on Windows 11."
+usage = "taskbar align left"
+patterns = ["taskbar align left", "align taskbar left", "move taskbar icons left", "taskbar icons on left"]
+examples = ["taskbar align left"]
+risk = "caution"
+warning = "This moves the Start button and pinned icons to the left of the taskbar. It is a Windows 11 setting; on Windows 10 the value is written but nothing visibly changes."
+changes = true
+behind = "Sets `TaskbarAl` to 0 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`, the same value as Settings > Personalization > Taskbar > Taskbar behaviors > Taskbar alignment."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name TaskbarAl -Value 0; 'Taskbar alignment is set to left. It takes effect on Windows 11; sign out and back in if the icons do not move.';'''
+via = "powershell"
+fail = "Taskbar alignment could not be changed. Open Settings, Personalization, Taskbar and set the alignment there."
+
+[[command]]
+id = "sysdeep.taskbar-align-centre"
+name = "taskbar align centre"
+summary = "Centres the Start button and taskbar icons on the taskbar on Windows 11."
+usage = "taskbar align centre"
+patterns = ["taskbar align centre", "taskbar align center", "align taskbar centre", "centre taskbar icons"]
+examples = ["taskbar align centre"]
+risk = "caution"
+warning = "This centres the Start button and pinned icons on the taskbar, so their position shifts as apps open and close. It is a Windows 11 setting; on Windows 10 nothing visibly changes."
+changes = true
+behind = "Sets `TaskbarAl` to 1 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`, the Windows 11 default and the same value Settings > Personalization > Taskbar writes."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Set-ItemProperty -LiteralPath $p -Name TaskbarAl -Value 1; 'Taskbar alignment is set to centre. It takes effect on Windows 11; sign out and back in if the icons do not move.';'''
+via = "powershell"
+fail = "Taskbar alignment could not be changed. Open Settings, Personalization, Taskbar and set the alignment there."
+
+[[command]]
+id = "sysdeep.search-highlights-off"
+name = "search highlights off"
+summary = "Turns off the changing Search highlights picture and text in the Windows search box."
+usage = "search highlights off"
+patterns = ["search highlights off", "turn off search highlights", "disable search highlights", "hide search highlights"]
+examples = ["search highlights off"]
+risk = "caution"
+warning = "This turns off the Search highlights picture in the search box, leaving a plain search box. Searching itself, and what it finds, are unchanged."
+changes = true
+behind = "Sets `IsDynamicSearchBoxEnabled` to 0 under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings`, the value behind the Show search highlights switch in Settings > Privacy & security > Search permissions. Sign out and back in if the picture stays."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\SearchSettings'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name IsDynamicSearchBoxEnabled -Value 0; 'Search highlights are off. Sign out and back in if the picture is still in the search box.';'''
+via = "powershell"
+fail = "Search highlights could not be turned off. Open Settings, Privacy and security, Search permissions and turn them off there."
+
+[[command]]
+id = "sysdeep.long-paths-status"
+name = "long paths status"
+summary = "Shows whether Windows allows file paths longer than the old 260-character limit for apps that support them."
+usage = "long paths status"
+patterns = ["long paths status", "are long paths enabled", "long path support status", "is long path support on"]
+examples = ["long paths status"]
+behind = "Reads `LongPathsEnabled` under `HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem`. A missing value means the Windows default, which is off. Even when it is on, an app must declare support before it can use paths past 260 characters."
+run = '''$p = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -ErrorAction SilentlyContinue; if ($null -eq $p -or $null -eq $p.PSObject.Properties['LongPathsEnabled']) { 'Long path support is not set, so the Windows default applies: off.' } elseif ($p.LongPathsEnabled -eq 1) { 'Long path support is on. Apps must still declare support to use paths past 260 characters.' } else { 'Long path support is off.' }'''
+via = "powershell"
+
+[[command]]
+id = "sysdeep.long-paths-on"
+name = "long paths on"
+summary = "Turns on support for file paths longer than 260 characters, for apps that declare support for them."
+usage = "long paths on"
+patterns = ["long paths on", "turn on long paths", "enable long paths", "enable long path support"]
+examples = ["long paths on"]
+risk = "caution"
+admin = true
+warning = "This changes a machine-wide Windows setting with administrator rights. It only helps apps built for long paths, and very deep folders it allows can still confuse older apps, backup tools and Explorer itself."
+changes = true
+behind = "Sets `LongPathsEnabled` to 1 under `HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem` in an administrator window, the same value as the Enable Win32 long paths policy. Restart apps, or the PC, before expecting them to notice."
+run = '''$p = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'; Set-ItemProperty -LiteralPath $p -Name LongPathsEnabled -Value 1; 'Long path support is on. Restart apps that need it; only apps built for long paths can use them.';'''
+via = "powershell"
+fail = "Long path support could not be turned on. It needs administrator rights; approve the prompt and try again."
+
+[[command]]
+id = "sysdeep.developer-mode-status"
+name = "developer mode status"
+summary = "Shows whether Developer Mode is switched on, which lets you sideload apps and create symbolic links without administrator rights."
+usage = "developer mode status"
+patterns = ["developer mode status", "is developer mode on", "developer mode enabled", "check developer mode"]
+examples = ["developer mode status"]
+behind = "Reads `AllowDevelopmentWithoutDevLicense` under `HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock`. A missing value means Developer Mode was never switched on. The switch itself is in Settings > System > For developers."
+run = '''$p = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -ErrorAction SilentlyContinue; if ($null -eq $p -or $null -eq $p.PSObject.Properties['AllowDevelopmentWithoutDevLicense']) { 'Developer Mode is not switched on (the setting has never been set).' } elseif ($p.AllowDevelopmentWithoutDevLicense -eq 1) { 'Developer Mode is on.' } else { 'Developer Mode is off.' }'''
+via = "powershell"
+
+[[command]]
+id = "sysdeep.reserved-storage-status"
+name = "reserved storage status"
+summary = "Shows whether Windows is reserving disk space so updates and temporary files always have room."
+usage = "reserved storage status"
+patterns = ["reserved storage status", "is reserved storage on", "reserved storage state", "check reserved storage"]
+examples = ["reserved storage status"]
+risk = "caution"
+admin = true
+warning = "This only reads the reserved storage state and changes nothing, but the Windows servicing tool that reports it needs administrator rights, so a permission prompt appears first."
+behind = "Runs `dism /Online /Get-ReservedStorageState`. Reserved storage is typically around 7 GB held back from the system drive for updates, apps, temporary files and caches."
+run = "dism /Online /Get-ReservedStorageState"
+fail = "The reserved storage state could not be read. It needs administrator rights and a healthy Windows image; try again after a restart."
+
+[[command]]
+id = "sysdeep.reserved-storage-off"
+name = "reserved storage off"
+summary = "Stops Windows reserving disk space for updates, freeing that space on the system drive."
+usage = "reserved storage off"
+patterns = ["reserved storage off", "turn off reserved storage", "disable reserved storage", "free reserved storage"]
+examples = ["reserved storage off"]
+risk = "caution"
+admin = true
+warning = "This releases the space Windows holds back for updates, typically around 7 GB. On a nearly full drive a future update may then fail for lack of room until you free space by hand."
+changes = true
+behind = "Runs `dism /Online /Set-ReservedStorageState /State:Disabled` in an administrator window. Windows may turn reserved storage back on after a major update, so check the status again if the space disappears."
+run = "dism /Online /Set-ReservedStorageState /State:Disabled"
+fail = "Reserved storage could not be turned off. It needs administrator rights, and Windows refuses while an update is being installed; try again after a restart."
+
+[[command]]
+id = "sysdeep.gpu-scheduling-status"
+name = "gpu scheduling status"
+summary = "Shows whether hardware-accelerated GPU scheduling is configured, which lets the graphics card manage its own video memory scheduling."
+usage = "gpu scheduling status"
+patterns = ["gpu scheduling status", "is gpu scheduling on", "hardware gpu scheduling status", "check gpu scheduling"]
+examples = ["gpu scheduling status"]
+behind = "Reads `HwSchMode` under `HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers`: 2 means on, 1 means off, and a missing value means the driver default. The graphics card command names the card; this reports the scheduling mode."
+run = '''$p = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue; if ($null -eq $p -or $null -eq $p.PSObject.Properties['HwSchMode']) { 'GPU scheduling is not set, so the graphics driver default applies.' } elseif ($p.HwSchMode -eq 2) { 'Hardware-accelerated GPU scheduling is configured on. A restart may be needed before it runs.' } elseif ($p.HwSchMode -eq 1) { 'Hardware-accelerated GPU scheduling is configured off.' } else { 'HwSchMode is set to an unexpected value: ' + $p.HwSchMode }'''
+via = "powershell"
+
+[[command]]
+id = "sysdeep.memory-compression-status"
+name = "memory compression status"
+summary = "Shows whether Windows memory compression is on, which squeezes idle memory pages instead of writing them to disk."
+usage = "memory compression status"
+patterns = ["memory compression status", "is memory compression on", "check memory compression", "memory compression enabled"]
+examples = ["memory compression status"]
+risk = "caution"
+admin = true
+warning = "This only reads the memory compression state and changes nothing, but the Windows memory agent that reports it needs administrator rights, so a permission prompt appears first."
+behind = "Runs `Get-MMAgent` and reports its `MemoryCompression` value. Compression trades processor time for memory, so it is normally on; the memory command shows how much RAM is in use, not how it is managed."
+run = '''$a = Get-MMAgent; if ($a.MemoryCompression) { 'Memory compression is on.' } else { 'Memory compression is off.' }'''
+via = "powershell"
+fail = "The memory compression state could not be read. It needs administrator rights; approve the prompt and try again."
+
+[[command]]
+id = "sysdeep.power-throttling-off"
+name = "power throttling off"
+summary = "Stops Windows slowing background work to save power, which can help long background tasks finish sooner."
+usage = "power throttling off"
+patterns = ["power throttling off", "turn off power throttling", "disable power throttling", "stop power throttling"]
+examples = ["power throttling off"]
+risk = "caution"
+admin = true
+warning = "This turns off power throttling for the whole PC with administrator rights. Background work runs at full speed, so a laptop battery drains faster and the PC may run warmer and louder."
+changes = true
+behind = "Sets `PowerThrottlingOff` to 1 under `HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling`, the value behind the Turn off Power Throttling policy. Restart the PC for it to apply everywhere. Delete the value, or set it to 0, to restore throttling."
+run = '''$p = 'HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name PowerThrottlingOff -Value 1; 'Power throttling is off. Restart the PC for it to apply everywhere.';'''
+via = "powershell"
+fail = "Power throttling could not be turned off. It needs administrator rights; approve the prompt and try again."
+
+[[command]]
+id = "sysdeep.set-hibernate-size"
+name = "set hibernate size to"
+summary = "Sets the hibernation file to a percentage of the installed memory, between 40 and 100 percent."
+usage = "set hibernate size to <percent>"
+patterns = ["set hibernate size to {percent}", "hibernate size {percent} percent", "set hibernation file size to {percent}", "hiberfil size {percent} percent"]
+examples = ["set hibernate size to 40", "set hibernate size to 100"]
+slots = { percent = "number" }
+risk = "caution"
+admin = true
+warning = "This resizes the hibernation file to {percent} percent of installed memory, as administrator. Too small a file can make hibernation and fast startup fail."
+changes = true
+behind = "Runs `powercfg /hibernate /size {percent}` in an administrator window after checking the number is between 40 and 100, the range Windows accepts. The hibernation file size command reports the current file; enable hibernation turns the feature itself on."
+run = '''$n = [int]{percent}; if ($n -lt 40 -or $n -gt 100) { 'Choose a percentage between 40 and 100. Nothing was changed.' } else { powercfg /hibernate /size $n; if ($LASTEXITCODE -eq 0) { 'The hibernation file size is set to ' + $n + ' percent of the installed memory.' } else { 'Windows refused the new size. Hibernation may be disabled; enable hibernation first.' } }'''
+via = "powershell"
+fail = "The hibernation file size could not be changed. It needs administrator rights and hibernation enabled; approve the prompt and try again."
+
+[[command]]
+id = "sysdeep.core-isolation-off"
+name = "core isolation off"
+summary = "Turns off memory integrity, the core isolation protection that checks kernel code in a virtualised container."
+usage = "core isolation off"
+patterns = ["core isolation off", "turn off core isolation", "disable memory integrity", "memory integrity off"]
+examples = ["core isolation off"]
+risk = "critical"
+confirm_word = "DISABLE"
+admin = true
+warning = "This turns off memory integrity, a real protection against malicious kernel drivers, and needs administrator rights and a restart. Turn it back on as soon as you can."
+changes = true
+behind = "Sets `Enabled` to 0 under `HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity`, the same value as the Memory integrity switch in Windows Security > Device security > Core isolation. The memory integrity status command reports the current state."
+run = '''$p = 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name Enabled -Value 0; 'Memory integrity is configured off. Restart the PC for it to stop running.';'''
+via = "powershell"
+fail = "Memory integrity could not be turned off. It needs administrator rights, and some PCs lock it with policy; use Windows Security, Device security, Core isolation instead."
+
+[[command]]
+id = "sysdeep.core-isolation-on"
+name = "core isolation on"
+summary = "Turns on memory integrity, the core isolation protection that checks kernel code in a virtualised container."
+usage = "core isolation on"
+patterns = ["core isolation on", "turn on core isolation", "enable memory integrity", "memory integrity on"]
+examples = ["core isolation on"]
+risk = "caution"
+admin = true
+warning = "This turns on memory integrity with administrator rights and needs a restart. An old or incompatible driver can then be blocked from loading, which may stop the device it drives from working."
+changes = true
+behind = "Sets `Enabled` to 1 under `HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity`, the same value as the Memory integrity switch in Windows Security > Device security > Core isolation. Virtualisation must be enabled in the firmware for it to run."
+run = '''$p = 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name Enabled -Value 1; 'Memory integrity is configured on. Restart the PC for it to start running.';'''
+via = "powershell"
+fail = "Memory integrity could not be turned on. It needs administrator rights and virtualisation enabled in the firmware; Windows Security, Device security, Core isolation explains any blocker."
+
+[[command]]
+id = "sysdeep.verbose-logon-on"
+name = "verbose logon on"
+summary = "Makes Windows show detailed status messages while signing in and out, instead of a plain Welcome or Please wait."
+usage = "verbose logon on"
+patterns = ["verbose logon on", "turn on verbose logon", "enable verbose status messages", "show detailed sign in messages"]
+examples = ["verbose logon on"]
+risk = "caution"
+admin = true
+warning = "This changes the sign-in screen for every account on the PC, with administrator rights. The detailed messages help find a slow sign-in, but they also show service and policy names to anyone watching the screen."
+changes = true
+behind = "Sets `VerboseStatus` to 1 under `HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System`, the value behind the Display highly detailed status messages policy. Set it to 0, or delete it, to return to the plain messages."
+run = '''$p = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Set-ItemProperty -LiteralPath $p -Name VerboseStatus -Value 1; 'Verbose sign-in messages are on from the next sign-in. Set VerboseStatus back to 0 to remove them.';'''
+via = "powershell"
+fail = "Verbose logon messages could not be turned on. They need administrator rights; approve the prompt and try again."
+
+[[command]]
+id = "sysdeep.pagefile-automatic-on"
+name = "pagefile automatic on"
+summary = "Hands the page file size back to Windows, so it grows and shrinks the paging file as the PC needs."
+usage = "pagefile automatic on"
+patterns = ["pagefile automatic on", "automatic page file on", "let windows manage page file", "page file automatic management on"]
+examples = ["pagefile automatic on"]
+risk = "caution"
+admin = true
+warning = "This lets Windows manage the page file size again, with administrator rights, and needs a restart. Any fixed size set by hand is given up, so the file may grow and use more disk than the fixed setting did."
+changes = true
+behind = "Sets `AutomaticManagedPagefile` to true on `Win32_ComputerSystem` in an administrator window, the same choice as Automatically manage paging file size in Performance Options. The page file command reports the current size and management mode."
+run = '''$c = Get-CimInstance Win32_ComputerSystem; if ($c.AutomaticManagedPagefile) { 'Windows already manages the page file size automatically.' } else { $c | Set-CimInstance -Property @{ AutomaticManagedPagefile = $true }; 'Windows will manage the page file size automatically. Restart the PC for it to take effect.' }'''
+via = "powershell"
+fail = "Automatic page file management could not be turned on. It needs administrator rights; approve the prompt and try again, or use Performance Options, Advanced, Virtual memory."
+
+[[command]]
+id = "sysdeep.settings-search"
+name = "settings search"
+summary = "Finds the Windows Settings page for a topic written in plain words and opens the best match."
+usage = "settings search <topic>"
+patterns = ["settings search {topic}", "search settings for {topic}", "find settings for {topic}", "open settings for {topic}"]
+examples = ["settings search bluetooth", "search settings for night light"]
+behind = "Matches the topic against a built-in list of Windows Settings pages and opens the best match with its ms-settings address. When nothing matches, the known topics are listed and nothing is opened."
+run = "$t = {topic}.ToLower(); $pages = [ordered]@{ 'bluetooth' = 'ms-settings:bluetooth'; 'wifi' = 'ms-settings:network-wifi'; 'wi-fi' = 'ms-settings:network-wifi'; 'network' = 'ms-settings:network'; 'vpn' = 'ms-settings:network-vpn'; 'proxy' = 'ms-settings:network-proxy'; 'display' = 'ms-settings:display'; 'night light' = 'ms-settings:nightlight'; 'sound' = 'ms-settings:sound'; 'volume' = 'ms-settings:sound'; 'microphone' = 'ms-settings:privacy-microphone'; 'camera' = 'ms-settings:privacy-webcam'; 'mouse' = 'ms-settings:mousetouchpad'; 'touchpad' = 'ms-settings:mousetouchpad'; 'keyboard' = 'ms-settings:keyboard'; 'typing' = 'ms-settings:typing'; 'printer' = 'ms-settings:printers'; 'battery' = 'ms-settings:batterysaver'; 'power' = 'ms-settings:powersleep'; 'sleep' = 'ms-settings:powersleep'; 'storage' = 'ms-settings:storagesense'; 'apps' = 'ms-settings:appsfeatures'; 'default apps' = 'ms-settings:defaultapps'; 'startup' = 'ms-settings:startupapps'; 'notifications' = 'ms-settings:notifications'; 'focus' = 'ms-settings:quiethours'; 'privacy' = 'ms-settings:privacy'; 'location' = 'ms-settings:privacy-location'; 'accounts' = 'ms-settings:yourinfo'; 'sign in' = 'ms-settings:signinoptions'; 'windows update' = 'ms-settings:windowsupdate'; 'update' = 'ms-settings:windowsupdate'; 'recovery' = 'ms-settings:recovery'; 'backup' = 'ms-settings:backup'; 'accessibility' = 'ms-settings:easeofaccess'; 'magnifier' = 'ms-settings:easeofaccess-magnifier'; 'language' = 'ms-settings:regionlanguage'; 'region' = 'ms-settings:regionformatting'; 'date' = 'ms-settings:dateandtime'; 'time' = 'ms-settings:dateandtime'; 'wallpaper' = 'ms-settings:personalization-background'; 'theme' = 'ms-settings:themes'; 'colours' = 'ms-settings:colors'; 'colors' = 'ms-settings:colors'; 'taskbar' = 'ms-settings:taskbar'; 'start menu' = 'ms-settings:personalization-start'; 'lock screen' = 'ms-settings:lockscreen'; 'gaming' = 'ms-settings:gaming-gamebar'; 'game bar' = 'ms-settings:gaming-gamebar'; 'clipboard' = 'ms-settings:clipboard'; 'sharing' = 'ms-settings:crossdevice'; 'phone' = 'ms-settings:mobile-devices'; 'about' = 'ms-settings:about' }; $hit = $null; foreach ($k in $pages.Keys) { if ($t -eq $k -or $t.Contains($k) -or $k.Contains($t)) { $hit = $k; break } }; if ($hit) { Start-Process $pages[$hit]; 'Opened the Settings page for ' + $hit + '.' } else { 'No Settings page is known for that topic. Known topics include: ' + (($pages.Keys | Select-Object -First 20) -join ', ') + ', and more.' }"
+via = "powershell"
+
+[[command]]
+id = "sysdeep.check-windows-health"
+name = "check windows health"
+summary = "Shows one readable health report: free disk space, restart waiting, Defender, last update, device problems and battery."
+usage = "check windows health"
+patterns = ["check windows health", "windows health", "health check", "health report", "is windows healthy"]
+examples = ["check windows health"]
+behind = "Reads free space on the Windows drive, the restart-waiting registry marks, Defender status, the newest installed update, devices reporting problems and battery charge. Nothing is changed and no scan is started."
+run = "$d = Get-CimInstance Win32_LogicalDisk -Filter ('DeviceID=' + [char]39 + $env:SystemDrive + [char]39); 'Windows drive ' + $env:SystemDrive + ' free: ' + [math]::Round($d.FreeSpace / 1GB, 1) + ' GB of ' + [math]::Round($d.Size / 1GB, 1) + ' GB.'; $reboot = (Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending') -or (Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired'); 'Restart waiting: ' + $(if ($reboot) { 'yes, restart when convenient.' } else { 'no.' }); try { $m = Get-MpComputerStatus -ErrorAction Stop; 'Defender: antivirus ' + $(if ($m.AntivirusEnabled) { 'on' } else { 'OFF' }) + ', real-time protection ' + $(if ($m.RealTimeProtectionEnabled) { 'on' } else { 'OFF' }) + ', definitions updated ' + $m.AntivirusSignatureLastUpdated + '.' } catch { 'Defender status could not be read.' }; $u = Get-HotFix -ErrorAction SilentlyContinue | Sort-Object InstalledOn -Descending | Select-Object -First 1; if ($u) { 'Newest installed update: ' + $u.HotFixID + ' on ' + $u.InstalledOn.ToString('yyyy-MM-dd') + '.' }; $bad = @(Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne 'OK' }); 'Devices reporting problems: ' + $bad.Count + $(if ($bad.Count) { ' (' + (($bad | Select-Object -First 5).FriendlyName -join ', ') + ')' } else { '.' }); $b = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1; if ($b) { 'Battery charge: ' + $b.EstimatedChargeRemaining + ' percent.' } else { 'No battery reported (desktop PC).' }"
+via = "powershell"
+
+[[command]]
+id = "sysdeep.keep-pc-awake"
+name = "keep pc awake"
+summary = "Keeps the PC and screen awake for the number of minutes you name, then lets it sleep normally again."
+usage = "keep pc awake <minutes> minutes"
+patterns = ["keep pc awake {minutes} minutes", "keep awake {minutes} minutes", "stay awake {minutes} minutes", "keep pc awake for {minutes}"]
+examples = ["keep pc awake 60 minutes", "keep awake 30 minutes"]
+risk = "caution"
+warning = "This keeps the PC and screen awake for {minutes} minutes, using more power, and this tab stays busy until the time is over or you press Ctrl+C. Windows sleep settings themselves are not changed."
+changes = true
+behind = "Presses the Scroll Lock key twice a minute from this tab, which Windows counts as activity, so the PC and screen stay awake. Pressing Ctrl+C ends it early."
+run = "$m = [int]{minutes}; if ($m -lt 1 -or $m -gt 1440) { 'Type a number of minutes from 1 to 1440. Nothing was changed.' } else { $w = New-Object -ComObject WScript.Shell; 'Keeping this PC awake for ' + $m + ' minutes. Press Ctrl+C to stop early.'; $end = (Get-Date).AddMinutes($m); while ((Get-Date) -lt $end) { $w.SendKeys('{SCROLLLOCK}'); Start-Sleep -Milliseconds 200; $w.SendKeys('{SCROLLLOCK}'); Start-Sleep -Seconds 59 }; 'Awake time over. Normal sleep settings apply again.' }"
+via = "powershell"
+slots = { minutes = "number" }

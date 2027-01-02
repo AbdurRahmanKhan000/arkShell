@@ -1,0 +1,136 @@
+# Cases for the setdeep group (0.9.0). Paths resolve against C:\\Work.
+
+[[case]]
+type = "windows colour mode"
+id = "setdeep.windows-colour-mode"
+line = "ps: $p = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -ErrorAction SilentlyContinue; function M($v) { if ($null -eq $v) { 'not recorded' } elseif ($v -eq 1) { 'light' } else { 'dark' } }; [pscustomobject]@{ 'Apps mode' = M $p.AppsUseLightTheme; 'Windows mode' = M $p.SystemUsesLightTheme; 'Transparency effects' = $(if ($null -eq $p.EnableTransparency) { 'not recorded' } elseif ($p.EnableTransparency -eq 1) { 'on' } else { 'off' }) } | Format-List"
+
+[[case]]
+type = "accent colour"
+id = "setdeep.accent-colour"
+line = "ps: $d = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\DWM' -ErrorAction SilentlyContinue; $p = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -ErrorAction SilentlyContinue; if ($null -eq $d.AccentColor) { 'Windows has not recorded an accent colour for your account. The Colors page of Settings shows the current choice.' } else { $v = $d.AccentColor -band 16777215; $hex = '#{0:X2}{1:X2}{2:X2}' -f ($v -band 255), (($v -shr 8) -band 255), (($v -shr 16) -band 255); [pscustomobject]@{ 'Accent colour' = $hex; 'On Start and taskbar' = $(if ($p.ColorPrevalence -eq 1) { 'shown' } else { 'not shown' }); 'On title bars' = $(if ($d.ColorPrevalence -eq 1) { 'shown' } else { 'not shown' }) } | Format-List }"
+
+[[case]]
+type = "transparency effects off"
+id = "setdeep.transparency-effects"
+line = "ps: $s = 'off'; if ($s -eq 'on' -or $s -eq 'off') { Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -Name EnableTransparency -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'Transparency effects are now ' + $s + '.' } else { 'Nothing was changed. Say on or off, for example: transparency effects off.' }"
+
+[[case]]
+type = "window animations off"
+id = "setdeep.window-animations"
+line = "ps: $s = 'off'; if ($s -eq 'on' -or $s -eq 'off') { $v = $(if ($s -eq 'on') { 1 } else { 0 }); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop\\WindowMetrics' -Name MinAnimate -Value ([string]$v); Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name TaskbarAnimations -Value $v; 'Window and taskbar animations are now ' + $s + '. Sign out and back in if a window still behaves the old way.' } else { 'Nothing was changed. Say on or off, for example: window animations off.' }"
+
+[[case]]
+type = "windows text size 125"
+id = "setdeep.windows-text-size"
+line = "ps: $v = [Math]::Max(100, [Math]::Min(225, 125)); Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Accessibility' -Name TextScaleFactor -Value $v; 'Windows text size is now ' + $v + ' percent. Reopen apps that still show the old size, or sign out and back in.'"
+
+[[case]]
+type = "cursor size 3"
+id = "setdeep.cursor-size"
+line = "ps: $v = [Math]::Max(1, [Math]::Min(15, 3)); Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Accessibility' -Name CursorSize -Value $v; 'Mouse pointer size is now ' + $v + ' of 15. Sign out and back in if the pointer has not changed everywhere.'"
+
+[[case]]
+type = "mouse pointer speed 12"
+id = "setdeep.mouse-pointer-speed"
+line = "ps: $v = [Math]::Max(1, [Math]::Min(20, 12)); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Mouse' -Name MouseSensitivity -Value ([string]$v); 'Mouse pointer speed is recorded as ' + $v + ' of 20. Sign out and back in for Windows to apply it everywhere.'"
+
+[[case]]
+type = "pointer precision off"
+id = "setdeep.pointer-precision"
+line = "ps: $s = 'off'; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\\Control Panel\\Mouse'; if ($s -eq 'on') { Set-ItemProperty -Path $k -Name MouseSpeed -Value '1'; Set-ItemProperty -Path $k -Name MouseThreshold1 -Value '6'; Set-ItemProperty -Path $k -Name MouseThreshold2 -Value '10' } else { Set-ItemProperty -Path $k -Name MouseSpeed -Value '0'; Set-ItemProperty -Path $k -Name MouseThreshold1 -Value '0'; Set-ItemProperty -Path $k -Name MouseThreshold2 -Value '0' }; 'Enhance pointer precision is recorded as ' + $s + '. Sign out and back in for Windows to apply it.' } else { 'Nothing was changed. Say on or off, for example: pointer precision off.' }"
+
+[[case]]
+type = "mouse scroll lines 3"
+id = "setdeep.mouse-scroll-lines"
+line = "ps: $v = [Math]::Max(1, [Math]::Min(100, 3)); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WheelScrollLines -Value ([string]$v); 'One notch of the mouse wheel now scrolls ' + $v + ' lines in apps that follow Windows. Reopen an app that still scrolls the old way.'"
+
+[[case]]
+type = "keyboard repeat rate 31"
+id = "setdeep.keyboard-repeat-rate"
+line = "ps: $v = [Math]::Max(0, [Math]::Min(31, 31)); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Keyboard' -Name KeyboardSpeed -Value ([string]$v); 'Keyboard repeat rate is recorded as ' + $v + ' of 31. Sign out and back in for Windows to apply it.'"
+
+[[case]]
+type = "keyboard repeat delay 0"
+id = "setdeep.keyboard-repeat-delay"
+line = "ps: $v = [Math]::Max(0, [Math]::Min(3, 0)); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Keyboard' -Name KeyboardDelay -Value ([string]$v); 'Keyboard repeat delay is recorded as step ' + $v + ' of 0 to 3. Sign out and back in for Windows to apply it.'"
+
+[[case]]
+type = "accessibility keys status"
+id = "setdeep.accessibility-keys-status"
+line = "ps: function F($k) { $v = (Get-ItemProperty -Path ('HKCU:\\Control Panel\\Accessibility\\' + $k) -ErrorAction SilentlyContinue).Flags; if ($null -eq $v) { 'not recorded' } elseif (([int]$v) -band 1) { 'on' } else { 'off' } }; [pscustomobject]@{ 'Sticky Keys' = F 'StickyKeys'; 'Filter Keys' = F 'FilterKeys'; 'Toggle Keys' = F 'ToggleKeys'; 'Mouse Keys' = F 'MouseKeys' } | Format-List"
+
+[[case]]
+type = "magnifier"
+id = "setdeep.magnifier"
+line = "cmd: start magnify"
+
+[[case]]
+type = "launch narrator"
+id = "setdeep.narrator"
+line = "cmd: start narrator"
+
+[[case]]
+type = "high contrast status"
+id = "setdeep.high-contrast-status"
+line = "ps: $v = (Get-ItemProperty -Path 'HKCU:\\Control Panel\\Accessibility\\HighContrast' -ErrorAction SilentlyContinue).Flags; $t = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes' -ErrorAction SilentlyContinue).CurrentTheme; [pscustomobject]@{ 'High contrast' = $(if ($null -eq $v) { 'not recorded' } elseif (([int]$v) -band 1) { 'on' } else { 'off' }); 'Recorded theme file' = $(if ($t) { Split-Path -Path $t -Leaf } else { 'not recorded' }) } | Format-List"
+
+[[case]]
+type = "colour filters status"
+id = "setdeep.colour-filters-status"
+line = "ps: $c = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\ColorFiltering' -ErrorAction SilentlyContinue; $names = @{ 0 = 'Greyscale'; 1 = 'Invert'; 2 = 'Greyscale inverted'; 3 = 'Red-green (green weak, deuteranopia)'; 4 = 'Red-green (red weak, protanopia)'; 5 = 'Blue-yellow (tritanopia)' }; $f = $(if ($null -eq $c.FilterType) { $null } else { $names[[int]$c.FilterType] }); [pscustomobject]@{ 'Colour filter' = $(if ($null -eq $c.Active) { 'not recorded' } elseif ($c.Active -eq 1) { 'on' } else { 'off' }); 'Selected filter' = $(if ($f) { $f } else { 'not recorded' }) } | Format-List"
+
+[[case]]
+type = "mono audio on"
+id = "setdeep.mono-audio"
+line = "ps: $s = 'on'; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\\Software\\Microsoft\\Multimedia\\Audio'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; Set-ItemProperty -Path $k -Name AccessibilityMonoMixState -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'Mono audio is now ' + $s + '. Restart anything already playing if it still sounds the old way.' } else { 'Nothing was changed. Say on or off, for example: mono audio on.' }"
+
+[[case]]
+type = "live captions"
+id = "setdeep.live-captions"
+line = "ps: $p = Join-Path $env:SystemRoot 'System32\\LiveCaptions.exe'; if (Test-Path -LiteralPath $p) { Start-Process -FilePath $p; 'Live Captions is starting. Its window shows captions for speech playing on this PC.' } else { 'Live Captions was not found on this PC. It is part of Windows 11 and is not present on Windows 10.' }"
+
+[[case]]
+type = "advertising id off"
+id = "setdeep.advertising-id"
+line = "ps: $s = 'off'; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; Set-ItemProperty -Path $k -Name Enabled -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'The advertising ID for your account is now ' + $s + '.' } else { 'Nothing was changed. Say on or off, for example: advertising id off.' }"
+
+[[case]]
+type = "activity history status"
+id = "setdeep.activity-history-status"
+line = "ps: $p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System' -ErrorAction SilentlyContinue; function A($v) { if ($null -eq $v) { 'no policy value recorded' } elseif ($v -eq 1) { 'allowed by policy' } else { 'blocked by policy' } }; [pscustomobject]@{ 'Storing activity history on this PC' = A $p.PublishUserActivities; 'Sending activity history to Microsoft' = A $p.UploadUserActivities } | Format-List"
+
+[[case]]
+type = "app launch tracking off"
+id = "setdeep.app-launch-tracking"
+line = "ps: $s = 'off'; if ($s -eq 'on' -or $s -eq 'off') { Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name Start_TrackProgs -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'App launch tracking is now ' + $s + '.' } else { 'Nothing was changed. Say on or off, for example: app launch tracking off.' }"
+
+[[case]]
+type = "location access off"
+id = "setdeep.location-access"
+line = "ps: $s = 'off'; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; Set-ItemProperty -Path $k -Name Value -Value $(if ($s -eq 'on') { 'Allow' } else { 'Deny' }); 'Location access for apps is now ' + $s + ' for your account. Per-app choices in Settings still apply.' } else { 'Nothing was changed. Say on or off, for example: location access off.' }"
+
+[[case]]
+type = "diagnostics level"
+id = "setdeep.diagnostics-level"
+line = "ps: $p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection' -ErrorAction SilentlyContinue; $names = @{ 0 = 'Security (enterprise editions only)'; 1 = 'Required (basic)'; 2 = 'Enhanced'; 3 = 'Optional (full)' }; $a = $(if ($null -eq $p.AllowTelemetry) { $null } else { $names[[int]$p.AllowTelemetry] }); $m = $(if ($null -eq $p.MaxTelemetryAllowed) { $null } else { $names[[int]$p.MaxTelemetryAllowed] }); [pscustomobject]@{ 'Recorded diagnostics level' = $(if ($a) { $a } else { 'no value recorded, edition default applies' }); 'Highest level allowed' = $(if ($m) { $m } else { 'no value recorded' }) } | Format-List"
+
+[[case]]
+type = "speech voices"
+id = "setdeep.speech-voices"
+line = "ps: $rows = @(); foreach ($base in 'HKLM:\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens', 'HKLM:\\SOFTWARE\\Microsoft\\Speech_OneCore\\Voices\\Tokens') { $rows += @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $a = Get-ItemProperty -Path ($_.PSPath + '\\Attributes') -ErrorAction SilentlyContinue; if ($a.Name) { [pscustomobject]@{ Voice = $a.Name; Gender = $a.Gender; Age = $a.Age; 'Language code' = $a.Language } } }) }; if ($rows.Count -eq 0) { 'No installed speech voices were found on this PC.' } else { $rows | Sort-Object Voice -Unique | Format-Table -AutoSize }"
+
+[[case]]
+type = "windows date and time format"
+id = "setdeep.date-and-time-format"
+line = "ps: $c = Get-Culture; $f = $c.DateTimeFormat; [pscustomobject]@{ 'Region format' = $c.Name; 'Short date pattern' = $f.ShortDatePattern; 'Long date pattern' = $f.LongDatePattern; 'Short time pattern' = $f.ShortTimePattern; 'Long time pattern' = $f.LongTimePattern; 'First day of week' = $f.FirstDayOfWeek; 'Today in short form' = (Get-Date).ToString($f.ShortDatePattern); 'Time now in short form' = (Get-Date).ToString($f.ShortTimePattern) } | Format-List"
+
+[[case]]
+type = "layout of start menu pins"
+id = "setdeep.start-menu-layout"
+line = "ps: $s = 'pins'; $map = @{ 'default' = 0; 'pins' = 1; 'recommendations' = 2 }; if ($map.ContainsKey($s)) { Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name Start_Layout -Value $map[$s]; 'Start menu layout is now ' + $s + ' on Windows 11. Sign out and back in if Start still shows the old layout.' } else { 'Nothing was changed. Say default, pins or recommendations, for example: layout of start menu pins.' }"
+
+[[case]]
+type = "screen saver timeout 10"
+id = "setdeep.screen-saver-timeout"
+line = "ps: $v = [Math]::Max(1, [Math]::Min(1440, 10)); $k = 'HKCU:\\Control Panel\\Desktop'; Set-ItemProperty -Path $k -Name ScreenSaveActive -Value '1'; Set-ItemProperty -Path $k -Name ScreenSaveTimeOut -Value ([string]($v * 60)); 'The screen saver is on and starts after ' + $v + ' idle minutes.'"

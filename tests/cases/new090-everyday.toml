@@ -1,0 +1,151 @@
+# Cases for the everyday group (0.9.0). Paths resolve against C:\\Work.
+
+[[case]]
+type = "video details holiday.mp4"
+id = "everyday.video-details"
+line = "ps: & ffprobe -hide_banner -show_entries format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 'C:\\Work\\holiday.mp4'"
+
+[[case]]
+type = "audio details song.mp3"
+id = "everyday.audio-details"
+line = "ps: & ffprobe -hide_banner -show_entries format=duration,size,bit_rate:stream=codec_type,codec_name,sample_rate,channels,bit_rate -of default=noprint_wrappers=1 'C:\\Work\\song.mp3'"
+
+[[case]]
+type = "pictures without date taken in Holiday"
+id = "everyday.pictures-without-date-taken"
+line = "ps: Add-Type -AssemblyName System.Drawing; $ext = @('.jpg', '.jpeg', '.png', '.gif', '.bmp', '.tif', '.tiff'); $rows = @(); $unreadable = 0; Get-ChildItem -LiteralPath 'C:\\Work\\Holiday' -File | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Name | ForEach-Object { $s = $null; try { $s = [System.IO.File]::OpenRead($_.FullName); $i = [System.Drawing.Image]::FromStream($s); if ($i.PropertyIdList -notcontains 36867) { $rows += [pscustomobject]@{ Name = $_.Name; 'Size (KB)' = [math]::Ceiling($_.Length / 1KB); Modified = $_.LastWriteTime } }; $i.Dispose() } catch { $unreadable++ }; if ($s) { $s.Dispose() } }; if ($rows.Count -eq 0) { 'Every readable picture in that folder carries a date taken.' } else { $rows | Format-Table -AutoSize }; if ($unreadable -gt 0) { [string]$unreadable + ' picture(s) could not be read at all, so their date taken could not be checked.' }"
+
+[[case]]
+type = "screenshots by month"
+id = "everyday.screenshots-by-month"
+line = "ps: $d = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Screenshots'; if (-not (Test-Path -LiteralPath $d)) { 'There is no Screenshots folder yet: ' + $d } else { $files = @(Get-ChildItem -LiteralPath $d -File); if ($files.Count -eq 0) { 'The Screenshots folder is empty.' } else { $files | Group-Object { $_.LastWriteTime.ToString('yyyy-MM') } | Sort-Object Name -Descending | ForEach-Object { [pscustomobject]@{ Month = $_.Name; Screenshots = $_.Count; 'Size (MB)' = [math]::Round((($_.Group | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Format-Table -AutoSize } }"
+
+[[case]]
+type = "downloads by type"
+id = "everyday.downloads-by-type"
+line = "ps: $dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $files = @(Get-ChildItem -LiteralPath $dl -File -ErrorAction SilentlyContinue); if ($files.Count -eq 0) { 'No files were found in Downloads: ' + $dl } else { $files | Group-Object { if ($_.Extension) { $_.Extension.ToLower() } else { '(no extension)' } } | ForEach-Object { [pscustomobject]@{ Type = $_.Name; Files = $_.Count; 'Size (MB)' = [math]::Round((($_.Group | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Sort-Object 'Size (MB)' -Descending | Format-Table -AutoSize }"
+
+[[case]]
+type = "largest downloads"
+id = "everyday.largest-downloads"
+line = "ps: $dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $files = @(Get-ChildItem -LiteralPath $dl -File -Recurse -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 20); if ($files.Count -eq 0) { 'No files were found in Downloads: ' + $dl } else { $files | ForEach-Object { [pscustomobject]@{ Name = $_.Name; 'Size (MB)' = [math]::Round($_.Length / 1MB, 1); Modified = $_.LastWriteTime; Folder = $_.DirectoryName } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "installers in downloads"
+id = "everyday.installers-in-downloads"
+line = "ps: $dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $ext = @('.exe', '.msi', '.msix', '.msixbundle', '.appx', '.appxbundle'); $files = @(Get-ChildItem -LiteralPath $dl -File -ErrorAction SilentlyContinue | Where-Object { $ext -contains $_.Extension.ToLower() } | Sort-Object Length -Descending); if ($files.Count -eq 0) { 'No installer files were found in Downloads.' } else { $files | ForEach-Object { [pscustomobject]@{ Name = $_.Name; 'Size (MB)' = [math]::Round($_.Length / 1MB, 1); Downloaded = $_.LastWriteTime } } | Format-Table -AutoSize; 'Total: ' + $files.Count + ' installer(s), ' + [math]::Round((($files | Measure-Object Length -Sum).Sum) / 1MB, 1) + ' MB.' }"
+
+[[case]]
+type = "winget app details Microsoft.VisualStudioCode"
+id = "everyday.winget-app-details"
+line = "cmd: winget show --id Microsoft.VisualStudioCode --exact --accept-source-agreements"
+
+[[case]]
+type = "app versions available Microsoft.VisualStudioCode"
+id = "everyday.app-versions-available"
+line = "cmd: winget show --id Microsoft.VisualStudioCode --exact --versions --accept-source-agreements"
+
+[[case]]
+type = "store apps by size"
+id = "everyday.store-apps-by-size"
+line = "ps: $rows = @(Get-AppxPackage | Where-Object { -not $_.IsFramework -and $_.InstallLocation } | ForEach-Object { $sum = (Get-ChildItem -LiteralPath $_.InstallLocation -File -Recurse -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum; [pscustomobject]@{ Name = $_.Name; Version = $_.Version; 'Size (MB)' = [math]::Round($sum / 1MB, 1) } } | Sort-Object 'Size (MB)' -Descending | Select-Object -First 20); if ($rows.Count -eq 0) { 'No Store apps were found for this account.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "longest running services"
+id = "everyday.longest-running-services"
+line = "ps: $rows = @(Get-CimInstance -ClassName Win32_Service | Where-Object { $_.State -eq 'Running' -and $_.ProcessId -gt 0 } | ForEach-Object { $start = $null; try { $start = (Get-Process -Id $_.ProcessId -ErrorAction Stop).StartTime } catch { }; if ($start) { [pscustomobject]@{ Service = $_.Name; DisplayName = $_.DisplayName; Started = $start; 'Running for (days)' = [math]::Round(((Get-Date) - $start).TotalDays, 1) } } } | Sort-Object Started | Select-Object -First 15); if ($rows.Count -eq 0) { 'No running service start times could be read.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "scheduled task last result OneDrive Reporting Task"
+id = "everyday.scheduled-task-last-result"
+line = "ps: $tasks = @(Get-ScheduledTask -TaskName 'OneDrive Reporting Task' -ErrorAction SilentlyContinue); if ($tasks.Count -eq 0) { 'No scheduled task with that name was found. Check the name against the scheduled tasks list.' } else { $tasks | ForEach-Object { $i = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; $result = 'Never run'; if ($i -and $i.LastRunTime -gt (Get-Date).AddYears(-20)) { if ($i.LastTaskResult -eq 0) { $result = 'Success (0)' } elseif ($i.LastTaskResult -eq 267009) { $result = 'Still running (267009)' } else { $result = 'Code ' + $i.LastTaskResult } }; [pscustomobject]@{ Name = $_.TaskName; Folder = $_.TaskPath; State = $_.State; 'Last run' = $(if ($i -and $i.LastRunTime -gt (Get-Date).AddYears(-20)) { $i.LastRunTime }); 'Last result' = $result; 'Next run' = $i.NextRunTime; 'Missed runs' = $i.NumberOfMissedRuns } } | Format-List }"
+
+[[case]]
+type = "services that failed recently"
+id = "everyday.services-that-failed-recently"
+line = "ps: $events = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = @(7000, 7001, 7022, 7023, 7024, 7031, 7034); StartTime = (Get-Date).AddDays(-7) } -ErrorAction SilentlyContinue); if ($events.Count -eq 0) { 'No service failures were recorded in the last seven days.' } else { $events | Select-Object -First 25 | ForEach-Object { [pscustomobject]@{ Time = $_.TimeCreated; Event = $_.Id; Message = (([string]$_.Message) -replace '\\s+', ' ').Trim() } } | Format-Table -Wrap -AutoSize }"
+
+[[case]]
+type = "print jobs on printer HP LaserJet"
+id = "everyday.print-jobs-on-printer"
+line = "ps: $j = @(Get-PrintJob -PrinterName 'HP LaserJet' -ErrorAction SilentlyContinue); if ($j.Count -eq 0) { 'No documents are waiting on that printer, or no printer has that name. Check the name against the printers list.' } else { $j | Format-Table Id, DocumentName, UserName, JobStatus, SubmittedTime, Size -AutoSize }"
+
+[[case]]
+type = "installed fonts"
+id = "everyday.installed-fonts"
+line = "ps: Add-Type -AssemblyName System.Drawing; $families = @((New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name } | Sort-Object); 'Font families installed: ' + $families.Count; $families"
+
+[[case]]
+type = "font file details MyFont.ttf"
+id = "everyday.font-file-details"
+line = "ps: Add-Type -AssemblyName System.Drawing; $f = Get-Item -LiteralPath 'C:\\Work\\MyFont.ttf'; $collection = New-Object System.Drawing.Text.PrivateFontCollection; try { $collection.AddFontFile($f.FullName); $names = @($collection.Families | ForEach-Object { $_.Name }); if ($names.Count -eq 0) { 'That file holds no font family Windows can read.' } else { [pscustomobject]@{ File = $f.Name; 'Font family' = ($names -join ', '); 'Size (KB)' = [math]::Ceiling($f.Length / 1KB); Modified = $f.LastWriteTime } | Format-List } } catch { 'That file could not be read as a font. It may be damaged, or not a TrueType or OpenType font file.' } finally { $collection.Dispose() }"
+
+[[case]]
+type = "wallpaper history"
+id = "everyday.wallpaper-history"
+line = "ps: $key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Wallpapers'; if (-not (Test-Path -LiteralPath $key)) { 'Windows has no wallpaper history for this account yet.' } else { $props = Get-ItemProperty -Path $key; $rows = @(0..4 | ForEach-Object { $path = $props.('BackgroundHistoryPath' + $_); if ($path) { [pscustomobject]@{ Order = $_ + 1; Wallpaper = $path; 'File exists' = (Test-Path -LiteralPath $path) } } }); if ($rows.Count -eq 0) { 'Windows has no wallpaper history for this account yet.' } else { $rows | Format-Table -AutoSize } }"
+
+[[case]]
+type = "spotlight pictures"
+id = "everyday.spotlight-pictures"
+line = "ps: $d = Join-Path $env:LOCALAPPDATA 'Packages\\Microsoft.Windows.ContentDeliveryManager_cw5n1h2txyewy\\LocalState\\Assets'; if (-not (Test-Path -LiteralPath $d)) { 'No Spotlight cache was found for this account. Spotlight may be turned off for the lock screen.' } else { $files = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 100KB } | Sort-Object Length -Descending); if ($files.Count -eq 0) { 'The Spotlight cache holds no pictures right now.' } else { $files | ForEach-Object { [pscustomobject]@{ CachedName = $_.Name; 'Size (KB)' = [math]::Ceiling($_.Length / 1KB); Downloaded = $_.LastWriteTime } } | Format-Table -AutoSize; 'Folder: ' + $d } }"
+
+[[case]]
+type = "hide desktop icons"
+id = "everyday.hide-desktop-icons"
+line = "ps: Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name HideIcons -Value 1; Add-Type -Namespace WinAPI -Name Explorer -MemberDefinition ('[DllImport(' + [char]34 + 'shell32.dll' + [char]34 + ')] public static extern void SHChangeNotify(int eventId, int flags, System.IntPtr item1, System.IntPtr item2);'); [WinAPI.Explorer]::SHChangeNotify(134217728, 4096, [System.IntPtr]::Zero, [System.IntPtr]::Zero); 'Desktop icons are now hidden. Use show desktop icons to bring them back.'"
+
+[[case]]
+type = "show desktop icons"
+id = "everyday.show-desktop-icons"
+line = "ps: Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name HideIcons -Value 0; Add-Type -Namespace WinAPI -Name Explorer -MemberDefinition ('[DllImport(' + [char]34 + 'shell32.dll' + [char]34 + ')] public static extern void SHChangeNotify(int eventId, int flags, System.IntPtr item1, System.IntPtr item2);'); [WinAPI.Explorer]::SHChangeNotify(134217728, 4096, [System.IntPtr]::Zero, [System.IntPtr]::Zero); 'Desktop icons are now shown.'"
+
+[[case]]
+type = "hide taskbar search"
+id = "everyday.hide-taskbar-search"
+line = "ps: Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search' -Name SearchboxTaskbarMode -Value 0; 'Taskbar search is now hidden. If it is still visible, sign out and back in.'"
+
+[[case]]
+type = "show taskbar search"
+id = "everyday.show-taskbar-search"
+line = "ps: Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search' -Name SearchboxTaskbarMode -Value 2; 'The taskbar search box is back. If it is not visible yet, sign out and back in.'"
+
+[[case]]
+type = "start menu folders"
+id = "everyday.start-menu-folders"
+line = "ps: $roots = @([pscustomobject]@{ Scope = 'Your account'; Path = (Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs') }, [pscustomobject]@{ Scope = 'All users'; Path = (Join-Path $env:ProgramData 'Microsoft\\Windows\\Start Menu\\Programs') }); $rows = @($roots | ForEach-Object { $scope = $_.Scope; $root = $_.Path; if (Test-Path -LiteralPath $root) { Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ Scope = $scope; Folder = $_.Name; Shortcuts = @(Get-ChildItem -LiteralPath $_.FullName -Filter '*.lnk' -File -Recurse -ErrorAction SilentlyContinue).Count } } } }); if ($rows.Count -eq 0) { 'No folders were found in the Start menu.' } else { $rows | Sort-Object Scope, Folder | Format-Table -AutoSize }"
+
+[[case]]
+type = "clipboard image size"
+id = "everyday.clipboard-image-size"
+line = "ps: Add-Type -AssemblyName System.Windows.Forms; $image = [System.Windows.Forms.Clipboard]::GetImage(); if ($null -eq $image) { 'The clipboard holds no picture right now.' } else { [pscustomobject]@{ Width = $image.Width; Height = $image.Height; Megapixels = [math]::Round($image.Width * $image.Height / 1000000, 1); 'Memory (MB)' = [math]::Round($image.Width * $image.Height * 4 / 1MB, 1) } | Format-List; $image.Dispose() }"
+
+[[case]]
+type = "personal folders by size"
+id = "everyday.personal-folders-by-size"
+line = "ps: $dl = $null; try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path } catch { }; if (-not $dl) { $dl = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads' }; $folders = [ordered]@{ Downloads = $dl; Documents = [Environment]::GetFolderPath('MyDocuments'); Desktop = [Environment]::GetFolderPath('Desktop'); Pictures = [Environment]::GetFolderPath('MyPictures'); Music = [Environment]::GetFolderPath('MyMusic'); Videos = [Environment]::GetFolderPath('MyVideos') }; $folders.GetEnumerator() | ForEach-Object { $sum = 0; $count = 0; if ($_.Value -and (Test-Path -LiteralPath $_.Value)) { $measured = Get-ChildItem -LiteralPath $_.Value -File -Recurse -ErrorAction SilentlyContinue | Measure-Object Length -Sum; $sum = $measured.Sum; $count = $measured.Count }; [pscustomobject]@{ Folder = $_.Key; Files = $count; 'Size (MB)' = [math]::Round($sum / 1MB, 1); Path = $_.Value } } | Sort-Object 'Size (MB)' -Descending | Format-Table -AutoSize"
+
+[[case]]
+type = "recycle bin oldest"
+id = "everyday.recycle-bin-oldest"
+line = "ps: $shell = New-Object -ComObject Shell.Application; $bin = $shell.NameSpace(10); $rows = @($bin.Items() | ForEach-Object { $deleted = $bin.GetDetailsOf($_, 2); $when = $null; try { $when = [datetime]::Parse($deleted) } catch { }; [pscustomobject]@{ Name = $_.Name; 'Deleted from' = $bin.GetDetailsOf($_, 1); Deleted = $deleted; When = $when; Size = $bin.GetDetailsOf($_, 3) } }); if ($rows.Count -eq 0) { 'The Recycle Bin is empty.' } else { $rows | Sort-Object { if ($_.When) { $_.When } else { [datetime]::MaxValue } } | Select-Object -First 15 Name, 'Deleted from', Deleted, Size | Format-Table -AutoSize }"
+
+[[case]]
+type = "temp files by age"
+id = "everyday.temp-files-by-age"
+line = "ps: $now = Get-Date; $files = @(Get-ChildItem -LiteralPath $env:TEMP -File -Recurse -ErrorAction SilentlyContinue); if ($files.Count -eq 0) { 'Your temporary folder holds no files right now.' } else { @([pscustomobject]@{ Age = 'Under 1 day'; From = $now.AddDays(-1); To = $now }, [pscustomobject]@{ Age = '1 to 7 days'; From = $now.AddDays(-7); To = $now.AddDays(-1) }, [pscustomobject]@{ Age = '1 to 4 weeks'; From = $now.AddDays(-28); To = $now.AddDays(-7) }, [pscustomobject]@{ Age = 'Over 4 weeks'; From = [datetime]::MinValue; To = $now.AddDays(-28) }) | ForEach-Object { $from = $_.From; $to = $_.To; $group = @($files | Where-Object { $_.LastWriteTime -ge $from -and $_.LastWriteTime -lt $to }); [pscustomobject]@{ Age = $_.Age; Files = $group.Count; 'Size (MB)' = [math]::Round((($group | Measure-Object Length -Sum).Sum) / 1MB, 1) } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "pinned taskbar apps"
+id = "everyday.pinned-taskbar-apps"
+line = "ps: $d = Join-Path $env:APPDATA 'Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar'; if (-not (Test-Path -LiteralPath $d)) { 'No pinned taskbar apps folder was found for this account.' } else { $shell = New-Object -ComObject WScript.Shell; $rows = @(Get-ChildItem -LiteralPath $d -Filter '*.lnk' -File | Sort-Object Name | ForEach-Object { $target = ''; try { $target = $shell.CreateShortcut($_.FullName).TargetPath } catch { }; [pscustomobject]@{ App = $_.BaseName; Target = $target } }); if ($rows.Count -eq 0) { 'No apps are pinned to the taskbar.' } else { $rows | Format-Table -AutoSize } }"
+
+[[case]]
+type = "broken desktop shortcuts"
+id = "everyday.broken-desktop-shortcuts"
+line = "ps: $shell = New-Object -ComObject WScript.Shell; $desktops = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory')); $rows = @($desktops | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter '*.lnk' -File -ErrorAction SilentlyContinue } | ForEach-Object { $target = ''; try { $target = $shell.CreateShortcut($_.FullName).TargetPath } catch { }; if ($target -and -not (Test-Path -LiteralPath $target)) { [pscustomobject]@{ Shortcut = $_.Name; 'Missing target' = $target; Desktop = $_.DirectoryName } } }); if ($rows.Count -eq 0) { 'Every desktop shortcut points at something that exists.' } else { $rows | Format-Table -AutoSize }"
+
+[[case]]
+type = "paste as plain text"
+id = "everyday.paste-as-plain-text"
+line = "ps: $t = Get-Clipboard -Raw; if ([string]::IsNullOrEmpty($t)) { 'The clipboard holds no text, so nothing was changed.' } else { Set-Clipboard -Value $t; 'The clipboard now holds plain text (' + $t.Length + ' characters). Paste anywhere with Ctrl+V.' }"

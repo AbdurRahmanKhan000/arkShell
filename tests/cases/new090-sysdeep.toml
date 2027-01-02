@@ -1,0 +1,136 @@
+# Cases for the sysdeep group (0.9.0). Paths resolve against C:\\Work.
+
+[[case]]
+type = "dark mode on"
+id = "sysdeep.dark-mode-on"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name AppsUseLightTheme -Value 0; Set-ItemProperty -LiteralPath $p -Name SystemUsesLightTheme -Value 0; 'Dark mode is on for apps and for Windows. An app that keeps its own theme is unchanged.';"
+
+[[case]]
+type = "light mode on"
+id = "sysdeep.light-mode-on"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name AppsUseLightTheme -Value 1; Set-ItemProperty -LiteralPath $p -Name SystemUsesLightTheme -Value 1; 'Light mode is on for apps and for Windows. An app that keeps its own theme is unchanged.';"
+
+[[case]]
+type = "show file extensions"
+id = "sysdeep.show-file-extensions"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; Set-ItemProperty -LiteralPath $p -Name HideFileExt -Value 0; 'File extensions will now be shown. Reopen an Explorer window if it still hides them.';"
+
+[[case]]
+type = "hide file extensions"
+id = "sysdeep.hide-file-extensions"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; Set-ItemProperty -LiteralPath $p -Name HideFileExt -Value 1; 'Known file extensions will now be hidden. Reopen an Explorer window if it still shows them.';"
+
+[[case]]
+type = "show hidden files"
+id = "sysdeep.show-hidden-files"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; Set-ItemProperty -LiteralPath $p -Name Hidden -Value 1; 'Hidden files and folders will now be shown. Protected operating system files stay hidden.';"
+
+[[case]]
+type = "hide hidden files"
+id = "sysdeep.hide-hidden-files"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; Set-ItemProperty -LiteralPath $p -Name Hidden -Value 2; 'Hidden files and folders will now be hidden again. Nothing was deleted.';"
+
+[[case]]
+type = "clipboard history on"
+id = "sysdeep.clipboard-history-on"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Clipboard'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name EnableClipboardHistory -Value 1; 'Clipboard history is on. Press Win+V to see what you have copied.';"
+
+[[case]]
+type = "clipboard history off"
+id = "sysdeep.clipboard-history-off"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Clipboard'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name EnableClipboardHistory -Value 0; 'Clipboard history is off. Only the latest copied item is kept.';"
+
+[[case]]
+type = "taskbar align left"
+id = "sysdeep.taskbar-align-left"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; Set-ItemProperty -LiteralPath $p -Name TaskbarAl -Value 0; 'Taskbar alignment is set to left. It takes effect on Windows 11; sign out and back in if the icons do not move.';"
+
+[[case]]
+type = "taskbar align centre"
+id = "sysdeep.taskbar-align-centre"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced'; Set-ItemProperty -LiteralPath $p -Name TaskbarAl -Value 1; 'Taskbar alignment is set to centre. It takes effect on Windows 11; sign out and back in if the icons do not move.';"
+
+[[case]]
+type = "search highlights off"
+id = "sysdeep.search-highlights-off"
+line = "ps: $p = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name IsDynamicSearchBoxEnabled -Value 0; 'Search highlights are off. Sign out and back in if the picture is still in the search box.';"
+
+[[case]]
+type = "long paths status"
+id = "sysdeep.long-paths-status"
+line = "ps: $p = Get-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem' -ErrorAction SilentlyContinue; if ($null -eq $p -or $null -eq $p.PSObject.Properties['LongPathsEnabled']) { 'Long path support is not set, so the Windows default applies: off.' } elseif ($p.LongPathsEnabled -eq 1) { 'Long path support is on. Apps must still declare support to use paths past 260 characters.' } else { 'Long path support is off.' }"
+
+[[case]]
+type = "long paths on"
+id = "sysdeep.long-paths-on"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$p = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem'; Set-ItemProperty -LiteralPath $p -Name LongPathsEnabled -Value 1; 'Long path support is on. Restart apps that need it; only apps built for long paths can use them.';\""
+
+[[case]]
+type = "developer mode status"
+id = "sysdeep.developer-mode-status"
+line = "ps: $p = Get-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock' -ErrorAction SilentlyContinue; if ($null -eq $p -or $null -eq $p.PSObject.Properties['AllowDevelopmentWithoutDevLicense']) { 'Developer Mode is not switched on (the setting has never been set).' } elseif ($p.AllowDevelopmentWithoutDevLicense -eq 1) { 'Developer Mode is on.' } else { 'Developer Mode is off.' }"
+
+[[case]]
+type = "reserved storage status"
+id = "sysdeep.reserved-storage-status"
+line = "admin: dism /Online /Get-ReservedStorageState"
+
+[[case]]
+type = "reserved storage off"
+id = "sysdeep.reserved-storage-off"
+line = "admin: dism /Online /Set-ReservedStorageState /State:Disabled"
+
+[[case]]
+type = "gpu scheduling status"
+id = "sysdeep.gpu-scheduling-status"
+line = "ps: $p = Get-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers' -ErrorAction SilentlyContinue; if ($null -eq $p -or $null -eq $p.PSObject.Properties['HwSchMode']) { 'GPU scheduling is not set, so the graphics driver default applies.' } elseif ($p.HwSchMode -eq 2) { 'Hardware-accelerated GPU scheduling is configured on. A restart may be needed before it runs.' } elseif ($p.HwSchMode -eq 1) { 'Hardware-accelerated GPU scheduling is configured off.' } else { 'HwSchMode is set to an unexpected value: ' + $p.HwSchMode }"
+
+[[case]]
+type = "memory compression status"
+id = "sysdeep.memory-compression-status"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$a = Get-MMAgent; if ($a.MemoryCompression) { 'Memory compression is on.' } else { 'Memory compression is off.' }\""
+
+[[case]]
+type = "power throttling off"
+id = "sysdeep.power-throttling-off"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$p = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name PowerThrottlingOff -Value 1; 'Power throttling is off. Restart the PC for it to apply everywhere.';\""
+
+[[case]]
+type = "set hibernate size to 40"
+id = "sysdeep.set-hibernate-size"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$n = [int]40; if ($n -lt 40 -or $n -gt 100) { 'Choose a percentage between 40 and 100. Nothing was changed.' } else { powercfg /hibernate /size $n; if ($LASTEXITCODE -eq 0) { 'The hibernation file size is set to ' + $n + ' percent of the installed memory.' } else { 'Windows refused the new size. Hibernation may be disabled; enable hibernation first.' } }\""
+
+[[case]]
+type = "core isolation off"
+id = "sysdeep.core-isolation-off"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$p = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name Enabled -Value 0; 'Memory integrity is configured off. Restart the PC for it to stop running.';\""
+
+[[case]]
+type = "core isolation on"
+id = "sysdeep.core-isolation-on"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$p = 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity'; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; Set-ItemProperty -LiteralPath $p -Name Enabled -Value 1; 'Memory integrity is configured on. Restart the PC for it to start running.';\""
+
+[[case]]
+type = "verbose logon on"
+id = "sysdeep.verbose-logon-on"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$p = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System'; Set-ItemProperty -LiteralPath $p -Name VerboseStatus -Value 1; 'Verbose sign-in messages are on from the next sign-in. Set VerboseStatus back to 0 to remove them.';\""
+
+[[case]]
+type = "pagefile automatic on"
+id = "sysdeep.pagefile-automatic-on"
+line = "admin: powershell -NoLogo -NoProfile -Command \"$c = Get-CimInstance Win32_ComputerSystem; if ($c.AutomaticManagedPagefile) { 'Windows already manages the page file size automatically.' } else { $c | Set-CimInstance -Property @{ AutomaticManagedPagefile = $true }; 'Windows will manage the page file size automatically. Restart the PC for it to take effect.' }\""
+
+[[case]]
+type = "settings search bluetooth"
+id = "sysdeep.settings-search"
+line = "ps: $t = 'bluetooth'.ToLower(); $pages = [ordered]@{ 'bluetooth' = 'ms-settings:bluetooth'; 'wifi' = 'ms-settings:network-wifi'; 'wi-fi' = 'ms-settings:network-wifi'; 'network' = 'ms-settings:network'; 'vpn' = 'ms-settings:network-vpn'; 'proxy' = 'ms-settings:network-proxy'; 'display' = 'ms-settings:display'; 'night light' = 'ms-settings:nightlight'; 'sound' = 'ms-settings:sound'; 'volume' = 'ms-settings:sound'; 'microphone' = 'ms-settings:privacy-microphone'; 'camera' = 'ms-settings:privacy-webcam'; 'mouse' = 'ms-settings:mousetouchpad'; 'touchpad' = 'ms-settings:mousetouchpad'; 'keyboard' = 'ms-settings:keyboard'; 'typing' = 'ms-settings:typing'; 'printer' = 'ms-settings:printers'; 'battery' = 'ms-settings:batterysaver'; 'power' = 'ms-settings:powersleep'; 'sleep' = 'ms-settings:powersleep'; 'storage' = 'ms-settings:storagesense'; 'apps' = 'ms-settings:appsfeatures'; 'default apps' = 'ms-settings:defaultapps'; 'startup' = 'ms-settings:startupapps'; 'notifications' = 'ms-settings:notifications'; 'focus' = 'ms-settings:quiethours'; 'privacy' = 'ms-settings:privacy'; 'location' = 'ms-settings:privacy-location'; 'accounts' = 'ms-settings:yourinfo'; 'sign in' = 'ms-settings:signinoptions'; 'windows update' = 'ms-settings:windowsupdate'; 'update' = 'ms-settings:windowsupdate'; 'recovery' = 'ms-settings:recovery'; 'backup' = 'ms-settings:backup'; 'accessibility' = 'ms-settings:easeofaccess'; 'magnifier' = 'ms-settings:easeofaccess-magnifier'; 'language' = 'ms-settings:regionlanguage'; 'region' = 'ms-settings:regionformatting'; 'date' = 'ms-settings:dateandtime'; 'time' = 'ms-settings:dateandtime'; 'wallpaper' = 'ms-settings:personalization-background'; 'theme' = 'ms-settings:themes'; 'colours' = 'ms-settings:colors'; 'colors' = 'ms-settings:colors'; 'taskbar' = 'ms-settings:taskbar'; 'start menu' = 'ms-settings:personalization-start'; 'lock screen' = 'ms-settings:lockscreen'; 'gaming' = 'ms-settings:gaming-gamebar'; 'game bar' = 'ms-settings:gaming-gamebar'; 'clipboard' = 'ms-settings:clipboard'; 'sharing' = 'ms-settings:crossdevice'; 'phone' = 'ms-settings:mobile-devices'; 'about' = 'ms-settings:about' }; $hit = $null; foreach ($k in $pages.Keys) { if ($t -eq $k -or $t.Contains($k) -or $k.Contains($t)) { $hit = $k; break } }; if ($hit) { Start-Process $pages[$hit]; 'Opened the Settings page for ' + $hit + '.' } else { 'No Settings page is known for that topic. Known topics include: ' + (($pages.Keys | Select-Object -First 20) -join ', ') + ', and more.' }"
+
+[[case]]
+type = "check windows health"
+id = "sysdeep.check-windows-health"
+line = "ps: $d = Get-CimInstance Win32_LogicalDisk -Filter ('DeviceID=' + [char]39 + $env:SystemDrive + [char]39); 'Windows drive ' + $env:SystemDrive + ' free: ' + [math]::Round($d.FreeSpace / 1GB, 1) + ' GB of ' + [math]::Round($d.Size / 1GB, 1) + ' GB.'; $reboot = (Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending') -or (Test-Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired'); 'Restart waiting: ' + $(if ($reboot) { 'yes, restart when convenient.' } else { 'no.' }); try { $m = Get-MpComputerStatus -ErrorAction Stop; 'Defender: antivirus ' + $(if ($m.AntivirusEnabled) { 'on' } else { 'OFF' }) + ', real-time protection ' + $(if ($m.RealTimeProtectionEnabled) { 'on' } else { 'OFF' }) + ', definitions updated ' + $m.AntivirusSignatureLastUpdated + '.' } catch { 'Defender status could not be read.' }; $u = Get-HotFix -ErrorAction SilentlyContinue | Sort-Object InstalledOn -Descending | Select-Object -First 1; if ($u) { 'Newest installed update: ' + $u.HotFixID + ' on ' + $u.InstalledOn.ToString('yyyy-MM-dd') + '.' }; $bad = @(Get-PnpDevice -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne 'OK' }); 'Devices reporting problems: ' + $bad.Count + $(if ($bad.Count) { ' (' + (($bad | Select-Object -First 5).FriendlyName -join ', ') + ')' } else { '.' }); $b = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1; if ($b) { 'Battery charge: ' + $b.EstimatedChargeRemaining + ' percent.' } else { 'No battery reported (desktop PC).' }"
+
+[[case]]
+type = "keep pc awake 60 minutes"
+id = "sysdeep.keep-pc-awake"
+line = "ps: $m = [int]60; if ($m -lt 1 -or $m -gt 1440) { 'Type a number of minutes from 1 to 1440. Nothing was changed.' } else { $w = New-Object -ComObject WScript.Shell; 'Keeping this PC awake for ' + $m + ' minutes. Press Ctrl+C to stop early.'; $end = (Get-Date).AddMinutes($m); while ((Get-Date) -lt $end) { $w.SendKeys('{SCROLLLOCK}'); Start-Sleep -Milliseconds 200; $w.SendKeys('{SCROLLLOCK}'); Start-Sleep -Seconds 59 }; 'Awake time over. Normal sleep settings apply again.' }"

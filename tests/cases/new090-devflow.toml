@@ -1,0 +1,151 @@
+# Cases for the devflow group (0.9.0). Paths resolve against C:\\Work.
+
+[[case]]
+type = "history of app.js in repo"
+id = "devflow.file-history-in-repo"
+line = "cmd: git --no-pager log --follow --oneline --decorate -- \"C:\\Work\\app.js\""
+
+[[case]]
+type = "show commit 29df70c"
+id = "devflow.show-commit"
+line = "cmd: git --no-pager show --stat 29df70c"
+
+[[case]]
+type = "staged changes summary"
+id = "devflow.staged-summary"
+line = "ps: $o = @(git --no-pager diff --cached --stat); if ($o.Count) { $o } else { 'Nothing is staged. Stage everything with: stage all' }"
+
+[[case]]
+type = "changed files list"
+id = "devflow.changed-files-list"
+line = "ps: $c = @(git --no-pager diff --name-status HEAD); $u = @(git ls-files --others --exclude-standard); if ($c.Count -eq 0 -and $u.Count -eq 0) { 'No changed or untracked files. The working tree matches the last commit.' } else { $c; $u | ForEach-Object { '??' + [char]9 + '' + $_ } }"
+
+[[case]]
+type = "ahead and behind remote"
+id = "devflow.ahead-behind"
+line = "ps: $u = git rev-parse --abbrev-ref --symbolic-full-name ('@{' + 'upstream}') 2>$null; if (-not $u) { 'This branch has no upstream, so there is nothing to compare with. Push it once with: git push -u origin HEAD' } else { $n = (git rev-list --left-right --count ('HEAD...' + '@{' + 'upstream}')) -split '\\s+'; 'Upstream: ' + $u; 'Ahead by ' + $n[0] + ' commit(s), behind by ' + $n[1] + ' commit(s), based on the last fetch.' }"
+
+[[case]]
+type = "worktrees"
+id = "devflow.worktrees"
+line = "cmd: git --no-pager worktree list"
+
+[[case]]
+type = "add worktree ..\\project-hotfix for branch hotfix"
+id = "devflow.add-worktree"
+line = "cmd: git worktree add \"C:\\Work\\..\\project-hotfix\" hotfix"
+
+[[case]]
+type = "ignored files"
+id = "devflow.ignored-files"
+line = "ps: $o = @(git ls-files --others --ignored --exclude-standard --directory); if ($o.Count) { $o } else { 'Git is not ignoring any untracked file here.' }"
+
+[[case]]
+type = "is .env ignored"
+id = "devflow.is-file-ignored"
+line = "ps: $o = git check-ignore -v -- 'C:\\Work\\.env'; if ($LASTEXITCODE -eq 0) { 'Ignored. The matching rule is: ' + $o } elseif ($LASTEXITCODE -eq 1) { 'Not ignored. No .gitignore rule matches this file, or the file is already tracked.' } else { 'Git could not answer. These commands work only inside the folder of a Git repository.' }"
+
+[[case]]
+type = "stop tracking .env"
+id = "devflow.stop-tracking-file"
+line = "cmd: git rm --cached -- \"C:\\Work\\.env\""
+
+[[case]]
+type = "delete branch feature-login"
+id = "devflow.delete-branch"
+line = "cmd: git branch -d feature-login"
+
+[[case]]
+type = "conflicted files"
+id = "devflow.conflicted-files"
+line = "ps: $o = @(git --no-pager diff --name-only --diff-filter=U); if ($o.Count) { $o } else { 'No conflicted files.' }"
+
+[[case]]
+type = "oldest branches"
+id = "devflow.oldest-branches"
+line = "cmd: git --no-pager for-each-ref --sort=committerdate --format=\"%(committerdate:short) %(refname:short)\" refs/heads"
+
+[[case]]
+type = "amend last commit message to Fix the login redirect"
+id = "devflow.amend-commit-message"
+line = "cmd: git commit --amend -m \"Fix the login redirect\""
+
+[[case]]
+type = "revert commit 29df70c"
+id = "devflow.revert-commit"
+line = "cmd: git revert --no-edit 29df70c"
+
+[[case]]
+type = "run project script dev"
+id = "devflow.run-project-script"
+line = "cmd: npm run dev"
+
+[[case]]
+type = "package manager of project"
+id = "devflow.package-manager-of-project"
+line = "ps: $m = @(); if (Test-Path -LiteralPath 'pnpm-lock.yaml') { $m += 'pnpm (pnpm-lock.yaml)' }; if (Test-Path -LiteralPath 'yarn.lock') { $m += 'Yarn (yarn.lock)' }; if (Test-Path -LiteralPath 'package-lock.json') { $m += 'npm (package-lock.json)' }; if ((Test-Path -LiteralPath 'bun.lockb') -or (Test-Path -LiteralPath 'bun.lock')) { $m += 'Bun (bun lock file)' }; if (Test-Path -LiteralPath 'package.json') { try { $p = Get-Content -Raw -LiteralPath 'package.json' | ConvertFrom-Json; if ($p.packageManager) { $m += 'package.json asks for ' + $p.packageManager } } catch { } }; if ($m.Count) { $m } else { 'No lock file was found in this folder, so the package manager cannot be told from here.' }"
+
+[[case]]
+type = "why is lodash installed"
+id = "devflow.why-package-installed"
+line = "cmd: npm explain lodash"
+
+[[case]]
+type = "latest version of node package react"
+id = "devflow.latest-node-package-version"
+line = "cmd: npm view react version"
+
+[[case]]
+type = "active virtual environment"
+id = "devflow.active-virtual-environment"
+line = "ps: if ($env:VIRTUAL_ENV) { 'Active virtual environment: ' + $env:VIRTUAL_ENV; python --version; (Get-Command python -CommandType Application | Select-Object -First 1).Source } elseif (Test-Path -LiteralPath '.venv\\Scripts\\Activate.ps1') { 'No virtual environment is active in this window. This folder has one; activate it with: .\\.venv\\Scripts\\Activate.ps1' } else { 'No virtual environment is active in this window, and this folder has no .venv. Create one with: create virtual environment' }"
+
+[[case]]
+type = "save python packages to requirements"
+id = "devflow.save-requirements"
+line = "ps: if (Test-Path -LiteralPath 'requirements.txt') { 'requirements.txt already exists in this folder. Nothing was written; rename or delete it first if you want a fresh list.' } else { $o = @(pip freeze); if ($LASTEXITCODE -ne 0) { 'pip reported an error. Nothing was written.' } else { $o | Set-Content -Encoding ascii -LiteralPath 'requirements.txt'; 'Saved ' + $o.Count + ' package(s) to requirements.txt.' } }"
+
+[[case]]
+type = "check python syntax of app.py"
+id = "devflow.check-python-syntax"
+line = "ps: & python -c 'import ast,sys; ast.parse(open(sys.argv[1],encoding=''utf-8'').read(),sys.argv[1]); print(''Syntax is valid.'')' 'C:\\Work\\app.py'"
+
+[[case]]
+type = "env keys in .env"
+id = "devflow.env-file-keys"
+line = "ps: $k = @(Get-Content -LiteralPath 'C:\\Work\\.env' | ForEach-Object { if ($_ -match '^\\s*(?:export\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*=') { $Matches[1] } }); if ($k.Count) { $k } else { 'No KEY=value lines were found in this file.' }"
+
+[[case]]
+type = "compare env keys in .env and .env.example"
+id = "devflow.compare-env-keys"
+line = "ps: function Get-EnvKeys($p) { @(Get-Content -LiteralPath $p | ForEach-Object { if ($_ -match '^\\s*(?:export\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*=') { $Matches[1] } } | Sort-Object -Unique) }; $a = Get-EnvKeys 'C:\\Work\\.env'; $b = Get-EnvKeys 'C:\\Work\\.env.example'; $x = @($a | Where-Object { $b -notcontains $_ }); $y = @($b | Where-Object { $a -notcontains $_ }); if ($x.Count -eq 0 -and $y.Count -eq 0) { 'Both files define the same keys.' } else { if ($x.Count) { 'Only in ' + 'C:\\Work\\.env' + ':'; $x }; if ($y.Count) { 'Only in ' + 'C:\\Work\\.env.example' + ':'; $y } }"
+
+[[case]]
+type = "decode jwt eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature"
+id = "devflow.decode-jwt"
+line = "ps: $p = ('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature').Split('.'); if ($p.Count -ne 3) { 'This does not look like a JWT: it must have three parts separated by dots.' } else { foreach ($i in 0,1) { $s = $p[$i].Replace('-','+').Replace('_','/'); while ($s.Length % 4) { $s += '=' }; $j = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($s)); if ($i -eq 0) { 'Header:' } else { 'Payload:' }; $j | ConvertFrom-Json | ConvertTo-Json -Depth 10 }; 'The signature was not checked. This only reads the token; it does not prove the token is genuine or still valid.' }"
+
+[[case]]
+type = "details of process id 12345"
+id = "devflow.process-id-details"
+line = "ps: $c = Get-CimInstance Win32_Process -Filter ('ProcessId = ' + 12345); if (-not $c) { 'No running process has id ' + 12345 + '.' } else { [pscustomobject]@{ Id = $c.ProcessId; Name = $c.Name; Started = $c.CreationDate; MemoryMB = [math]::Round($c.WorkingSetSize / 1MB, 1); Path = $c.ExecutablePath; CommandLine = $c.CommandLine } | Format-List }"
+
+[[case]]
+type = "long lines in app.js"
+id = "devflow.long-lines"
+line = "ps: $n = 0; $long = @(); Get-Content -LiteralPath 'C:\\Work\\app.js' | ForEach-Object { $n++; if ($_.Length -gt 120) { $long += 'Line ' + $n + ': ' + $_.Length + ' characters' } }; if ($long.Count) { $long; [string]$long.Count + ' line(s) over 120 characters, out of ' + $n + ' checked.' } else { 'No line is over 120 characters (' + $n + ' lines checked).' }"
+
+[[case]]
+type = "open current folder in vs code"
+id = "devflow.open-folder-in-vs-code"
+line = "cmd: code ."
+
+[[case]]
+type = "schema of sqlite database app.db"
+id = "devflow.sqlite-schema"
+line = "cmd: sqlite3 \"C:\\Work\\app.db\" .schema"
+
+[[case]]
+type = "rust project check"
+id = "devflow.rust-project-check"
+line = "cmd: cargo check"

@@ -614,6 +614,7 @@ mod tests {
             "list",
             "git status",
             "disk space",
+            "check windows health",
         ]
         .iter()
         .map(|s| s.to_string())
@@ -671,6 +672,11 @@ mod tests {
                 ("src/app.py".into(), SpanKind::Argument),
             ]
         );
+        // A 0.9.0 command name colours as one command.
+        assert_eq!(
+            kinds("check windows health"),
+            vec![("check windows health".into(), SpanKind::Command)]
+        );
         // A phrasing typed only in part is still the command so far.
         assert_eq!(
             kinds("disk sp"),
@@ -693,6 +699,9 @@ mod tests {
         assert_eq!(ghost("git ", &history).as_deref(), Some("push origin main"));
         assert_eq!(ghost("GIT PU", &history).as_deref(), Some("sh origin main"));
         assert_eq!(ghost("list", &history), None);
+        // A 0.9.0 command in history ghosts the same way.
+        let history: Vec<String> = vec!["check windows health".to_string()];
+        assert_eq!(ghost("check windows hea", &history).as_deref(), Some("lth"));
         assert_eq!(ghost("zzz", &history), None);
         assert_eq!(ghost("", &history), None);
         assert_eq!(ghost("git", &[]), None);

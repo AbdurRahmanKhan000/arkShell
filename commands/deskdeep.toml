@@ -1,0 +1,311 @@
+# Desktop and windows. Every command here is written entirely in this list.
+# real value Windows has stored; toggle commands flip one named value and
+# report the state before and after. Nothing here restarts Explorer by itself.
+
+[group]
+id = "deskdeep"
+title = "Desktop and windows"
+summary = "Virtual desktops, snapping, notifications, search, taskbar and desktop."
+
+[[command]]
+id = "deskdeep.virtual-desktops"
+name = "virtual desktops"
+summary = "Lists your virtual desktops in order, with the name you gave each one and which one you are on."
+usage = "virtual desktops"
+patterns = ["virtual desktops", "list virtual desktops", "my virtual desktops", "desktops list", "how many virtual desktops", "which virtual desktop"]
+examples = ["virtual desktops"]
+behind = "Reads `VirtualDesktopIDs` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VirtualDesktops`, which holds one 16-byte desktop ID after another, and the `Name` value of each `Desktops\\{id}` subkey for desktops you renamed. The current desktop comes from `CurrentVirtualDesktop` in the same key on Windows 11, or from the `SessionInfo` copy of the key on Windows 10. Nothing is changed, and no desktop is switched."
+run = '''$p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops'; $v = Get-ItemProperty -LiteralPath $p -ErrorAction SilentlyContinue; if (-not $v -or -not $v.VirtualDesktopIDs) { 'Windows has not recorded any virtual desktops for this account yet. Press Win+Tab and choose New desktop to create one.' } else { $ids = @(); for ($i = 0; $i + 15 -lt $v.VirtualDesktopIDs.Length; $i += 16) { $ids += ([System.Guid]::new([byte[]]$v.VirtualDesktopIDs[$i..($i + 15)])).ToString() }; $raw = $v.CurrentVirtualDesktop; if (-not $raw) { $sid = (Get-Process -Id $PID).SessionId; $raw = (Get-ItemProperty -LiteralPath ('HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo\' + $sid + '\VirtualDesktops') -Name CurrentVirtualDesktop -ErrorAction SilentlyContinue).CurrentVirtualDesktop }; $current = ''; if ($raw -is [string]) { $current = $raw.Trim('{', '}') } elseif ($raw) { $current = ([System.Guid]::new([byte[]]$raw)).ToString() }; $n = 0; $rows = foreach ($id in $ids) { $n++; $name = 'Desktop ' + $n; $named = Get-ItemProperty -LiteralPath ($p + '\Desktops\{' + $id + '}') -Name Name -ErrorAction SilentlyContinue; if ($named -and $named.Name) { $name = $named.Name }; [pscustomobject]@{ Number = $n; Name = $name; Current = $(if ($id -eq $current) { 'You are here' } else { '' }); Id = $id } }; $rows | Format-Table -AutoSize; 'Virtual desktops: ' + $ids.Count + '. Switch with Win+Ctrl+Left and Win+Ctrl+Right, or see them all with Win+Tab.' }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.toggle-snap-assist"
+name = "toggle snap assist"
+summary = "Switches snap assist suggestions on or off: the thumbnails Windows offers for the empty half after you snap a window."
+usage = "toggle snap assist"
+patterns = ["toggle snap assist", "switch snap assist", "turn snap assist on or off", "flip snap assist"]
+examples = ["toggle snap assist"]
+risk = "caution"
+warning = "This flips snap assist for your account. Off means Windows stops suggesting windows for the empty half after you snap one; snapping itself keeps working."
+changes = true
+behind = "Writes `SnapAssist` (1 or 0) under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`, treating a missing value as the Windows default of on, and reports the state before and after. Explorer is not restarted; if the change does not show the next time you snap a window, sign out and back in."
+run = '''$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name SnapAssist -ErrorAction SilentlyContinue).SnapAssist; $wasOn = ($null -eq $cur -or $cur -ne 0); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name SnapAssist -Value $new -PropertyType DWord -Force | Out-Null; 'Snap assist was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 1) { 'on: after you snap a window, Windows suggests windows for the empty half.' } else { 'off: Windows will not suggest windows for the empty half.' }) + ' If nothing changes when you next snap a window, sign out and back in.' '''
+via = "powershell"
+fail = "The snap assist setting could not be written. Nothing was changed; check the setting in Settings, System, Multitasking."
+
+[[command]]
+id = "deskdeep.toggle-shake-to-minimise"
+name = "toggle shake to minimise"
+summary = "Switches Aero Shake on or off: shaking a title bar to minimise every other window."
+usage = "toggle shake to minimise"
+patterns = ["toggle shake to minimise", "toggle shake to minimize", "switch aero shake", "turn shake to minimise on or off", "flip aero shake"]
+examples = ["toggle shake to minimise"]
+risk = "caution"
+warning = "This flips Aero Shake for your account. On means shaking a window minimises every other window, which is easy to trigger by accident while dragging."
+changes = true
+behind = "Writes `DisallowShaking` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`: 1 means shaking is disallowed, 0 or a missing value means shake to minimise is allowed. The command reports the state in plain words before and after, because the stored value reads backwards. Explorer is not restarted; if shaking behaves as before, sign out and back in."
+run = '''$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name DisallowShaking -ErrorAction SilentlyContinue).DisallowShaking; $wasOn = ($null -eq $cur -or $cur -eq 0); $new = if ($wasOn) { 1 } else { 0 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name DisallowShaking -Value $new -PropertyType DWord -Force | Out-Null; 'Shake to minimise was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 0) { 'on: shake a title bar to minimise every other window, shake again to bring them back.' } else { 'off: shaking a title bar will not minimise other windows.' }) + ' If nothing changes, sign out and back in.' '''
+via = "powershell"
+fail = "The shake setting could not be written. Nothing was changed; check it in Settings, System, Multitasking."
+
+[[command]]
+id = "deskdeep.title-bar-colour"
+name = "title bar colour"
+summary = "Shows whether your accent colour is shown on title bars, the accent colour itself as a hex code, and light or dark mode for apps and Windows."
+usage = "title bar colour"
+patterns = ["title bar colour", "title bar color", "accent colour value", "accent color value", "what is my accent colour", "title bar colour status"]
+examples = ["title bar colour"]
+behind = "Reads `ColorPrevalence` and `AccentColor` under `HKCU\\Software\\Microsoft\\Windows\\DWM`. ColorPrevalence 1 shows the accent colour on title bars (on Windows 10 also on the taskbar and Start); AccentColor is stored as alpha, blue, green, red bytes and is decoded to a #RRGGBB code. Light or dark mode comes from `AppsUseLightTheme` and `SystemUsesLightTheme` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize`. Nothing is changed."
+run = '''$dwm = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\DWM' -ErrorAction SilentlyContinue; $per = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue; function Mode($value) { if ($null -eq $value) { 'Not set (Windows default)' } elseif ($value -eq 1) { 'Light' } elseif ($value -eq 0) { 'Dark' } else { 'Value ' + $value } }; 'Accent colour on title bars: ' + $(if ($null -eq $dwm.ColorPrevalence) { 'Not set (Windows default: off)' } elseif ($dwm.ColorPrevalence -eq 1) { 'On' } else { 'Off' }); if ($null -ne $dwm.AccentColor) { $b = [System.BitConverter]::GetBytes([int]$dwm.AccentColor); 'Accent colour: #{0:X2}{1:X2}{2:X2}' -f $b[0], $b[1], $b[2] } else { 'Accent colour: not recorded yet. Pick one in Settings, Personalization, Colors.' }; 'App mode: ' + (Mode $per.AppsUseLightTheme); 'Windows mode: ' + (Mode $per.SystemUsesLightTheme)'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.alt-tab-behaviour"
+name = "alt-tab behaviour"
+summary = "Shows how many browser tabs Alt+Tab includes, and whether the old-style Alt+Tab box is in use."
+usage = "alt-tab behaviour"
+patterns = ["alt-tab behaviour", "alt-tab behavior", "alt tab settings status", "browser tabs in alt-tab", "how many tabs in alt-tab"]
+examples = ["alt-tab behaviour"]
+behind = "Reads `MultiTaskingAltTabFilter` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`: 0 shows all open browser tabs in Alt+Tab, 1 the five most recent, 2 the three most recent and 3 none. A missing value means the Windows default for your build, and the command says so. `AltTabSettings` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer` is also reported when set, because 1 brings back the old-style Alt+Tab box. Nothing is changed."
+run = '''$a = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name MultiTaskingAltTabFilter -ErrorAction SilentlyContinue; $f = $a.MultiTaskingAltTabFilter; 'Browser tabs in Alt+Tab: ' + $(if ($null -eq $f) { 'Windows default for this build (no value set). Set it in Settings, System, Multitasking.' } elseif ($f -eq 0) { 'All open tabs' } elseif ($f -eq 1) { 'Five most recent tabs' } elseif ($f -eq 2) { 'Three most recent tabs' } elseif ($f -eq 3) { 'No browser tabs, windows only' } else { 'Value ' + $f }); $old = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' -Name AltTabSettings -ErrorAction SilentlyContinue).AltTabSettings; 'Old-style Alt+Tab box: ' + $(if ($old -eq 1) { 'On (AltTabSettings is 1)' } else { 'Off (the normal thumbnail switcher)' })'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.notifications-status"
+name = "notifications status"
+summary = "Shows whether notification banners are allowed, how many apps have notifications on or off, which apps are muted, and the size of the notification history database."
+usage = "notifications status"
+patterns = ["notifications status", "notification status", "are notifications on", "muted notification apps", "notification history size", "how many apps can notify"]
+examples = ["notifications status"]
+behind = "Reads `ToastEnabled` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications` for the master banner switch, then every app subkey under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings`, where `Enabled` 0 means that app is muted and 1 or a missing value means it may notify. The history database is measured as a file (`wpndatabase.db` in your local app data); the notifications inside it are not counted, because Windows keeps that database locked and its format is not a public list. Do not disturb itself is not read here: Windows stores it in a form this command will not guess at, so check it in Settings, System, Notifications. Nothing is changed or cleared."
+run = '''$toast = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' -Name ToastEnabled -ErrorAction SilentlyContinue).ToastEnabled; 'Notification banners: ' + $(if ($null -eq $toast) { 'Allowed (Windows default, no value set)' } elseif ($toast -eq 1) { 'Allowed' } elseif ($toast -eq 0) { 'Off for every app (ToastEnabled is 0)' } else { 'Value ' + $toast }); $apps = @(Get-ChildItem -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings' -ErrorAction SilentlyContinue | ForEach-Object { $v = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue; [pscustomobject]@{ App = $_.PSChildName; Enabled = $v.Enabled } }); $muted = @($apps | Where-Object { $_.Enabled -eq 0 }); 'Apps Windows knows about: ' + $apps.Count + ' (' + ($apps.Count - $muted.Count) + ' may notify, ' + $muted.Count + ' muted)'; if ($muted.Count -gt 0) { 'Muted apps:'; $muted | ForEach-Object { '  ' + $_.App } }; $db = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Notifications\wpndatabase.db'; $f = Get-Item -LiteralPath $db -ErrorAction SilentlyContinue; if ($f) { 'Notification history database: ' + [math]::Round($f.Length / 1KB, 0) + ' KB, last written ' + $f.LastWriteTime } else { 'No notification history database was found for this account.' }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.open-windows"
+name = "open windows"
+summary = "Lists the windows that are open now, by program and window title, and counts your File Explorer windows."
+usage = "open windows"
+patterns = ["open windows", "list open windows", "which windows are open", "window titles", "open window list"]
+examples = ["open windows"]
+behind = "Asks every running process for its main window title with `Get-Process` and lists the ones that have a title, so background services stay out. Minimised windows are included; a program with several windows may show only its main one, and store apps can appear under their host program. File Explorer windows are counted through the Windows shell. Nothing is opened, closed or brought to the front."
+run = '''$w = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Sort-Object ProcessName, MainWindowTitle); if ($w.Count -eq 0) { 'No process reported a window title.' } else { $w | Select-Object @{ n = 'Program'; e = { $_.ProcessName } }, Id, @{ n = 'Window title'; e = { $_.MainWindowTitle } } | Format-Table -AutoSize; 'Windows with a title: ' + $w.Count }; try { $e = @((New-Object -ComObject Shell.Application).Windows()); 'File Explorer windows reported by the shell: ' + $e.Count } catch { 'The shell did not report File Explorer windows.' }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.search-index-locations"
+name = "search index locations"
+summary = "Lists the locations Windows Search is told to index, which of them are included, and where the index data lives."
+usage = "search index locations"
+patterns = ["search index locations", "indexed locations", "what is indexed", "search indexing locations", "folders in search index"]
+examples = ["search index locations"]
+behind = "Reads the crawl rules under `HKLM\\SOFTWARE\\Microsoft\\Windows Search\\CrawlScopeManager\\Windows\\SystemIndex\\WorkingSetRules`, where each rule carries a `URL` location and an `Include` flag, and `DataDirectory` under `HKLM\\SOFTWARE\\Microsoft\\Windows Search` for the index folder. This is the rule list Windows itself maintains for Indexing Options; the service state and index file size are the separate `search index status` command. Nothing is changed."
+run = '''$base = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows Search' -ErrorAction SilentlyContinue; if ($base.DataDirectory) { 'Index data folder: ' + $base.DataDirectory }; $p = 'HKLM:\SOFTWARE\Microsoft\Windows Search\CrawlScopeManager\Windows\SystemIndex\WorkingSetRules'; if (-not (Test-Path -LiteralPath $p)) { 'The crawl rule list was not found, so indexed locations cannot be listed here. Indexing Options in Windows shows them.' } else { $rows = @(Get-ChildItem -LiteralPath $p -ErrorAction SilentlyContinue | ForEach-Object { $r = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue; if ($r.URL) { [pscustomobject]@{ Location = $r.URL; Included = $(if ($r.Include -eq 1) { 'Yes' } elseif ($r.Include -eq 0) { 'No' } else { 'Not recorded' }) } } } | Sort-Object Location); if ($rows.Count -eq 0) { 'No crawl rules with a location were recorded.' } else { $rows | Format-Table -AutoSize; 'Indexed-location rules: ' + $rows.Count } }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.search-indexed-items"
+name = "search indexed items"
+summary = "Asks Windows Search how many items are in the index and how many are still waiting to be indexed."
+usage = "search indexed items"
+patterns = ["search indexed items", "how many items indexed", "indexed items count", "items in search index", "search index count"]
+examples = ["search indexed items"]
+behind = "Creates the Windows Search manager (`Microsoft.Search.Interop.CSearchManager`), opens the `SystemIndex` catalog and calls its `NumberOfItems` and `NumberOfItemsToIndex` methods, the same figures Indexing Options shows. If the search service is stopped or the catalog cannot be opened, the command says so instead of printing a made-up count. Nothing is changed and no re-index is started."
+run = '''try { $m = New-Object -ComObject 'Microsoft.Search.Interop.CSearchManager'; $c = $m.GetCatalog('SystemIndex'); $n = $c.NumberOfItems(); $inc = 0; $notif = 0; $high = 0; try { $c.NumberOfItemsToIndex([ref]$inc, [ref]$notif, [ref]$high) } catch { }; 'Items in the Windows Search index: ' + $n; 'Still waiting to be indexed: ' + ($inc + $notif + $high) + ' (new or changed ' + $inc + ', notified ' + $notif + ', high priority ' + $high + ')' } catch { 'Windows Search did not answer. The Windows Search service may be stopped; the search index status command shows the service and the index file.' }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.toggle-web-search-in-start"
+name = "toggle web search in start"
+summary = "Switches web search suggestions in Start and taskbar Search on or off, leaving local app, file and Settings results alone."
+usage = "toggle web search in start"
+patterns = ["toggle web search in start", "switch web search in start", "turn web results in start on or off", "flip bing search in start"]
+examples = ["toggle web search in start"]
+risk = "caution"
+warning = "This flips web suggestions in Start and Search for your account. Off removes Bing results while local apps and files still appear; it applies after Explorer restarts."
+changes = true
+behind = "Writes `DisableSearchBoxSuggestions` under `HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer`: 1 disables search-box web suggestions, 0 allows them, and a missing value is treated as allowed. This is the per-user Explorer policy value for the search box; it does not touch your browser, its search engine, or the Windows Search index. Explorer is not restarted by the command, so sign out and back in if Search looks unchanged."
+run = '''$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Policies\Microsoft\Windows\Explorer'; $cur = (Get-ItemProperty -LiteralPath $p -Name DisableSearchBoxSuggestions -ErrorAction SilentlyContinue).DisableSearchBoxSuggestions; $wasOn = ($null -eq $cur -or $cur -eq 0); $new = if ($wasOn) { 1 } else { 0 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name DisableSearchBoxSuggestions -Value $new -PropertyType DWord -Force | Out-Null; 'Web search suggestions in Start were ' + $(if ($wasOn) { 'allowed' } else { 'off' }) + ' and are now ' + $(if ($new -eq 1) { 'off: Start and taskbar Search show local apps, files and Settings without Bing web suggestions.' } else { 'allowed: Start and taskbar Search can show Bing web suggestions again.' }) + ' Sign out and back in if Search still looks the same.' '''
+via = "powershell"
+fail = "The web search policy value could not be written. Nothing was changed."
+
+[[command]]
+id = "deskdeep.toggle-recent-items-in-start"
+name = "toggle recent items in start"
+summary = "Switches whether Windows tracks recently opened documents for Start, jump lists and File Explorer."
+usage = "toggle recent items in start"
+patterns = ["toggle recent items in start", "switch recent items tracking", "turn recent documents in start on or off", "flip start recent items"]
+examples = ["toggle recent items in start"]
+risk = "caution"
+warning = "This flips recent-document tracking for your account. Off stops Windows recording newly opened documents for Start, jump lists and Explorer Recent."
+changes = true
+behind = "Writes `Start_TrackDocs` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`: 1 tracks recently opened documents, 0 does not, and a missing value is treated as the Windows default of tracking on. The separate `recent files` command lists what is already recorded; this command only flips the tracking switch and deletes nothing."
+run = '''$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name Start_TrackDocs -ErrorAction SilentlyContinue).Start_TrackDocs; $wasOn = ($null -eq $cur -or $cur -ne 0); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name Start_TrackDocs -Value $new -PropertyType DWord -Force | Out-Null; 'Recent-document tracking was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 1) { 'on: Windows records documents you open for Start, jump lists and Recent.' } else { 'off: Windows stops recording newly opened documents. Already-recorded items were not deleted.' }) '''
+via = "powershell"
+fail = "The recent-items setting could not be written. Nothing was changed; check it in Settings, Personalization, Start."
+
+[[command]]
+id = "deskdeep.jump-lists"
+name = "jump lists"
+summary = "Counts the jump-list files Windows keeps for taskbar and Start right-click menus, with their total size and the newest one."
+usage = "jump lists"
+patterns = ["jump lists", "jump list files", "how many jump lists", "jump lists size", "taskbar jump list data"]
+examples = ["jump lists"]
+behind = "Measures the `AutomaticDestinations` and `CustomDestinations` folders under `%APPDATA%\\Microsoft\\Windows\\Recent`, where Windows stores one jump-list file per program. The files are counted and measured only; their contents are a private binary format and are not decoded or deleted. Nothing is changed."
+run = '''$base = Join-Path $env:APPDATA 'Microsoft\Windows\Recent'; foreach ($sub in 'AutomaticDestinations', 'CustomDestinations') { $d = Join-Path $base $sub; $f = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue); if ($f.Count -eq 0) { $sub + ': no jump-list files.' } else { $newest = $f | Sort-Object LastWriteTime -Descending | Select-Object -First 1; $sub + ': ' + $f.Count + ' files, ' + [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1KB, 0) + ' KB, newest ' + $newest.Name + ' written ' + $newest.LastWriteTime } }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.desktop-icon-size"
+name = "desktop icon size"
+summary = "Shows the desktop icon size Windows has stored, and how many items sit on your desktop and the public desktop."
+usage = "desktop icon size"
+patterns = ["desktop icon size", "how big are desktop icons", "desktop icons count", "how many desktop icons"]
+examples = ["desktop icon size"]
+behind = "Reads `IconSize` under `HKCU\\Software\\Microsoft\\Windows\\Shell\\Bags\\1\\Desktop`, where Explorer stores the desktop view: 32 is small icons, 48 medium and 96 large, and a missing value means the medium default. Items are counted in your Desktop folder and in the public Desktop folder that every account shares. Nothing is moved, resized or deleted."
+run = '''$v = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\Shell\Bags\1\Desktop' -Name IconSize -ErrorAction SilentlyContinue).IconSize; 'Desktop icon size: ' + $(if ($null -eq $v) { 'Medium (Windows default, no value stored)' } elseif ($v -le 32) { 'Small (' + $v + ' pixels)' } elseif ($v -le 48) { 'Medium (' + $v + ' pixels)' } elseif ($v -le 96) { 'Large (' + $v + ' pixels)' } else { $v + ' pixels' }); $mine = [Environment]::GetFolderPath('Desktop'); $public = Join-Path $env:PUBLIC 'Desktop'; 'Items in your Desktop folder (' + $mine + '): ' + @(Get-ChildItem -LiteralPath $mine -Force -ErrorAction SilentlyContinue).Count; 'Items in the public Desktop folder (' + $public + '): ' + @(Get-ChildItem -LiteralPath $public -Force -ErrorAction SilentlyContinue).Count'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.wallpaper-slideshow"
+name = "wallpaper slideshow"
+summary = "Shows the desktop slideshow timing and shuffle setting, and how the current wallpaper picture is fitted to the screen."
+usage = "wallpaper slideshow"
+patterns = ["wallpaper slideshow", "slideshow wallpaper status", "desktop slideshow interval", "wallpaper change interval"]
+examples = ["wallpaper slideshow"]
+behind = "Reads `Interval` and `Shuffle` under `HKCU\\Control Panel\\Personalization\\Desktop Slideshow` (the interval is stored in milliseconds) and `WallpaperStyle` and `TileWallpaper` under `HKCU\\Control Panel\\Desktop` for the picture fit: fill, fit, stretch, tile, centre or span. When no slideshow interval is stored, the desktop is on a single picture, and the command says so. The picture path itself is the separate `current wallpaper` command. Nothing is changed."
+run = '''$s = Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Personalization\Desktop Slideshow' -ErrorAction SilentlyContinue; if ($null -eq $s.Interval) { 'Desktop slideshow: no interval is stored, so the desktop is using a single picture or a theme default.' } else { $mins = [math]::Round($s.Interval / 60000, 1); 'Desktop slideshow interval: every ' + $mins + ' minutes (' + $s.Interval + ' milliseconds stored)'; 'Shuffle order: ' + $(if ($s.Shuffle -eq 1) { 'On' } elseif ($s.Shuffle -eq 0) { 'Off' } else { 'Not recorded' }) }; $d = Get-ItemProperty -LiteralPath 'HKCU:\Control Panel\Desktop' -ErrorAction SilentlyContinue; $fit = switch ([string]$d.WallpaperStyle) { '10' { 'Fill' } '6' { 'Fit' } '2' { 'Stretch' } '0' { if ($d.TileWallpaper -eq '1') { 'Tile' } else { 'Centre' } } '22' { 'Span across screens' } default { 'Not recorded' } }; 'Wallpaper fit: ' + $fit'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.lock-screen-slideshow"
+name = "lock screen slideshow"
+summary = "Shows whether Windows Spotlight rotates the lock screen picture, whether its tips overlay is on, and whether a fixed lock screen picture is forced."
+usage = "lock screen slideshow"
+patterns = ["lock screen slideshow", "lock screen spotlight status", "windows spotlight lock screen", "rotating lock screen"]
+examples = ["lock screen slideshow"]
+behind = "Reads `RotatingLockScreenEnabled` and `RotatingLockScreenOverlayEnabled` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager`, which drive Windows Spotlight on the lock screen, and checks the `LockScreenImage` policy under `HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization` for a picture forced by an administrator. Nothing is changed."
+run = '''$c = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' -ErrorAction SilentlyContinue; function State($value) { if ($null -eq $value) { 'Not recorded (Windows default)' } elseif ($value -eq 1) { 'On' } elseif ($value -eq 0) { 'Off' } else { 'Value ' + $value } }; 'Windows Spotlight rotating lock screen picture: ' + (State $c.RotatingLockScreenEnabled); 'Spotlight tips and facts overlay: ' + (State $c.RotatingLockScreenOverlayEnabled); $forced = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization' -Name LockScreenImage -ErrorAction SilentlyContinue).LockScreenImage; if ($forced) { 'A lock screen picture is forced by policy: ' + $forced } else { 'No lock screen picture is forced by policy.' }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.clipboard-history-status"
+name = "clipboard history status"
+summary = "Shows whether clipboard history (Win+V) is on, and whether clipboard sync across devices is recorded as on."
+usage = "clipboard history status"
+patterns = ["clipboard history status", "is clipboard history on", "win v history status", "clipboard sync status"]
+examples = ["clipboard history status"]
+behind = "Reads `EnableClipboardHistory` and, when present, `EnableCloudClipboard` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Clipboard`. A missing history value means the Windows default, which is off until you turn history on in Settings or with Win+V. Pinned clipboard items are managed inside the Win+V panel itself; this command does not read or list your clipboard contents. Nothing is changed."
+run = '''$c = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Clipboard' -ErrorAction SilentlyContinue; 'Clipboard history (Win+V): ' + $(if ($null -eq $c.EnableClipboardHistory) { 'Off (Windows default, no value set)' } elseif ($c.EnableClipboardHistory -eq 1) { 'On' } elseif ($c.EnableClipboardHistory -eq 0) { 'Off' } else { 'Value ' + $c.EnableClipboardHistory }); 'Clipboard sync across devices: ' + $(if ($null -eq $c.EnableCloudClipboard) { 'Not recorded here. Check Settings, System, Clipboard.' } elseif ($c.EnableCloudClipboard -eq 1) { 'On' } elseif ($c.EnableCloudClipboard -eq 0) { 'Off' } else { 'Value ' + $c.EnableCloudClipboard })'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.taskbar-layout"
+name = "taskbar layout"
+summary = "Shows taskbar alignment and size, and whether the Task View, Widgets, Copilot and Search buttons and clock seconds are shown."
+usage = "taskbar layout"
+patterns = ["taskbar layout", "taskbar buttons status", "taskbar alignment", "which taskbar buttons are shown", "copilot button status"]
+examples = ["taskbar layout"]
+behind = "Reads the Windows 11 taskbar values under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`: `TaskbarAl` (0 left, 1 centre), `TaskbarSi` (0 small, 1 medium, 2 large), `ShowTaskViewButton`, `TaskbarDa` for Widgets, `ShowCopilotButton` and `ShowSecondsInSystemClock`, plus `SearchboxTaskbarMode` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search` (0 hidden, 1 icon, 2 search box). A value that was never set is reported as not recorded rather than guessed, because defaults differ between Windows 10 and 11. Nothing is changed."
+run = '''$a = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -ErrorAction SilentlyContinue; $s = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -ErrorAction SilentlyContinue; function Shown($value) { if ($null -eq $value) { 'Not recorded (Windows default)' } elseif ($value -eq 1) { 'Shown' } elseif ($value -eq 0) { 'Hidden' } else { 'Value ' + $value } }; 'Taskbar alignment: ' + $(if ($null -eq $a.TaskbarAl) { 'Not recorded (Windows default)' } elseif ($a.TaskbarAl -eq 0) { 'Left' } elseif ($a.TaskbarAl -eq 1) { 'Centre' } else { 'Value ' + $a.TaskbarAl }); 'Taskbar size: ' + $(if ($null -eq $a.TaskbarSi) { 'Not recorded (Windows default)' } elseif ($a.TaskbarSi -eq 0) { 'Small' } elseif ($a.TaskbarSi -eq 1) { 'Medium' } elseif ($a.TaskbarSi -eq 2) { 'Large' } else { 'Value ' + $a.TaskbarSi }); 'Task View button: ' + (Shown $a.ShowTaskViewButton); 'Widgets button: ' + (Shown $a.TaskbarDa); 'Copilot button: ' + (Shown $a.ShowCopilotButton); 'Seconds in the taskbar clock: ' + (Shown $a.ShowSecondsInSystemClock); 'Search on the taskbar: ' + $(if ($null -eq $s.SearchboxTaskbarMode) { 'Not recorded (Windows default)' } elseif ($s.SearchboxTaskbarMode -eq 0) { 'Hidden' } elseif ($s.SearchboxTaskbarMode -eq 1) { 'Icon only' } elseif ($s.SearchboxTaskbarMode -eq 2) { 'Search box' } else { 'Value ' + $s.SearchboxTaskbarMode })'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.toggle-taskbar-clock-seconds"
+name = "toggle taskbar clock seconds"
+summary = "Shows or hides seconds in the taskbar clock."
+usage = "toggle taskbar clock seconds"
+patterns = ["toggle taskbar clock seconds", "switch clock seconds", "show or hide seconds in taskbar clock", "flip clock seconds"]
+examples = ["toggle taskbar clock seconds"]
+risk = "caution"
+warning = "This flips seconds in the taskbar clock for your account. Showing them widens the clock and redraws it every second; Explorer may need a restart."
+changes = true
+behind = "Writes `ShowSecondsInSystemClock` (1 or 0) under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`, treating a missing value as the Windows default of hidden, and reports the state before and after. Explorer is not restarted by the command."
+run = '''$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name ShowSecondsInSystemClock -ErrorAction SilentlyContinue).ShowSecondsInSystemClock; $wasOn = ($cur -eq 1); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name ShowSecondsInSystemClock -Value $new -PropertyType DWord -Force | Out-Null; 'Seconds in the taskbar clock were ' + $(if ($wasOn) { 'shown' } else { 'hidden' }) + ' and are now set to ' + $(if ($new -eq 1) { 'shown.' } else { 'hidden.' }) + ' Sign out and back in if the clock does not change.' '''
+via = "powershell"
+fail = "The clock seconds setting could not be written. Nothing was changed; check it in Settings, Personalization, Taskbar."
+
+[[command]]
+id = "deskdeep.toggle-widgets-button"
+name = "toggle widgets button"
+summary = "Shows or hides the Widgets button on the taskbar. The widgets board itself is not removed."
+usage = "toggle widgets button"
+patterns = ["toggle widgets button", "switch widgets button", "show or hide widgets button", "flip widgets board button"]
+examples = ["toggle widgets button"]
+risk = "caution"
+warning = "This flips the Widgets button on your taskbar; hiding it frees space and the board still opens with Win+W. A sign-out may be needed before it follows."
+changes = true
+behind = "Writes `TaskbarDa` (1 shown, 0 hidden) under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`, treating a missing value as shown, and reports the state before and after. This is the taskbar button only; it does not uninstall Widgets or change the board's contents. Explorer is not restarted by the command."
+run = '''$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; $cur = (Get-ItemProperty -LiteralPath $p -Name TaskbarDa -ErrorAction SilentlyContinue).TaskbarDa; $wasOn = ($null -eq $cur -or $cur -ne 0); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name TaskbarDa -Value $new -PropertyType DWord -Force | Out-Null; 'The Widgets button was ' + $(if ($wasOn) { 'shown' } else { 'hidden' }) + ' and is now set to ' + $(if ($new -eq 1) { 'shown.' } else { 'hidden. Win+W still opens the widgets board.' }) + ' Sign out and back in if the taskbar does not change.' '''
+via = "powershell"
+fail = "The Widgets button setting could not be written. Nothing was changed; check it in Settings, Personalization, Taskbar."
+
+[[command]]
+id = "deskdeep.system-tray-icons"
+name = "system tray icons"
+summary = "Lists the notification-area icons Windows has registered for you, and whether each is shown on the taskbar or kept in the overflow menu."
+usage = "system tray icons"
+patterns = ["system tray icons", "tray icons list", "notification area icons", "which tray icons are shown", "hidden tray icons"]
+examples = ["system tray icons"]
+behind = "Reads every subkey under `HKCU\\Control Panel\\NotifyIconSettings`, where Windows 11 records each notification-area icon with its `ExecutablePath` and an `IsPromoted` flag: 1 shows the icon on the taskbar, 0 keeps it in the overflow menu behind the arrow. An app appears here only after it has run at least once, and old entries for removed apps can remain. Nothing is shown, hidden or deleted."
+run = '''$p = 'HKCU:\Control Panel\NotifyIconSettings'; if (-not (Test-Path -LiteralPath $p)) { 'Windows has not recorded any notification-area icons for this account yet. This list is a Windows 11 record; on Windows 10, see Settings, Personalization, Taskbar.' } else { $rows = @(Get-ChildItem -LiteralPath $p -ErrorAction SilentlyContinue | ForEach-Object { $v = Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue; if ($v.ExecutablePath) { [pscustomobject]@{ Program = [System.IO.Path]::GetFileName($v.ExecutablePath); Shown = $(if ($v.IsPromoted -eq 1) { 'On taskbar' } elseif ($v.IsPromoted -eq 0) { 'Overflow menu' } else { 'Not recorded' }); Path = $v.ExecutablePath } } } | Sort-Object Shown, Program); if ($rows.Count -eq 0) { 'No notification-area icons with a program path were recorded.' } else { $rows | Format-Table -AutoSize; 'Registered tray icons: ' + $rows.Count + ' (' + @($rows | Where-Object { $_.Shown -eq 'On taskbar' }).Count + ' on the taskbar, ' + @($rows | Where-Object { $_.Shown -eq 'Overflow menu' }).Count + ' in the overflow menu)' } }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.toggle-print-screen-snipping"
+name = "toggle print screen snipping"
+summary = "Switches whether the Print Screen key opens the snipping bar or copies the whole screen to the clipboard."
+usage = "toggle print screen snipping"
+patterns = ["toggle print screen snipping", "switch print screen key", "turn print screen snipping on or off", "flip print screen snip"]
+examples = ["toggle print screen snipping"]
+risk = "caution"
+warning = "This flips the Print Screen key for your account. With snipping on it opens the snipping bar; off, it copies the whole screen to the clipboard again."
+changes = true
+behind = "Writes `PrintScreenKeyForSnippingEnabled` (1 or 0) under `HKCU\\Control Panel\\Keyboard`, treating a missing value as off, and reports the state before and after. This is the same switch as Settings, Accessibility, Keyboard, Use the Print screen key to open screen capture."
+run = '''$ErrorActionPreference = 'Stop'; $p = 'HKCU:\Control Panel\Keyboard'; $cur = (Get-ItemProperty -LiteralPath $p -Name PrintScreenKeyForSnippingEnabled -ErrorAction SilentlyContinue).PrintScreenKeyForSnippingEnabled; $wasOn = ($cur -eq 1); $new = if ($wasOn) { 0 } else { 1 }; if (-not (Test-Path -LiteralPath $p)) { New-Item -Path $p -Force | Out-Null }; New-ItemProperty -LiteralPath $p -Name PrintScreenKeyForSnippingEnabled -Value $new -PropertyType DWord -Force | Out-Null; 'Print Screen snipping was ' + $(if ($wasOn) { 'on' } else { 'off' }) + ' and is now ' + $(if ($new -eq 1) { 'on: Print Screen opens the snipping bar.' } else { 'off: Print Screen copies the whole screen to the clipboard. Win+Shift+S still snips.' }) '''
+via = "powershell"
+fail = "The Print Screen setting could not be written. Nothing was changed; check it in Settings, Accessibility, Keyboard."
+
+[[command]]
+id = "deskdeep.game-bar-recording"
+name = "game bar recording"
+summary = "Shows whether Game Bar capture and background recording are on, and how many clips are in your Captures folder."
+usage = "game bar recording"
+patterns = ["game bar recording", "game dvr status", "background recording status", "screen recording status", "captures folder count"]
+examples = ["game bar recording"]
+behind = "Reads `AppCaptureEnabled` and `HistoricalCaptureEnabled` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR` and `GameDVR_Enabled` under `HKCU\\System\\GameConfigStore`, then counts the files in the Captures folder inside your Videos folder. A missing value is reported as not recorded, because Game Bar defaults vary by build and policy. Nothing is recorded, started or deleted; Win+G opens Game Bar itself."
+run = '''$g = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' -ErrorAction SilentlyContinue; $cfg = Get-ItemProperty -LiteralPath 'HKCU:\System\GameConfigStore' -ErrorAction SilentlyContinue; function State($value) { if ($null -eq $value) { 'Not recorded (Windows default)' } elseif ($value -eq 1) { 'On' } elseif ($value -eq 0) { 'Off' } else { 'Value ' + $value } }; 'Game Bar capture: ' + (State $g.AppCaptureEnabled); 'Background recording (record what happened): ' + (State $g.HistoricalCaptureEnabled); 'Game DVR master switch: ' + (State $cfg.GameDVR_Enabled); $d = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Captures'; $f = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue); if ($f.Count -eq 0) { 'No clips in ' + $d } else { $newest = $f | Sort-Object LastWriteTime -Descending | Select-Object -First 1; 'Clips in ' + $d + ': ' + $f.Count + ' files, ' + [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1) + ' MB, newest ' + $newest.Name + ' written ' + $newest.LastWriteTime }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.colour-profile-files"
+name = "colour profile files"
+summary = "Lists the colour profile files installed on this PC, with size and date, newest first."
+usage = "colour profile files"
+patterns = ["colour profile files", "color profile files", "installed icc profiles", "icc profile files", "list colour profile files"]
+examples = ["colour profile files"]
+behind = "Lists the `.icc` and `.icm` files in `C:\\Windows\\System32\\spool\\drivers\\color`, the folder Windows keeps installed colour profiles in, and shows the thirty newest. Which profile a monitor or printer actually uses is set in Colour Management, which is a separate command; a file being installed here does not mean it is assigned. Nothing is changed."
+run = '''$d = Join-Path $env:SystemRoot 'System32\spool\drivers\color'; $f = @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.icc', '.icm' } | Sort-Object LastWriteTime -Descending); if ($f.Count -eq 0) { 'No colour profile files were found in ' + $d } else { $f | Select-Object -First 30 Name, @{ n = 'Size (KB)'; e = { [math]::Ceiling($_.Length / 1KB) } }, LastWriteTime | Format-Table -AutoSize; 'Colour profile files installed: ' + $f.Count + ' in ' + $d }'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.display-orientation"
+name = "display orientation"
+summary = "Shows each screen's size in pixels, whether it is landscape or portrait, which is the main screen and the usable area left by the taskbar."
+usage = "display orientation"
+patterns = ["display orientation", "screen orientation", "is my screen portrait or landscape", "monitor orientation", "display layout pixels"]
+examples = ["display orientation"]
+behind = "Asks Windows for every screen through .NET `System.Windows.Forms.Screen`, which reports the full bounds, the working area left after the taskbar and docked bars, and which screen is primary. Orientation is read from the shape: wider than tall is landscape, taller than wide is portrait. This reports the current layout only; changing orientation or choosing duplicate or extend is done in Display settings and the projection commands. Nothing is changed."
+run = '''Add-Type -AssemblyName System.Windows.Forms; $n = 0; [System.Windows.Forms.Screen]::AllScreens | ForEach-Object { $n++; $b = $_.Bounds; $w = $_.WorkingArea; [pscustomobject]@{ Screen = $n; Main = $(if ($_.Primary) { 'Main screen' } else { '' }); Size = ([string]$b.Width + ' x ' + $b.Height); Orientation = $(if ($b.Width -gt $b.Height) { 'Landscape' } elseif ($b.Height -gt $b.Width) { 'Portrait' } else { 'Square' }); Position = ([string]$b.X + ', ' + $b.Y); 'Working area' = ([string]$w.Width + ' x ' + $w.Height) } } | Format-Table -AutoSize'''
+via = "powershell"
+
+[[command]]
+id = "deskdeep.sticky-notes-data"
+name = "sticky notes data"
+summary = "Shows where Sticky Notes keeps its notes database for your account, how large it is and when it was last written."
+usage = "sticky notes data"
+patterns = ["sticky notes data", "sticky notes database", "where are sticky notes stored", "sticky notes size"]
+examples = ["sticky notes data"]
+behind = "Looks for `plum.sqlite` in the Sticky Notes package data under your local app data (`Packages\\Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe\\LocalState`) and reports its size and last-written time. The notes inside are not read or listed, and the database is not copied or changed; copying it while Sticky Notes is running can give an incomplete backup, so close the app first if you back it up by hand."
+run = '''$d = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe\LocalState'; $f = Get-Item -LiteralPath (Join-Path $d 'plum.sqlite') -ErrorAction SilentlyContinue; if ($f) { 'Sticky Notes database: ' + $f.FullName; 'Size: ' + [math]::Round($f.Length / 1KB, 0) + ' KB, last written ' + $f.LastWriteTime; 'Close Sticky Notes before copying this file as a backup.' } elseif (Test-Path -LiteralPath $d) { 'The Sticky Notes data folder exists (' + $d + ') but no notes database was found in it yet.' } else { 'No Sticky Notes data was found for this account. The app may not be installed, or it has never been opened.' }'''
+via = "powershell"

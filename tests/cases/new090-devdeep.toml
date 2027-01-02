@@ -1,0 +1,146 @@
+# Cases for the devdeep group (0.9.0). Paths resolve against C:\\Work.
+
+[[case]]
+type = "scanners"
+id = "devdeep.scanners"
+line = "ps: $d = @(Get-PnpDevice -Class Image -PresentOnly -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No scanner or imaging device is connected now.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName -AutoSize }; Get-Service -Name StiSvc -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize"
+
+[[case]]
+type = "printer ink levels"
+id = "devdeep.printer-toner-alerts"
+line = "ps: $e = @{ 0 = 'Unknown'; 1 = 'Other'; 2 = 'No error'; 3 = 'Low paper'; 4 = 'No paper'; 5 = 'Low toner'; 6 = 'No toner'; 7 = 'Door open'; 8 = 'Jammed'; 9 = 'Offline'; 10 = 'Service requested'; 11 = 'Output bin full' }; Get-CimInstance Win32_Printer | Sort-Object Name | Select-Object Name, @{ Name = 'Alert'; Expression = { if ($null -ne $_.DetectedErrorState -and $e.ContainsKey([int]$_.DetectedErrorState)) { $e[[int]$_.DetectedErrorState] } else { 'Not reported' } } }, WorkOffline, Queued, JobCountSinceLastReset | Format-Table -AutoSize; 'Note: Windows does not report an ink or toner percentage for most printers. The alert above is what the driver tells Windows.'"
+
+[[case]]
+type = "cancel print jobs"
+id = "devdeep.cancel-print-jobs"
+line = "ps: $j = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); if ($j.Count -eq 0) { 'No documents are waiting to be printed, so nothing was cancelled.' } else { $j | ForEach-Object { Remove-PrintJob -PrinterName $_.PrinterName -ID $_.Id -ErrorAction SilentlyContinue }; $left = @(Get-Printer | ForEach-Object { Get-PrintJob -PrinterName $_.Name -ErrorAction SilentlyContinue }); 'Cancelled ' + ($j.Count - $left.Count) + ' of ' + $j.Count + ' waiting document(s). ' + $left.Count + ' still in the queues.' }"
+
+[[case]]
+type = "printers offline"
+id = "devdeep.printers-offline"
+line = "ps: $p = @(Get-CimInstance Win32_Printer | Where-Object { $_.WorkOffline -or $_.PrinterState -eq 7 }); if ($p.Count -eq 0) { 'No printer is marked offline. Every installed printer reports that it is reachable or idle.' } else { $p | Sort-Object Name | Format-Table Name, DriverName, PortName, WorkOffline -AutoSize }"
+
+[[case]]
+type = "camera fps"
+id = "devdeep.camera-frame-rate-info"
+line = "ps: $d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceClass -in 'Camera', 'Image' -and $_.DeviceName }); if ($d.Count -eq 0) { 'No camera driver is recorded on this PC.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, Manufacturer, DriverVersion, @{ Name = 'Date'; Expression = { if ($_.DriverDate) { $_.DriverDate.ToString('yyyy-MM-dd') } } } -AutoSize }; 'Windows does not report camera frame rates through WMI. Open the Camera app settings to see the video modes this camera offers.'"
+
+[[case]]
+type = "microphones list"
+id = "devdeep.microphones-list"
+line = "ps: $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Capture'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; if ($name) { $name } } }); if ($rows.Count -eq 0) { 'No active microphone or recording input was found on this PC.' } else { 'Active recording inputs:'; $rows | Sort-Object }"
+
+[[case]]
+type = "speakers list"
+id = "devdeep.speakers-list"
+line = "ps: $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; if ($name) { $name } } }); if ($rows.Count -eq 0) { 'No active speaker or playback output was found on this PC.' } else { 'Active playback outputs:'; $rows | Sort-Object }"
+
+[[case]]
+type = "bluetooth battery levels"
+id = "devdeep.bluetooth-battery-levels"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'BTHENUM*' -or $_.InstanceId -like 'BTHLE*' }); if ($d.Count -eq 0) { 'No Bluetooth peripheral is connected now. Connect the headset, mouse or keyboard and try again.' } else { $rows = @($d | ForEach-Object { $level = $null; try { $level = (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName '{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2' -ErrorAction Stop).Data } catch { }; [PSCustomObject]@{ Device = $_.FriendlyName; BatteryPercent = $level } } | Group-Object Device | ForEach-Object { $withLevel = @($_.Group | Where-Object { $null -ne $_.BatteryPercent }); [PSCustomObject]@{ Device = $_.Name; Battery = $(if ($withLevel.Count -gt 0) { [string]$withLevel[0].BatteryPercent + ' percent' } else { 'Not reported to Windows' }) } }); $rows | Sort-Object Device | Format-Table -AutoSize }"
+
+[[case]]
+type = "bluetooth device services"
+id = "devdeep.bluetooth-device-services"
+line = "ps: $s = @{ '00001101' = 'Serial Port'; '00001105' = 'OBEX Object Push'; '00001106' = 'OBEX File Transfer'; '00001108' = 'Headset'; '0000110a' = 'Audio Source'; '0000110b' = 'Audio Sink (music)'; '0000110c' = 'AVRCP Target'; '0000110e' = 'AVRCP Controller'; '0000111e' = 'Hands-Free'; '00001124' = 'Human Interface (keyboard/mouse)'; '00001200' = 'PnP Information'; '00001800' = 'Generic Access'; '00001801' = 'Generic Attribute'; '0000180a' = 'Device Information'; '0000180f' = 'Battery Service'; '00001812' = 'HID over GATT' }; $d = @(Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'BTHENUM*' }); if ($d.Count -eq 0) { 'No paired Bluetooth peripheral entries were found on this PC.' } else { $d | ForEach-Object { $code = $null; if ($_.InstanceId -match '\\{([0-9a-fA-F]{8})-[0-9a-fA-F-]{27}\\}') { $code = $Matches[1].ToLower() }; [PSCustomObject]@{ Device = $_.FriendlyName; Status = $_.Status; Service = $(if ($code -and $s.ContainsKey($code)) { $s[$code] } elseif ($code) { 'Service code ' + $code } else { 'Main device entry' }) } } | Sort-Object Device, Service | Format-Table -AutoSize }"
+
+[[case]]
+type = "usb selective suspend"
+id = "devdeep.usb-selective-suspend"
+line = "cmd: powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226"
+
+[[case]]
+type = "usb hubs"
+id = "devdeep.usb-hubs-power"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.InstanceId -like 'USB\\*' -and $_.FriendlyName -match 'hub' }); if ($d.Count -eq 0) { 'No USB hub was found among the connected devices.' } else { $d | Sort-Object FriendlyName | ForEach-Object { $p = Get-ItemProperty -Path ('HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\' + $_.InstanceId + '\\Device Parameters') -ErrorAction SilentlyContinue; [PSCustomObject]@{ Hub = $_.FriendlyName; Status = $_.Status; SelectiveSuspend = $p.SelectiveSuspendEnabled; AllowIdleSleep = $p.AllowIdleIrpInD3; EnhancedPower = $p.EnhancedPowerManagementEnabled } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "oldest drivers"
+id = "devdeep.oldest-drivers"
+line = "ps: Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName -and $_.DriverDate } | Sort-Object DriverDate | Select-Object -First 15 DeviceName, DeviceClass, DriverVersion, @{ Name = 'Date'; Expression = { $_.DriverDate.ToString('yyyy-MM-dd') } }, @{ Name = 'AgeYears'; Expression = { [math]::Round(((Get-Date) - $_.DriverDate).TotalDays / 365.25, 1) } }, DriverProviderName | Format-Table -AutoSize"
+
+[[case]]
+type = "unsigned drivers"
+id = "devdeep.unsigned-drivers"
+line = "ps: $d = @(Get-CimInstance Win32_PnPSignedDriver | Where-Object { $_.DeviceName -and $_.IsSigned -eq $false }); if ($d.Count -eq 0) { 'Every device driver Windows records is signed.' } else { $d | Sort-Object DeviceName | Format-Table DeviceName, DeviceClass, DriverVersion, InfName, DriverProviderName -AutoSize }"
+
+[[case]]
+type = "driver store size"
+id = "devdeep.driver-store-size"
+line = "ps: $root = Join-Path $env:SystemRoot 'System32\\DriverStore\\FileRepository'; $pkgs = @(Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue); $files = @(Get-ChildItem -Path $root -Recurse -File -ErrorAction SilentlyContinue); $bytes = ($files | Measure-Object -Property Length -Sum).Sum; [PSCustomObject]@{ 'Driver packages' = $pkgs.Count; 'Files' = $files.Count; 'Size GB' = [math]::Round($bytes / 1GB, 2); 'Folder' = $root } | Format-List"
+
+[[case]]
+type = "monitor colour depth"
+id = "devdeep.monitor-colour-depth"
+line = "ps: $d = @(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentBitsPerPixel }); if ($d.Count -eq 0) { 'Windows does not report a current colour depth for any display adapter on this PC.' } else { $d | Select-Object Name, @{ Name = 'Resolution'; Expression = { [string]$_.CurrentHorizontalResolution + ' x ' + $_.CurrentVerticalResolution } }, @{ Name = 'BitsPerPixel'; Expression = { $_.CurrentBitsPerPixel } }, @{ Name = 'Colours'; Expression = { $_.CurrentNumberOfColors } } | Format-Table -AutoSize }"
+
+[[case]]
+type = "display mode details"
+id = "devdeep.display-mode-details"
+line = "ps: Get-CimInstance Win32_VideoController | Select-Object Name, VideoModeDescription, CurrentRefreshRate, MinRefreshRate, MaxRefreshRate, CurrentNumberOfColors, VideoProcessor | Format-List"
+
+[[case]]
+type = "pen and touch status"
+id = "devdeep.pen-and-touch-status"
+line = "ps: $gate = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Wisp\\Touch' -Name TouchGate -ErrorAction SilentlyContinue).TouchGate; Write-Output ('Touch input for your account: ' + $(if ($gate -eq 1) { 'on' } elseif ($gate -eq 0) { 'off' } else { 'not recorded (Windows default is on)' })); $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'touch|pen|stylus|digitizer' }); if ($d.Count -eq 0) { 'No pen, touch screen or digitizer device is connected now.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }"
+
+[[case]]
+type = "touchpad settings"
+id = "devdeep.touchpad-settings"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'touchpad|precision' }); if ($d.Count -gt 0) { $d | Format-Table Status, Class, FriendlyName -AutoSize } else { 'No touchpad device was found by name among the connected devices.' }; $p = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\PrecisionTouchPad' -ErrorAction SilentlyContinue; if ($p) { 'Precision touchpad settings for your account (1 = on, 0 = off):'; $p.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | Sort-Object Name | ForEach-Object { $_.Name + ' = ' + $_.Value } } else { 'No precision touchpad settings are stored for your account. A maker touchpad driver keeps its settings in its own app.' }"
+
+[[case]]
+type = "hello fingerprint and face devices"
+id = "devdeep.hello-devices"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Class -eq 'Biometric' -or $_.FriendlyName -match 'infrared|\\bIR\\b|hello|fingerprint' }); if ($d.Count -eq 0) { 'No fingerprint reader or infrared face camera was found on this PC.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }; Get-Service -Name WbioSrvc -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize"
+
+[[case]]
+type = "smart card readers"
+id = "devdeep.smart-card-readers"
+line = "ps: $d = @(Get-PnpDevice -Class SmartCardReader -PresentOnly -ErrorAction SilentlyContinue); if ($d.Count -eq 0) { 'No smart card reader is connected now.' } else { $d | Sort-Object FriendlyName | Format-Table Status, FriendlyName -AutoSize }; Get-Service -Name SCardSvr -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize"
+
+[[case]]
+type = "nfc devices"
+id = "devdeep.nfc-devices"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'NFC|near field|proximity' }); if ($d.Count -eq 0) { 'No NFC or near field device was found on this PC. Most PCs do not have one.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }"
+
+[[case]]
+type = "location sensor and gps"
+id = "devdeep.location-sensor"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -match 'GPS|GNSS|location' }); if ($d.Count -eq 0) { 'No GPS, GNSS or location sensor device was found. This PC likely estimates location from Wi-Fi and its network address.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }; Get-Service -Name lfsvc -ErrorAction SilentlyContinue | Format-Table Name, DisplayName, Status, StartType -AutoSize"
+
+[[case]]
+type = "ambient light sensor"
+id = "devdeep.ambient-light-sensor"
+line = "ps: $d = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { $_.Class -eq 'Sensor' -or $_.FriendlyName -match 'ambient|light sensor|\\bALS\\b' }); if ($d.Count -eq 0) { 'No ambient light sensor or other sensor device was found on this PC.' } else { $d | Sort-Object Class, FriendlyName | Format-Table Status, Class, FriendlyName -AutoSize }"
+
+[[case]]
+type = "wake capable devices"
+id = "devdeep.wake-capable-devices"
+line = "cmd: powercfg /devicequery wake_programmable"
+
+[[case]]
+type = "usb wake status"
+id = "devdeep.usb-wake-status"
+line = "ps: $w = @(powercfg /devicequery wake_armed | Where-Object { $_ -and $_ -notmatch 'NONE' }); if ($w.Count -eq 0) { 'No device is currently allowed to wake this PC from sleep.' } else { $u = @($w | Where-Object { $_ -match 'USB|hub' }); if ($u.Count -eq 0) { 'No USB hub or USB-named device is allowed to wake this PC. Devices allowed to wake it:'; $w } else { 'USB devices allowed to wake this PC:'; $u; 'All devices allowed to wake this PC: ' + $w.Count } }"
+
+[[case]]
+type = "wake on lan status"
+id = "devdeep.wake-on-lan-status"
+line = "ps: $p = @(Get-NetAdapterAdvancedProperty -ErrorAction SilentlyContinue | Where-Object { $_.RegistryKeyword -match 'WakeOnMagicPacket|WakeOnPattern|PME' }); if ($p.Count -eq 0) { 'No network adapter driver on this PC exposes Wake on LAN properties to Windows. Check the BIOS or UEFI setup for a Wake on LAN option.' } else { $p | Sort-Object Name, DisplayName | Format-Table Name, DisplayName, DisplayValue -AutoSize }"
+
+[[case]]
+type = "network adapter power management"
+id = "devdeep.nic-power-management"
+line = "ps: $a = @(Get-NetAdapterPowerManagement -ErrorAction SilentlyContinue); if ($a.Count -eq 0) { 'Windows did not report power management settings for any network adapter.' } else { $a | Sort-Object Name | Format-Table Name, WakeOnMagicPacket, WakeOnPattern, DeviceSleepOnDisconnect -AutoSize }"
+
+[[case]]
+type = "spatial sound status"
+id = "devdeep.audio-enhancements"
+line = "ps: $base = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Render'; $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $state = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).DeviceState; if ($state -eq 1) { $props = Get-ItemProperty -Path ($_.PSPath + '\\Properties') -ErrorAction SilentlyContinue; $name = $null; if ($props) { $name = ($props.PSObject.Properties | Where-Object { $_.Name -like '*a45c254e*' } | Select-Object -First 1).Value }; [PSCustomObject]@{ PlaybackDevice = $name; EnhancementsRegistered = (Test-Path -Path ($_.PSPath + '\\FxProperties')) } } }); if ($rows.Count -eq 0) { 'No active playback device was found.' } else { $rows | Sort-Object PlaybackDevice | Format-Table -AutoSize }; $apps = @(Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Dolby|DTS|Sonic|Spatial' }); if ($apps.Count -eq 0) { 'No Dolby, DTS or Sonic spatial sound app is installed.' } else { 'Spatial sound apps installed:'; $apps | Sort-Object Name | Format-Table Name, Version -AutoSize }"
+
+[[case]]
+type = "turn off usb selective suspend"
+id = "devdeep.usb-selective-suspend-off"
+line = "admin: powershell -NoLogo -NoProfile -Command \"powercfg /setacvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0; powercfg /setdcvalueindex SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0; powercfg /setactive SCHEME_CURRENT; powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226\""

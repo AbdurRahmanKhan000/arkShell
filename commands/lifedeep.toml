@@ -1,0 +1,350 @@
+# Gaming, sharing and recovery. Draft staging file: every command is written entirely in this list.
+
+[group]
+id = "lifedeep"
+title = "Gaming, sharing and recovery"
+summary = "Gaming, phone and nearby sharing, recovery, Storage Sense and OneDrive."
+
+[[command]]
+id = "lifedeep.game-mode-status"
+name = "game mode status"
+summary = "Shows whether Windows Game Mode is on for your account, which reduces background activity while a game runs."
+usage = "game mode status"
+patterns = ["game mode status", "is game mode on", "game mode state", "check game mode"]
+examples = ["game mode status"]
+behind = "Reads AutoGameModeEnabled under HKCU\\Software\\Microsoft\\GameBar, the value Settings > Gaming > Game Mode writes. If the value has never been set, Windows uses its default, which is on."
+run = '''$v = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\GameBar' -ErrorAction SilentlyContinue).AutoGameModeEnabled; if ($null -eq $v) { 'Game Mode has not been set for your account, so the Windows default applies: on.' } elseif ($v -eq 1) { 'Game Mode is ON for your account.' } elseif ($v -eq 0) { 'Game Mode is OFF for your account.' } else { 'Game Mode value is ' + $v + ', which is not the usual 0 or 1. Check Settings > Gaming > Game Mode.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.toggle-game-mode"
+name = "toggle game mode"
+summary = "Switches Windows Game Mode off if it is on, and on if it is off, for your account."
+usage = "toggle game mode"
+patterns = ["toggle game mode", "switch game mode", "turn game mode on or off", "flip game mode"]
+examples = ["toggle game mode"]
+risk = "caution"
+warning = "This changes Game Mode for your account at once. Off means updates, notifications and background apps are no longer held back while you play."
+changes = true
+behind = "Writes AutoGameModeEnabled under HKCU\\Software\\Microsoft\\GameBar, the same value as Settings > Gaming > Game Mode. A value that was never set counts as the Windows default, on, so the first toggle switches it off. No administrator permission is needed because the setting belongs to your account."
+run = '''$k = 'HKCU:\Software\Microsoft\GameBar'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).AutoGameModeEnabled; $n = if ($v -eq 0) { 1 } else { 0 }; Set-ItemProperty -Path $k -Name AutoGameModeEnabled -Value $n -Type DWord; if ($n -eq 1) { 'Game Mode is now ON for your account.' } else { 'Game Mode is now OFF for your account.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.toggle-game-bar"
+name = "toggle game bar"
+summary = "Switches whether the Xbox button on a controller opens Xbox Game Bar, for your account."
+usage = "toggle game bar"
+patterns = ["toggle game bar", "toggle xbox game bar", "switch game bar", "game bar on or off"]
+examples = ["toggle game bar"]
+risk = "caution"
+warning = "This changes only whether the controller Xbox button opens Game Bar. Captures and background recording keep their own settings either way."
+changes = true
+behind = "Writes UseNexusForGameBarEnabled under HKCU\\Software\\Microsoft\\GameBar, the value behind Settings > Gaming > Xbox Game Bar. A value that was never set counts as on, so the first toggle switches the controller button off. Win+G is not changed."
+run = '''$k = 'HKCU:\Software\Microsoft\GameBar'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).UseNexusForGameBarEnabled; $n = if ($v -eq 0) { 1 } else { 0 }; Set-ItemProperty -Path $k -Name UseNexusForGameBarEnabled -Value $n -Type DWord; if ($n -eq 1) { 'The controller Xbox button will now open Xbox Game Bar.' } else { 'The controller Xbox button will no longer open Xbox Game Bar.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.game-captures-size"
+name = "game captures size"
+summary = "Shows how many game clips and screenshots are in the Captures folder and how much space they use."
+usage = "game captures size"
+patterns = ["game captures size", "captures folder size", "game clips size", "how big is captures folder", "xbox captures size"]
+examples = ["game captures size"]
+behind = "Measures the Captures folder inside your Videos folder, where Xbox Game Bar saves clips and screenshots by default, following the Videos folder if Windows has moved it. A Captures folder moved on its own in Game Bar settings is not followed, and nothing is deleted."
+run = '''$p = Join-Path ([Environment]::GetFolderPath('MyVideos')) 'Captures'; if (Test-Path -LiteralPath $p) { $f = @(Get-ChildItem -LiteralPath $p -Recurse -File -ErrorAction SilentlyContinue); $mb = [math]::Round((($f | Measure-Object Length -Sum).Sum) / 1MB, 1); [pscustomobject]@{ Folder = $p; Files = $f.Count; SizeMB = $mb; Newest = ($f | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime } | Format-List } else { 'No Captures folder was found at ' + $p + '. Game Bar creates it when the first clip or screenshot is saved.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.gpu-preferences"
+name = "gpu preferences"
+summary = "Lists the apps you have given a graphics preference, such as high performance or power saving, in Windows graphics settings."
+usage = "gpu preferences"
+patterns = ["gpu preferences", "graphics preferences", "app gpu preferences", "which apps use high performance gpu", "per app graphics settings"]
+examples = ["gpu preferences"]
+behind = "Reads the per-app values under HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences, written by Settings > System > Display > Graphics. In each setting GpuPreference 0 means let Windows decide, 1 is power saving and 2 is high performance. The global DirectXUserGlobalSettings value is left out because it is not an app."
+run = '''$k = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'; $p = Get-ItemProperty -Path $k -ErrorAction SilentlyContinue; if (-not $p) { 'No per-app GPU preferences are set for your account.' } else { $rows = @($p.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' -and $_.Name -ne 'DirectXUserGlobalSettings' } | ForEach-Object { [pscustomobject]@{ App = $_.Name; Setting = [string]$_.Value } }); if ($rows.Count -eq 0) { 'No per-app GPU preferences are set for your account.' } else { $rows | Format-Table -AutoSize } }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.variable-refresh-rate"
+name = "variable refresh rate"
+summary = "Shows whether Windows variable refresh rate for games is on for your account."
+usage = "variable refresh rate"
+patterns = ["variable refresh rate", "vrr status", "is variable refresh rate on", "variable refresh rate status"]
+examples = ["variable refresh rate"]
+behind = "Reads VRROptimizeEnable inside DirectXUserGlobalSettings under HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences, the value Settings > System > Display > Graphics > Advanced graphics settings writes. It is off by default and only does something with a VRR-capable monitor and driver; games with their own VRR support are not affected either way."
+run = '''$v = [string](Get-ItemProperty -Path 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' -ErrorAction SilentlyContinue).DirectXUserGlobalSettings; if ($v -match 'VRROptimizeEnable=1') { 'Variable refresh rate for games is ON for your account.' } elseif ($v -match 'VRROptimizeEnable=0') { 'Variable refresh rate for games is OFF for your account.' } else { 'Variable refresh rate has not been set for your account, so the Windows default applies: off.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.xbox-app-status"
+name = "xbox app status"
+summary = "Shows whether the Xbox app is installed on this PC, its version, and whether it is running now."
+usage = "xbox app status"
+patterns = ["xbox app status", "is xbox app installed", "xbox app version", "do i have xbox app"]
+examples = ["xbox app status"]
+behind = "Looks for the Microsoft.GamingApp package, the current Xbox app, and the older Microsoft.XboxApp package, with Get-AppxPackage, and checks for a running Xbox app process. Nothing is installed or opened."
+run = '''$pkgs = @(Get-AppxPackage -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue) + @(Get-AppxPackage -Name 'Microsoft.XboxApp' -ErrorAction SilentlyContinue); $running = [bool](Get-Process -Name 'XboxPcApp', 'GamingApp' -ErrorAction SilentlyContinue); if ($pkgs.Count -eq 0) { 'The Xbox app is not installed for your account.' } else { $pkgs | ForEach-Object { [pscustomobject]@{ Package = $_.Name; Version = $_.Version.ToString(); RunningNow = $running } } | Format-Table -AutoSize }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.phone-link-status"
+name = "phone link status"
+summary = "Shows whether Phone Link is installed for your account, its version, and whether it is running now."
+usage = "phone link status"
+patterns = ["phone link status", "is phone link installed", "phone link version", "your phone app status", "is my phone linked"]
+examples = ["phone link status"]
+behind = "Looks for the Microsoft.YourPhone package with Get-AppxPackage and checks for its YourPhone and PhoneExperienceHost processes. Installed and running does not prove a phone is linked and syncing; that state is shown inside Phone Link itself."
+run = '''$p = Get-AppxPackage -Name 'Microsoft.YourPhone' -ErrorAction SilentlyContinue; $running = [bool](Get-Process -Name 'YourPhone', 'PhoneExperienceHost' -ErrorAction SilentlyContinue); if (-not $p) { 'Phone Link is not installed for your account.' } else { [pscustomobject]@{ Package = $p.Name; Version = $p.Version.ToString(); RunningNow = $running } | Format-List; if (-not $running) { 'It is installed but not running. Open it with: open phone link' } }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.open-phone-link"
+name = "open phone link"
+summary = "Opens the Phone Link app, where a phone is linked and its photos, messages and notifications are shown."
+usage = "open phone link"
+patterns = ["open phone link", "phone link", "launch phone link", "open your phone app", "my phone app"]
+examples = ["open phone link"]
+changes = true
+behind = "Checks that the Microsoft.YourPhone package exists, then starts it through its AppsFolder address Microsoft.YourPhone_8wekyb3d8bbwe!App. If it is not installed, nothing is downloaded; it says so instead."
+run = '''$p = Get-AppxPackage -Name 'Microsoft.YourPhone' -ErrorAction SilentlyContinue; if ($p) { Start-Process 'explorer.exe' -ArgumentList 'shell:AppsFolder\Microsoft.YourPhone_8wekyb3d8bbwe!App'; 'Phone Link is opening.' } else { 'Phone Link is not installed for your account, so there is nothing to open. It can be installed from the Microsoft Store.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.nearby-sharing-status"
+name = "nearby sharing status"
+summary = "Shows whether nearby sharing is off, limited to your own devices, or open to everyone nearby."
+usage = "nearby sharing status"
+patterns = ["nearby sharing status", "is nearby sharing on", "nearby share status", "check nearby sharing"]
+examples = ["nearby sharing status"]
+behind = "Reads NearShareChannelUserAuthzPolicy under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CDP, the value Settings > System > Nearby sharing writes: 0 is off, 1 is my devices only and 2 is everyone nearby. If it has never been set, the Windows default is off. Bluetooth or Wi-Fi is still needed for an actual transfer."
+run = '''$v = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CDP' -ErrorAction SilentlyContinue).NearShareChannelUserAuthzPolicy; if ($null -eq $v) { 'Nearby sharing has not been set for your account, so the Windows default applies: off.' } elseif ($v -eq 0) { 'Nearby sharing is OFF.' } elseif ($v -eq 1) { 'Nearby sharing is ON for my devices only.' } elseif ($v -eq 2) { 'Nearby sharing is ON for everyone nearby. Your PC name is visible to nearby devices.' } else { 'Nearby sharing value is ' + $v + '. Check Settings > System > Nearby sharing for what Windows calls it.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.toggle-nearby-sharing"
+name = "toggle nearby sharing"
+summary = "Switches nearby sharing between off and my devices only, for your account."
+usage = "toggle nearby sharing"
+patterns = ["toggle nearby sharing", "switch nearby sharing", "nearby sharing on or off", "flip nearby sharing"]
+examples = ["toggle nearby sharing"]
+risk = "caution"
+warning = "Turning nearby sharing on makes this PC discoverable only to your own devices on the same Microsoft account, never to everyone nearby. Off stops nearby sharing."
+changes = true
+behind = "Writes NearShareChannelUserAuthzPolicy under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CDP and its SettingsPage subkey, the values Settings > System > Nearby sharing writes. On always means 1, my devices only; the everyone-nearby value 2 is never written by this command, and an existing 2 is switched off."
+run = '''$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CDP'; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).NearShareChannelUserAuthzPolicy; $n = if ($null -ne $v -and $v -ge 1) { 0 } else { 1 }; foreach ($key in @($k, ($k + '\SettingsPage'))) { if (-not (Test-Path -Path $key)) { New-Item -Path $key -Force | Out-Null }; Set-ItemProperty -Path $key -Name NearShareChannelUserAuthzPolicy -Value $n -Type DWord }; if ($n -eq 1) { 'Nearby sharing is now ON for my devices only.' } else { 'Nearby sharing is now OFF.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.miracast-support"
+name = "miracast support"
+summary = "Shows whether the Wi-Fi driver of this PC supports wireless display (Miracast) casting."
+usage = "miracast support"
+patterns = ["miracast support", "wireless display support", "can this pc cast", "does this pc support miracast", "cast support"]
+examples = ["miracast support"]
+behind = "Reads the driver report of `netsh wlan show drivers` and prints its wireless display and Wi-Fi Direct lines. This proves the driver claims support; it does not search for a TV or display nearby, and a PC with no Wi-Fi adapter reports that instead."
+run = '''$o = @(netsh wlan show drivers 2>$null); $lines = @($o | Where-Object { $_ -match 'Wireless Display|Wi-Fi Direct|802\.11' } | ForEach-Object { $_.Trim() }); if ($lines.Count -gt 0) { $lines } else { 'Windows reported no Wi-Fi driver lines, so wireless display support could not be read. This PC may have no Wi-Fi adapter, or the WLAN service is stopped.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.recovery-environment-status"
+name = "recovery environment status"
+summary = "Shows whether the Windows Recovery Environment is enabled and where its image is stored."
+usage = "recovery environment status"
+patterns = ["recovery environment status", "windows recovery environment", "winre status", "is recovery enabled", "reagentc info"]
+examples = ["recovery environment status"]
+risk = "caution"
+warning = "This only reads the recovery configuration, but Windows allows that for administrators alone, so an administrator window opens. Nothing is enabled, disabled or moved."
+admin = true
+behind = "Runs `reagentc /info` in an administrator window. A disabled recovery environment means startup repair, Reset this PC from recovery and the advanced startup menu may be unavailable until it is enabled again."
+run = "reagentc /info"
+
+[[command]]
+id = "lifedeep.reset-and-recovery-settings"
+name = "reset and recovery settings"
+summary = "Opens the Recovery page of Settings, which holds Reset this PC and the advanced startup restart used for startup repair."
+usage = "reset and recovery settings"
+patterns = ["reset and recovery settings", "reset this pc", "startup repair", "recovery settings", "advanced startup settings", "open recovery page"]
+examples = ["reset this pc", "startup repair"]
+risk = "caution"
+warning = "This only opens the Recovery page, but that page can reset Windows and its Restart now button closes every app at once. Read each screen before agreeing."
+changes = true
+behind = "Opens Settings at System > Recovery with `start ms-settings:recovery`. Reset this PC and Advanced startup are both on that page; startup repair itself runs from the blue advanced startup menu after the restart."
+run = "start ms-settings:recovery"
+
+[[command]]
+id = "lifedeep.safe-boot-status"
+name = "safe boot status"
+summary = "Shows whether safe boot is set on the current Windows boot entry, and which safe mode it would use."
+usage = "safe boot status"
+patterns = ["safe boot status", "is safe boot set", "safe mode boot status", "check safeboot"]
+examples = ["safe boot status"]
+risk = "caution"
+warning = "This only reads the boot configuration, but Windows allows that for administrators alone, so an administrator window opens. No boot setting is changed, so the next start is exactly as it was."
+admin = true
+behind = "Runs `bcdedit /enum {current}` in an administrator window and looks for a safeboot line on the current boot entry. No safeboot line means Windows starts normally; a line such as safeboot Minimal or Network means every start goes to that safe mode until the value is removed."
+run = '''$o = @(bcdedit /enum ('{' + 'current}')); $safe = @($o | Where-Object { $_ -match '^\s*safeboot\s' }); $desc = @($o | Where-Object { $_ -match '^\s*description\s' } | ForEach-Object { $_.Trim() }); $desc; if ($safe.Count -gt 0) { $safe | ForEach-Object { $_.Trim() }; 'Safe boot IS set on the current entry: Windows will start in that safe mode.' } else { 'Safe boot is not set on the current entry: Windows starts normally.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.schedule-memory-diagnostic"
+name = "schedule memory diagnostic"
+summary = "Opens Windows Memory Diagnostic so the memory test can be scheduled for the next start instead of running at once."
+usage = "schedule memory diagnostic"
+patterns = ["schedule memory diagnostic", "schedule memory test", "memory diagnostic next restart", "test memory on next restart"]
+examples = ["schedule memory diagnostic"]
+risk = "caution"
+warning = "This opens Windows Memory Diagnostic. Restart now there closes every app at once and the test runs for many minutes, so save your work first."
+changes = true
+behind = "Starts `mdsched.exe`. Windows asks for administrator permission, then offers Restart now or check for problems the next time the computer starts; the second choice is the schedule, and cancelling schedules nothing."
+run = "start mdsched"
+
+[[command]]
+id = "lifedeep.driver-verifier-status"
+name = "driver verifier status"
+summary = "Shows the Driver Verifier settings in force, or that no drivers are being verified."
+usage = "driver verifier status"
+patterns = ["driver verifier status", "verifier status", "is driver verifier on", "which drivers are verified"]
+examples = ["driver verifier status"]
+risk = "caution"
+warning = "This only queries Driver Verifier, but Windows allows that for administrators alone, so an administrator window opens. No driver is added to or removed from verification."
+admin = true
+behind = "Runs `verifier /querysettings` in an administrator window. Verifier left on for drivers can slow the PC and cause deliberate blue screens when a driver misbehaves, which is why knowing whether it is on matters after troubleshooting."
+run = "verifier /querysettings"
+
+[[command]]
+id = "lifedeep.reliability-history-count"
+name = "reliability history count"
+summary = "Counts the reliability records of the last 30 days, grouped by what reported them."
+usage = "reliability history count"
+patterns = ["reliability history count", "reliability records count", "how many reliability events", "stability records last month"]
+examples = ["reliability history count"]
+behind = "Counts Win32_ReliabilityRecords from the last 30 days, the records Reliability Monitor is built on, grouped by source. It is a count of recorded failures, installs and warnings, not the stability score itself; the day-by-day view is the existing reliability monitor command."
+run = '''$since = (Get-Date).AddDays(-30); $r = @(Get-CimInstance -ClassName Win32_ReliabilityRecords -ErrorAction SilentlyContinue | Where-Object { $_.TimeGenerated -ge $since }); if ($r.Count -eq 0) { 'No reliability records were found for the last 30 days.' } else { 'Reliability records in the last 30 days: ' + $r.Count; $r | Group-Object SourceName | Sort-Object Count -Descending | Select-Object Count, Name | Format-Table -AutoSize }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.problem-reports"
+name = "problem reports"
+summary = "Counts the Windows Error Reporting problem reports kept on this PC and lists the ten newest."
+usage = "problem reports"
+patterns = ["problem reports", "windows error reports", "wer reports", "crash reports kept", "how many problem reports"]
+examples = ["problem reports"]
+behind = "Looks in the ReportArchive and ReportQueue folders under ProgramData\\Microsoft\\Windows\\WER, where Windows Error Reporting keeps a folder per problem report. Reports Windows will not let your account read are skipped, so the count can be lower than the real total; nothing is opened or deleted."
+run = '''$base = Join-Path $env:ProgramData 'Microsoft\Windows\WER'; $rows = @(); foreach ($kind in @('ReportArchive', 'ReportQueue')) { $p = Join-Path $base $kind; if (Test-Path -LiteralPath $p) { $rows += @(Get-ChildItem -LiteralPath $p -Directory -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ Kind = $kind; Report = $_.Name; Date = $_.LastWriteTime } }) } }; if ($rows.Count -eq 0) { 'No readable problem reports were found in the Windows Error Reporting folders.' } else { 'Readable problem reports kept: ' + $rows.Count; $rows | Sort-Object Date -Descending | Select-Object -First 10 | Format-Table -AutoSize }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.run-troubleshooter"
+name = "run troubleshooter"
+summary = "Opens one Windows troubleshooter: network, audio, printer or windows update."
+usage = "run troubleshooter <network|audio|printer|windows update>"
+patterns = ["run troubleshooter {kind}", "troubleshoot {kind}", "open {kind} troubleshooter"]
+examples = ["run troubleshooter network", "run troubleshooter audio", "run troubleshooter printer", "run troubleshooter windows update"]
+risk = "caution"
+warning = "This opens the {kind} troubleshooter. It may offer fixes that reset settings or restart services; nothing is applied until you approve it there."
+changes = true
+behind = "Starts the classic diagnostic with `msdt.exe /id` and the matching package: NetworkDiagnosticsNetworkAdapter, AudioPlaybackDiagnostic, PrinterDiagnostic or WindowsUpdateDiagnostic. On newer Windows 11 builds Microsoft redirects some of these to the Get Help app, which then runs the same checks."
+run = '''$ids = @{ 'network' = 'NetworkDiagnosticsNetworkAdapter'; 'audio' = 'AudioPlaybackDiagnostic'; 'sound' = 'AudioPlaybackDiagnostic'; 'printer' = 'PrinterDiagnostic'; 'printing' = 'PrinterDiagnostic'; 'windows update' = 'WindowsUpdateDiagnostic'; 'update' = 'WindowsUpdateDiagnostic' }; $key = ({kind}).Trim().ToLowerInvariant(); if ($ids.ContainsKey($key)) { Start-Process 'msdt.exe' -ArgumentList '/id', $ids[$key]; 'The ' + $key + ' troubleshooter is opening.' } else { 'Choose one troubleshooter: network, audio, printer or windows update. For example: run troubleshooter network' }'''
+via = "powershell"
+slots = { kind = "text" }
+
+[[command]]
+id = "lifedeep.delivery-optimisation-peers"
+name = "delivery optimisation peers"
+summary = "Shows the current Delivery Optimisation jobs, how many peers each has and how much came from peers."
+usage = "delivery optimisation peers"
+patterns = ["delivery optimisation peers", "delivery optimization peers", "update peers", "how many update peers", "delivery optimisation status"]
+examples = ["delivery optimisation peers"]
+risk = "caution"
+warning = "This only reads Delivery Optimisation job status, but Windows allows that for administrators alone, so an administrator window opens. No download is started, paused or shared, and peer addresses are not printed."
+admin = true
+behind = "Runs `Get-DeliveryOptimizationStatus` in an administrator window and prints status, download mode, peer count and peer bytes per job. No jobs listed means nothing is downloading or cached for sharing right now, which is normal between updates."
+run = '''$j = @(Get-DeliveryOptimizationStatus -ErrorAction SilentlyContinue); if ($j.Count -eq 0) { 'No Delivery Optimisation jobs are active or cached right now.' } else { $j | Select-Object Status, DownloadMode, NumPeers, BytesFromPeers, BytesToPeers, PercentPeerCaching, TotalBytesDownloaded | Format-Table -AutoSize }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.storage-sense-status"
+name = "storage sense status"
+summary = "Shows whether Storage Sense automatic cleanup is on for your account and how often it is set to run."
+usage = "storage sense status"
+patterns = ["storage sense status", "is storage sense on", "storage sense schedule", "check storage sense"]
+examples = ["storage sense status"]
+behind = "Reads values 01 (on or off) and 2048 (run cadence) under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy, where Settings > System > Storage > Storage Sense stores them. If nothing is stored there, Windows defaults apply and this command says so instead of guessing."
+run = '''$p = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' -ErrorAction SilentlyContinue; if (-not $p -or $null -eq $p.'01') { 'Storage Sense has not been configured for your account, so the Windows default for this version applies. See Settings > System > Storage > Storage Sense.' } else { if ($p.'01' -eq 1) { 'Storage Sense is ON for your account.' } else { 'Storage Sense is OFF for your account.' }; switch ($p.'2048') { 1 { 'It is set to run every day.' } 7 { 'It is set to run every week.' } 30 { 'It is set to run every month.' } 0 { 'It is set to run during low free disk space.' } default { if ($null -ne $p.'2048') { 'Run cadence value: ' + $p.'2048' } } } }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.toggle-storage-sense"
+name = "toggle storage sense"
+summary = "Switches Storage Sense automatic cleanup off if it is on, and on if it is off, for your account."
+usage = "toggle storage sense"
+patterns = ["toggle storage sense", "switch storage sense", "storage sense on or off", "flip storage sense"]
+examples = ["toggle storage sense"]
+risk = "caution"
+warning = "Turning Storage Sense on lets Windows automatically delete temporary files and, at the ages set in its settings, Recycle Bin and Downloads files. Off stops that cleanup."
+changes = true
+behind = "Writes value 01 under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy, the same value as the Storage Sense switch in Settings. If it was never set, Windows 11 counts as on by default and Windows 10 as off, so the first toggle moves away from that default. No cleanup runs at the moment of toggling."
+run = '''$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; $v = (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue).'01'; $current = if ($null -ne $v) { $v } elseif ([Environment]::OSVersion.Version.Build -ge 22000) { 1 } else { 0 }; $n = if ($current -eq 1) { 0 } else { 1 }; Set-ItemProperty -Path $k -Name '01' -Value $n -Type DWord; if ($n -eq 1) { 'Storage Sense is now ON for your account.' } else { 'Storage Sense is now OFF for your account.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.run-storage-sense-now"
+name = "run storage sense now"
+summary = "Starts a Storage Sense cleanup now, using the cleanup ages already set in Storage Sense settings."
+usage = "run storage sense now"
+patterns = ["run storage sense now", "run storage sense", "storage sense cleanup now", "clean up with storage sense"]
+examples = ["run storage sense now"]
+risk = "critical"
+warning = "This runs Storage Sense cleanup now. Temporary files, and Recycle Bin and Downloads files older than the ages in its settings, are deleted for good."
+confirm_word = "CLEAN"
+changes = true
+behind = "Starts the StorageSense scheduled task under \\Microsoft\\Windows\\StorageSense, the same cleanup as the Run Storage Sense now button in Settings. It uses your existing Storage Sense settings unchanged and runs in the background, so the space freed is best checked afterwards on the Storage page."
+run = '''$t = Get-ScheduledTask -TaskPath '\Microsoft\Windows\StorageSense\' -TaskName 'StorageSense' -ErrorAction SilentlyContinue; if ($t) { Start-ScheduledTask -InputObject $t; 'Storage Sense cleanup has started in the background with your existing settings.' } else { 'The StorageSense scheduled task was not found on this PC, so nothing was cleaned. The Run now button is in Settings > System > Storage > Storage Sense.' }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.compact-os-status"
+name = "compact os status"
+summary = "Shows whether Windows itself is stored compressed by Compact OS on this PC."
+usage = "compact os status"
+patterns = ["compact os status", "is compact os on", "compactos status", "is windows compressed"]
+examples = ["compact os status"]
+behind = "Runs `compact.exe /CompactOS:query`, which reports whether the operating system is in the compact state. It only queries; Windows files are not compressed or uncompressed by this command."
+run = "compact.exe /CompactOS:query"
+
+[[command]]
+id = "lifedeep.shadow-storage-usage"
+name = "shadow storage usage"
+summary = "Shows how much space System Restore shadow copies use on each drive, and the maximum they may grow to."
+usage = "shadow storage usage"
+patterns = ["shadow storage usage", "system restore usage", "shadow copy storage", "how much space do restore points use", "restore point space"]
+examples = ["shadow storage usage"]
+risk = "caution"
+warning = "This only lists shadow copy storage, but Windows allows that for administrators alone, so an administrator window opens. No restore point is deleted and no limit is changed."
+admin = true
+behind = "Runs `vssadmin list shadowstorage` in an administrator window. Used, allocated and maximum space are shown per volume; no items listed usually means System Protection is off for every drive."
+run = "vssadmin list shadowstorage"
+
+[[command]]
+id = "lifedeep.file-history-backup-status"
+name = "file history backup status"
+summary = "Shows the File History service state, the backup target it is configured for, and its scheduled tasks."
+usage = "file history backup status"
+patterns = ["file history backup status", "backup schedule", "file history target", "when does file history run", "file history service status"]
+examples = ["file history backup status", "backup schedule"]
+behind = "Reads the fhsvc service state, the TargetURL in your File History Config1.xml under AppData\\Local\\Microsoft\\Windows\\FileHistory\\Configuration, and the tasks under \\Microsoft\\Windows\\FileHistory. A running service alone does not prove the last backup succeeded; the File History page shows the last run."
+run = '''$svc = Get-Service -Name fhsvc -ErrorAction SilentlyContinue; if ($svc) { 'File History service (fhsvc): ' + $svc.Status + ', start type ' + $svc.StartType } else { 'The File History service (fhsvc) was not found.' }; $cfg = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\FileHistory\Configuration\Config1.xml'; if (Test-Path -LiteralPath $cfg) { try { [xml]$x = Get-Content -LiteralPath $cfg -Raw; $node = $x.SelectSingleNode('//TargetURL'); if ($node -and $node.InnerText) { 'Configured backup target: ' + $node.InnerText } else { 'File History has a configuration file, but no target was found in it.' } } catch { 'The File History configuration file exists but could not be read as XML.' } } else { 'No File History configuration was found for your account, so it has probably never been set up.' }; $tasks = @(Get-ScheduledTask -TaskPath '\Microsoft\Windows\FileHistory\' -ErrorAction SilentlyContinue); if ($tasks.Count -gt 0) { $tasks | ForEach-Object { $info = $_ | Get-ScheduledTaskInfo -ErrorAction SilentlyContinue; [pscustomobject]@{ Task = $_.TaskName; State = $_.State; LastRun = $info.LastRunTime; NextRun = $info.NextRunTime } } | Format-Table -AutoSize }'''
+via = "powershell"
+
+[[command]]
+id = "lifedeep.onedrive-status"
+name = "onedrive status"
+summary = "Shows whether OneDrive is running and which account folders it is set up to sync on this PC."
+usage = "onedrive status"
+patterns = ["onedrive status", "onedrive folder", "sync status", "is onedrive running", "onedrive sync status", "where is my onedrive folder"]
+examples = ["onedrive status", "sync status"]
+behind = "Checks for the OneDrive process and reads each account folder under HKCU\\Software\\Microsoft\\OneDrive\\Accounts. Account e-mail addresses are deliberately not printed. Running with a folder set up does not prove every file has synced; per-file errors are shown by the OneDrive tray icon."
+run = '''$running = [bool](Get-Process -Name 'OneDrive' -ErrorAction SilentlyContinue); if ($running) { 'OneDrive is running.' } else { 'OneDrive is NOT running, so nothing is syncing right now.' }; $base = 'HKCU:\Software\Microsoft\OneDrive\Accounts'; $rows = @(); if (Test-Path -Path $base) { $rows = @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $folder = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).UserFolder; if ($folder) { [pscustomobject]@{ Account = $_.PSChildName; Folder = $folder; FolderExists = (Test-Path -LiteralPath $folder) } } }) }; if ($rows.Count -gt 0) { $rows | Format-Table -AutoSize } else { 'No OneDrive account folder is set up for your account.' }'''
+via = "powershell"

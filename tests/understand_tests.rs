@@ -52,9 +52,9 @@ fn there_are_exactly_the_planned_commands() {
     assert_eq!(count("power"), 8);
     // The groups written entirely in the lists.
     let listed = reg.commands.iter().filter(|c| c.run.is_some()).count();
-    assert_eq!(listed, 811);
-    assert_eq!(reg.commands.len(), 910);
-    assert_eq!(reg.groups.len(), 74);
+    assert_eq!(listed, 1068);
+    assert_eq!(reg.commands.len(), 1167);
+    assert_eq!(reg.groups.len(), 83);
 }
 
 #[test]
@@ -268,7 +268,8 @@ fn an_unfinished_command_offers_choices_or_shows_how_to_type_it() {
             "first lines",
             "top disk",
             "top handles",
-            "word frequency"
+            "word frequency",
+            "busiest remote addresses"
         ]
     );
     assert_eq!(
@@ -282,7 +283,8 @@ fn an_unfinished_command_offers_choices_or_shows_how_to_type_it() {
             "find text",
             "find process",
             "who uses port",
-            "search apps"
+            "search apps",
+            "settings search"
         ]
     );
     assert_eq!(
@@ -296,7 +298,8 @@ fn an_unfinished_command_offers_choices_or_shows_how_to_type_it() {
             "firewall remove rule",
             "user delete",
             "task delete",
-            "printer remove"
+            "printer remove",
+            "delete branch"
         ]
     );
     for (line, name) in [
@@ -468,4 +471,17 @@ fn tab_completion_covers_the_new_groups() {
     assert_eq!(done.line, "help maintenance ");
     let done = complete("help clust", 10, &source, false).expect("cluster group completes");
     assert_eq!(done.line, "help cluster ");
+    // 0.9.0 groups complete the same way, by command and by group.
+    let done = complete("check windows hea", 17, &source, false).expect("health completes");
+    assert!(
+        done.line.starts_with("check windows health"),
+        "{}",
+        done.line
+    );
+    let done = complete("who is lock", 11, &source, false).expect("locking completes");
+    assert!(done.line.starts_with("who is locking"), "{}", done.line);
+    let done = complete("help devfl", 10, &source, false).expect("devflow group completes");
+    assert_eq!(done.line, "help devflow ");
+    let done = complete("help netse", 10, &source, false).expect("netsec group completes");
+    assert_eq!(done.line, "help netsec ");
 }

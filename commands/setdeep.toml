@@ -1,0 +1,401 @@
+# Settings and accessibility: colour mode, pointer and keyboard behaviour, accessibility
+# tools and keys, privacy toggles, speech, formats, taskbar, Start and screen saver.
+# Every command here is written entirely in this list.
+
+[group]
+id = "setdeep"
+title = "Settings and accessibility"
+summary = "Colour, accessibility, privacy, language and taskbar settings."
+
+[[command]]
+id = "setdeep.windows-colour-mode"
+name = "windows colour mode"
+summary = "Shows whether Windows apps and the Windows shell itself are in light mode or dark mode, and whether transparency effects are on."
+usage = "windows colour mode"
+patterns = ["windows colour mode", "dark or light mode", "is dark mode on", "colour mode of windows"]
+examples = ["windows colour mode", "is dark mode on"]
+risk = "safe"
+changes = false
+behind = "Reads `AppsUseLightTheme`, `SystemUsesLightTheme` and `EnableTransparency` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize` in the registry. A value of 1 means light and 0 means dark. Nothing is changed."
+run = "$p = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -ErrorAction SilentlyContinue; function M($v) { if ($null -eq $v) { 'not recorded' } elseif ($v -eq 1) { 'light' } else { 'dark' } }; [pscustomobject]@{ 'Apps mode' = M $p.AppsUseLightTheme; 'Windows mode' = M $p.SystemUsesLightTheme; 'Transparency effects' = $(if ($null -eq $p.EnableTransparency) { 'not recorded' } elseif ($p.EnableTransparency -eq 1) { 'on' } else { 'off' }) } | Format-List"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.accent-colour"
+name = "accent colour"
+summary = "Shows the current Windows accent colour as a hex code and whether it is shown on Start and the taskbar and on title bars."
+usage = "accent colour"
+patterns = ["accent colour", "current accent colour", "accent color", "windows accent colour"]
+examples = ["accent colour"]
+risk = "safe"
+changes = false
+behind = "Reads `AccentColor` and `ColorPrevalence` under `HKCU\\Software\\Microsoft\\Windows\\DWM` and `ColorPrevalence` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize` in the registry, and prints the colour as red, green and blue hex. Nothing is changed."
+run = "$d = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\DWM' -ErrorAction SilentlyContinue; $p = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -ErrorAction SilentlyContinue; if ($null -eq $d.AccentColor) { 'Windows has not recorded an accent colour for your account. The Colors page of Settings shows the current choice.' } else { $v = $d.AccentColor -band 16777215; $hex = '#{0:X2}{1:X2}{2:X2}' -f ($v -band 255), (($v -shr 8) -band 255), (($v -shr 16) -band 255); [pscustomobject]@{ 'Accent colour' = $hex; 'On Start and taskbar' = $(if ($p.ColorPrevalence -eq 1) { 'shown' } else { 'not shown' }); 'On title bars' = $(if ($d.ColorPrevalence -eq 1) { 'shown' } else { 'not shown' }) } | Format-List }"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.transparency-effects"
+name = "transparency effects"
+summary = "Turns the transparency effects of Windows, such as the see-through taskbar and Start menu, on or off."
+usage = "transparency effects <on or off>"
+patterns = ["transparency effects {state}", "turn transparency {state}", "windows transparency {state}", "transparency in windows {state}"]
+examples = ["transparency effects off", "turn transparency on"]
+risk = "caution"
+warning = "This turns Windows transparency effects {state}, so the taskbar, Start and some windows become see-through or solid. It changes appearance only and can be reversed with the same command."
+changes = true
+behind = "Writes `EnableTransparency` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize` in the registry, 1 for on and 0 for off, the same value as the Transparency effects switch in Settings. A word other than on or off changes nothing."
+run = "$s = {state}; if ($s -eq 'on' -or $s -eq 'off') { Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' -Name EnableTransparency -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'Transparency effects are now ' + $s + '.' } else { 'Nothing was changed. Say on or off, for example: transparency effects off.' }"
+via = "powershell"
+slots = { state = "text" }
+
+[[command]]
+id = "setdeep.window-animations"
+name = "window animations"
+summary = "Turns the minimise and maximise window animation and the taskbar animation on or off."
+usage = "window animations <on or off>"
+patterns = ["window animations {state}", "turn window animations {state}", "animations in windows {state}", "minimise animation {state}"]
+examples = ["window animations off"]
+risk = "caution"
+warning = "This turns window and taskbar animations {state} for your account. Windows may feel faster or plainer, some apps keep their own animations, and the same command reverses it."
+changes = true
+behind = "Writes `MinAnimate` under `HKCU\\Control Panel\\Desktop\\WindowMetrics` and `TaskbarAnimations` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced` in the registry. Other visual effects are left alone, and a word other than on or off changes nothing."
+run = "$s = {state}; if ($s -eq 'on' -or $s -eq 'off') { $v = $(if ($s -eq 'on') { 1 } else { 0 }); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop\\WindowMetrics' -Name MinAnimate -Value ([string]$v); Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name TaskbarAnimations -Value $v; 'Window and taskbar animations are now ' + $s + '. Sign out and back in if a window still behaves the old way.' } else { 'Nothing was changed. Say on or off, for example: window animations off.' }"
+via = "powershell"
+slots = { state = "text" }
+
+[[command]]
+id = "setdeep.windows-text-size"
+name = "windows text size"
+summary = "Sets the accessibility text size of Windows as a percentage, from 100 to 225."
+usage = "windows text size <percent>"
+patterns = ["windows text size {percent}", "text size in windows {percent}", "accessibility text size {percent}", "windows text at {percent} percent"]
+examples = ["windows text size 125", "accessibility text size 150"]
+risk = "caution"
+warning = "This makes text across Windows and supporting apps {percent} percent of its normal size. Large values can push labels out of small windows, and 100 restores the normal size."
+changes = true
+behind = "Writes `TextScaleFactor` under `HKCU\\Software\\Microsoft\\Accessibility` in the registry, the value behind Accessibility, Text size in Settings, kept between 100 and 225. Some apps follow only after they are reopened or after the next sign-in."
+run = "$v = [Math]::Max(100, [Math]::Min(225, {percent})); Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Accessibility' -Name TextScaleFactor -Value $v; 'Windows text size is now ' + $v + ' percent. Reopen apps that still show the old size, or sign out and back in.'"
+via = "powershell"
+slots = { percent = "number" }
+
+[[command]]
+id = "setdeep.cursor-size"
+name = "cursor size"
+summary = "Sets the size of the mouse pointer from 1, the smallest, to 15, the largest."
+usage = "cursor size <1 to 15>"
+patterns = ["cursor size {size}", "mouse cursor size {size}", "pointer size {size}", "size of cursor {size}"]
+examples = ["cursor size 3", "pointer size 1"]
+risk = "caution"
+warning = "This changes the mouse pointer to size {size} of 15 for your account. A very large pointer can cover small buttons and text, and size 1 is the usual Windows size."
+changes = true
+behind = "Writes `CursorSize` under `HKCU\\Software\\Microsoft\\Accessibility` in the registry, the value behind Accessibility, Mouse pointer and touch in Settings, kept between 1 and 15. The pointer colour and shape are not changed."
+run = "$v = [Math]::Max(1, [Math]::Min(15, {size})); Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Accessibility' -Name CursorSize -Value $v; 'Mouse pointer size is now ' + $v + ' of 15. Sign out and back in if the pointer has not changed everywhere.'"
+via = "powershell"
+slots = { size = "number" }
+
+[[command]]
+id = "setdeep.mouse-pointer-speed"
+name = "mouse pointer speed"
+summary = "Sets how fast the mouse pointer moves, from 1, the slowest, to 20, the fastest. The usual Windows setting is 10."
+usage = "mouse pointer speed <1 to 20>"
+patterns = ["mouse pointer speed {speed}", "pointer speed {speed}", "mouse speed {speed}", "cursor speed {speed}"]
+examples = ["mouse pointer speed 12", "pointer speed 10"]
+risk = "caution"
+warning = "This sets the mouse pointer speed to {speed} of 20 for your account. High values make small buttons hard to hit, and 10 is the usual Windows setting to return to."
+changes = true
+behind = "Writes `MouseSensitivity` under `HKCU\\Control Panel\\Mouse` in the registry, the value behind the pointer speed slider in Settings, kept between 1 and 20. Windows applies the recorded value at sign-in."
+run = "$v = [Math]::Max(1, [Math]::Min(20, {speed})); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Mouse' -Name MouseSensitivity -Value ([string]$v); 'Mouse pointer speed is recorded as ' + $v + ' of 20. Sign out and back in for Windows to apply it everywhere.'"
+via = "powershell"
+slots = { speed = "number" }
+
+[[command]]
+id = "setdeep.pointer-precision"
+name = "pointer precision"
+summary = "Turns Enhance pointer precision, the mouse acceleration of Windows, on or off."
+usage = "pointer precision <on or off>"
+patterns = ["pointer precision {state}", "enhance pointer precision {state}", "mouse acceleration {state}", "pointer acceleration {state}"]
+examples = ["pointer precision off", "mouse acceleration on"]
+risk = "caution"
+warning = "This turns Enhance pointer precision {state}, so the pointer travels further the faster the mouse moves, or the same distance every time. Games and drawing can feel different."
+changes = true
+behind = "Writes `MouseSpeed`, `MouseThreshold1` and `MouseThreshold2` under `HKCU\\Control Panel\\Mouse` in the registry, the values behind the Enhance pointer precision box. Windows applies the recorded values at sign-in, and a word other than on or off changes nothing."
+run = "$s = {state}; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\\Control Panel\\Mouse'; if ($s -eq 'on') { Set-ItemProperty -Path $k -Name MouseSpeed -Value '1'; Set-ItemProperty -Path $k -Name MouseThreshold1 -Value '6'; Set-ItemProperty -Path $k -Name MouseThreshold2 -Value '10' } else { Set-ItemProperty -Path $k -Name MouseSpeed -Value '0'; Set-ItemProperty -Path $k -Name MouseThreshold1 -Value '0'; Set-ItemProperty -Path $k -Name MouseThreshold2 -Value '0' }; 'Enhance pointer precision is recorded as ' + $s + '. Sign out and back in for Windows to apply it.' } else { 'Nothing was changed. Say on or off, for example: pointer precision off.' }"
+via = "powershell"
+slots = { state = "text" }
+
+[[command]]
+id = "setdeep.mouse-scroll-lines"
+name = "mouse scroll lines"
+summary = "Sets how many lines one notch of the mouse wheel scrolls, from 1 to 100."
+usage = "mouse scroll lines <number>"
+patterns = ["mouse scroll lines {count}", "scroll lines {count}", "wheel scroll lines {count}", "lines per scroll {count}"]
+examples = ["mouse scroll lines 3", "scroll lines 5"]
+risk = "caution"
+warning = "This makes each notch of the mouse wheel scroll {count} lines in apps that follow the Windows setting. Large values jump through documents quickly, and 3 is the usual setting."
+changes = true
+behind = "Writes `WheelScrollLines` under `HKCU\\Control Panel\\Desktop` in the registry, the value behind the scrolling choice in Settings, kept between 1 and 100. Apps that read it only when they start need reopening."
+run = "$v = [Math]::Max(1, [Math]::Min(100, {count})); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Desktop' -Name WheelScrollLines -Value ([string]$v); 'One notch of the mouse wheel now scrolls ' + $v + ' lines in apps that follow Windows. Reopen an app that still scrolls the old way.'"
+via = "powershell"
+slots = { count = "number" }
+
+[[command]]
+id = "setdeep.keyboard-repeat-rate"
+name = "keyboard repeat rate"
+summary = "Sets how fast a held key repeats, from 0, the slowest, to 31, the fastest."
+usage = "keyboard repeat rate <0 to 31>"
+patterns = ["keyboard repeat rate {rate}", "key repeat rate {rate}", "repeat rate of keyboard {rate}", "held key speed {rate}"]
+examples = ["keyboard repeat rate 31", "key repeat rate 20"]
+risk = "caution"
+warning = "This sets the repeat rate of a held key to {rate} of 31. Fast rates can type extra letters when a key is held a moment too long, and the same command can lower it again."
+changes = true
+behind = "Writes `KeyboardSpeed` under `HKCU\\Control Panel\\Keyboard` in the registry, the value behind the Character repeat slider of the classic Keyboard window, kept between 0 and 31. Windows applies the recorded value at sign-in."
+run = "$v = [Math]::Max(0, [Math]::Min(31, {rate})); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Keyboard' -Name KeyboardSpeed -Value ([string]$v); 'Keyboard repeat rate is recorded as ' + $v + ' of 31. Sign out and back in for Windows to apply it.'"
+via = "powershell"
+slots = { rate = "number" }
+
+[[command]]
+id = "setdeep.keyboard-repeat-delay"
+name = "keyboard repeat delay"
+summary = "Sets how long a key must be held before it starts repeating, from 0, the shortest wait, to 3, the longest."
+usage = "keyboard repeat delay <0 to 3>"
+patterns = ["keyboard repeat delay {delay}", "key repeat delay {delay}", "repeat delay of keyboard {delay}", "held key delay {delay}"]
+examples = ["keyboard repeat delay 0", "key repeat delay 2"]
+risk = "caution"
+warning = "This sets the wait before a held key starts repeating to step {delay} of 0 to 3. Short waits repeat sooner than expected, and long waits make holding Backspace feel slow."
+changes = true
+behind = "Writes `KeyboardDelay` under `HKCU\\Control Panel\\Keyboard` in the registry, the value behind the Repeat delay slider of the classic Keyboard window, kept between 0 and 3. Windows applies the recorded value at sign-in."
+run = "$v = [Math]::Max(0, [Math]::Min(3, {delay})); Set-ItemProperty -Path 'HKCU:\\Control Panel\\Keyboard' -Name KeyboardDelay -Value ([string]$v); 'Keyboard repeat delay is recorded as step ' + $v + ' of 0 to 3. Sign out and back in for Windows to apply it.'"
+via = "powershell"
+slots = { delay = "number" }
+
+[[command]]
+id = "setdeep.accessibility-keys-status"
+name = "accessibility keys status"
+summary = "Shows whether Sticky Keys, Filter Keys, Toggle Keys and Mouse Keys are on or off."
+usage = "accessibility keys status"
+patterns = ["accessibility keys status", "sticky keys status", "are sticky keys on", "filter keys status"]
+examples = ["accessibility keys status", "are sticky keys on"]
+risk = "safe"
+changes = false
+behind = "Reads the `Flags` value under `HKCU\\Control Panel\\Accessibility` for StickyKeys, FilterKeys, ToggleKeys and MouseKeys in the registry; the lowest bit of each value is the on or off state. Nothing is changed."
+run = "function F($k) { $v = (Get-ItemProperty -Path ('HKCU:\\Control Panel\\Accessibility\\' + $k) -ErrorAction SilentlyContinue).Flags; if ($null -eq $v) { 'not recorded' } elseif (([int]$v) -band 1) { 'on' } else { 'off' } }; [pscustomobject]@{ 'Sticky Keys' = F 'StickyKeys'; 'Filter Keys' = F 'FilterKeys'; 'Toggle Keys' = F 'ToggleKeys'; 'Mouse Keys' = F 'MouseKeys' } | Format-List"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.magnifier"
+name = "magnifier"
+summary = "Starts Windows Magnifier, which enlarges part or all of the screen."
+usage = "magnifier"
+patterns = ["magnifier", "launch magnifier", "screen magnifier", "turn on magnifier"]
+examples = ["magnifier"]
+risk = "safe"
+changes = true
+behind = "Starts `Magnify.exe`, the Magnifier built into Windows, the same tool as the Windows logo key and plus sign. Close its window or press Windows, Escape to stop it. No setting is changed."
+run = "start magnify"
+via = "cmd"
+slots = {}
+
+[[command]]
+id = "setdeep.narrator"
+name = "narrator"
+summary = "Starts Narrator, the screen reader built into Windows, which reads the screen aloud."
+usage = "launch narrator"
+patterns = ["launch narrator", "screen reader narrator", "turn on narrator", "windows screen reader"]
+examples = ["launch narrator"]
+risk = "safe"
+changes = true
+behind = "Starts `narrator.exe`, the Narrator screen reader built into Windows. It begins speaking at once; close its window or press Caps Lock and Escape to stop it. No setting is changed."
+run = "start narrator"
+via = "cmd"
+slots = {}
+
+[[command]]
+id = "setdeep.high-contrast-status"
+name = "high contrast status"
+summary = "Shows whether a high contrast theme is on and the name of the theme file Windows has recorded."
+usage = "high contrast status"
+patterns = ["high contrast status", "is high contrast on", "contrast theme status", "windows high contrast"]
+examples = ["high contrast status", "is high contrast on"]
+risk = "safe"
+changes = false
+behind = "Reads the `Flags` value under `HKCU\\Control Panel\\Accessibility\\HighContrast`, where the lowest bit is the on or off state, and `CurrentTheme` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes` in the registry. Nothing is changed."
+run = "$v = (Get-ItemProperty -Path 'HKCU:\\Control Panel\\Accessibility\\HighContrast' -ErrorAction SilentlyContinue).Flags; $t = (Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes' -ErrorAction SilentlyContinue).CurrentTheme; [pscustomobject]@{ 'High contrast' = $(if ($null -eq $v) { 'not recorded' } elseif (([int]$v) -band 1) { 'on' } else { 'off' }); 'Recorded theme file' = $(if ($t) { Split-Path -Path $t -Leaf } else { 'not recorded' }) } | Format-List"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.colour-filters-status"
+name = "colour filters status"
+summary = "Shows whether a Windows colour filter is on and which filter is selected, such as greyscale or a colour blindness filter."
+usage = "colour filters status"
+patterns = ["colour filters status", "colour filter status", "is colour filter on", "status of colour filters"]
+examples = ["colour filters status"]
+risk = "safe"
+changes = false
+behind = "Reads `Active` and `FilterType` under `HKCU\\Software\\Microsoft\\ColorFiltering` in the registry, the values behind Accessibility, Color filters in Settings. Nothing is changed."
+run = "$c = Get-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\ColorFiltering' -ErrorAction SilentlyContinue; $names = @{ 0 = 'Greyscale'; 1 = 'Invert'; 2 = 'Greyscale inverted'; 3 = 'Red-green (green weak, deuteranopia)'; 4 = 'Red-green (red weak, protanopia)'; 5 = 'Blue-yellow (tritanopia)' }; $f = $(if ($null -eq $c.FilterType) { $null } else { $names[[int]$c.FilterType] }); [pscustomobject]@{ 'Colour filter' = $(if ($null -eq $c.Active) { 'not recorded' } elseif ($c.Active -eq 1) { 'on' } else { 'off' }); 'Selected filter' = $(if ($f) { $f } else { 'not recorded' }) } | Format-List"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.mono-audio"
+name = "mono audio"
+summary = "Turns mono audio on or off, combining the left and right channels into both ears."
+usage = "mono audio <on or off>"
+patterns = ["mono audio {state}", "turn mono audio {state}", "mono sound {state}", "single channel audio {state}"]
+examples = ["mono audio on", "mono sound off"]
+risk = "caution"
+warning = "This turns mono audio {state}, so both ears hear the same combined sound or separate left and right channels again. Music and videos already playing may need restarting."
+changes = true
+behind = "Writes `AccessibilityMonoMixState` under `HKCU\\Software\\Microsoft\\Multimedia\\Audio` in the registry, 1 for on and 0 for off, the value behind the Mono audio switch in Accessibility settings. A word other than on or off changes nothing."
+run = "$s = {state}; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\\Software\\Microsoft\\Multimedia\\Audio'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; Set-ItemProperty -Path $k -Name AccessibilityMonoMixState -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'Mono audio is now ' + $s + '. Restart anything already playing if it still sounds the old way.' } else { 'Nothing was changed. Say on or off, for example: mono audio on.' }"
+via = "powershell"
+slots = { state = "text" }
+
+[[command]]
+id = "setdeep.live-captions"
+name = "live captions"
+summary = "Starts Live Captions on Windows 11, which writes captions for speech playing on the PC."
+usage = "live captions"
+patterns = ["live captions", "launch live captions", "turn on live captions", "captions on screen"]
+examples = ["live captions"]
+risk = "safe"
+changes = true
+behind = "Starts `LiveCaptions.exe` from the System32 folder when it exists, which it does on Windows 11; on Windows 10 the command says so and starts nothing. The first run may offer to download the speech recognition files. No setting is changed."
+run = "$p = Join-Path $env:SystemRoot 'System32\\LiveCaptions.exe'; if (Test-Path -LiteralPath $p) { Start-Process -FilePath $p; 'Live Captions is starting. Its window shows captions for speech playing on this PC.' } else { 'Live Captions was not found on this PC. It is part of Windows 11 and is not present on Windows 10.' }"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.advertising-id"
+name = "advertising id"
+summary = "Turns the Windows advertising ID for your account on or off, the identifier apps can use for personalised ads."
+usage = "advertising id <on or off>"
+patterns = ["advertising id {state}", "turn advertising id {state}", "advertising identifier {state}", "personalised ads id {state}"]
+examples = ["advertising id off"]
+risk = "caution"
+warning = "This turns the advertising ID of your account {state}. Off stops apps using it for personalised ads, while on lets apps use it again; ads themselves do not disappear either way."
+changes = true
+behind = "Writes `Enabled` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo` in the registry, 1 for on and 0 for off, the value behind Privacy, General, Advertising ID in Settings. A word other than on or off changes nothing."
+run = "$s = {state}; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; Set-ItemProperty -Path $k -Name Enabled -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'The advertising ID for your account is now ' + $s + '.' } else { 'Nothing was changed. Say on or off, for example: advertising id off.' }"
+via = "powershell"
+slots = { state = "text" }
+
+[[command]]
+id = "setdeep.activity-history-status"
+name = "activity history status"
+summary = "Shows the policy values Windows has recorded for storing and sending your activity history."
+usage = "activity history status"
+patterns = ["activity history status", "windows activity history", "is activity history on", "activity history setting"]
+examples = ["activity history status"]
+risk = "safe"
+changes = false
+behind = "Reads `PublishUserActivities` and `UploadUserActivities` under `HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System` in the registry. When no policy value is recorded the command says so instead of guessing, because the account choice then decides. Nothing is changed."
+run = "$p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System' -ErrorAction SilentlyContinue; function A($v) { if ($null -eq $v) { 'no policy value recorded' } elseif ($v -eq 1) { 'allowed by policy' } else { 'blocked by policy' } }; [pscustomobject]@{ 'Storing activity history on this PC' = A $p.PublishUserActivities; 'Sending activity history to Microsoft' = A $p.UploadUserActivities } | Format-List"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.app-launch-tracking"
+name = "app launch tracking"
+summary = "Turns on or off the Windows tracking of app launches that improves Start and search results."
+usage = "app launch tracking <on or off>"
+patterns = ["app launch tracking {state}", "track app launches {state}", "windows app tracking {state}", "launch tracking for start {state}"]
+examples = ["app launch tracking off"]
+risk = "caution"
+warning = "This turns Windows app launch tracking {state}. Off means Start and search stop learning from the apps you open, so their suggestions may become less personal over time."
+changes = true
+behind = "Writes `Start_TrackProgs` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced` in the registry, 1 for on and 0 for off, the value behind Privacy, General, app launch tracking in Settings. A word other than on or off changes nothing."
+run = "$s = {state}; if ($s -eq 'on' -or $s -eq 'off') { Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name Start_TrackProgs -Value $(if ($s -eq 'on') { 1 } else { 0 }); 'App launch tracking is now ' + $s + '.' } else { 'Nothing was changed. Say on or off, for example: app launch tracking off.' }"
+via = "powershell"
+slots = { state = "text" }
+
+[[command]]
+id = "setdeep.location-access"
+name = "location access"
+summary = "Turns location access for apps on this PC on or off for your account."
+usage = "location access <on or off>"
+patterns = ["location access {state}", "turn location access {state}", "app location access {state}", "windows location {state}"]
+examples = ["location access off", "turn location access on"]
+risk = "caution"
+warning = "This turns location access for apps {state} for your account. Off can stop weather, maps and Find my device from knowing where the PC is, while on still respects each app choice."
+changes = true
+behind = "Writes `Value` as Allow or Deny under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location` in the registry, the account location switch behind Privacy, Location in Settings. Per-app choices are left alone, and a word other than on or off changes nothing."
+run = "$s = {state}; if ($s -eq 'on' -or $s -eq 'off') { $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location'; if (-not (Test-Path -Path $k)) { New-Item -Path $k -Force | Out-Null }; Set-ItemProperty -Path $k -Name Value -Value $(if ($s -eq 'on') { 'Allow' } else { 'Deny' }); 'Location access for apps is now ' + $s + ' for your account. Per-app choices in Settings still apply.' } else { 'Nothing was changed. Say on or off, for example: location access off.' }"
+via = "powershell"
+slots = { state = "text" }
+
+[[command]]
+id = "setdeep.diagnostics-level"
+name = "diagnostics level"
+summary = "Shows the diagnostic data level Windows has recorded for this PC, such as required or optional."
+usage = "diagnostics level"
+patterns = ["diagnostics level", "windows diagnostics level", "telemetry level", "diagnostic data level"]
+examples = ["diagnostics level"]
+risk = "safe"
+changes = false
+behind = "Reads `AllowTelemetry` and `MaxTelemetryAllowed` under `HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection` in the registry. When no value is recorded, the Windows edition default decides and the command says so. Nothing is changed."
+run = "$p = Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection' -ErrorAction SilentlyContinue; $names = @{ 0 = 'Security (enterprise editions only)'; 1 = 'Required (basic)'; 2 = 'Enhanced'; 3 = 'Optional (full)' }; $a = $(if ($null -eq $p.AllowTelemetry) { $null } else { $names[[int]$p.AllowTelemetry] }); $m = $(if ($null -eq $p.MaxTelemetryAllowed) { $null } else { $names[[int]$p.MaxTelemetryAllowed] }); [pscustomobject]@{ 'Recorded diagnostics level' = $(if ($a) { $a } else { 'no value recorded, edition default applies' }); 'Highest level allowed' = $(if ($m) { $m } else { 'no value recorded' }) } | Format-List"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.speech-voices"
+name = "speech voices"
+summary = "Lists the text-to-speech voices installed on this PC, with the gender, age and language code of each."
+usage = "speech voices"
+patterns = ["speech voices", "installed speech voices", "text to speech voices", "voices for narrator"]
+examples = ["speech voices"]
+risk = "safe"
+changes = false
+behind = "Reads the voice tokens under `HKLM\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens` and `HKLM\\SOFTWARE\\Microsoft\\Speech_OneCore\\Voices\\Tokens` in the registry and lists each voice once by name. Nothing is spoken and nothing is changed."
+run = "$rows = @(); foreach ($base in 'HKLM:\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens', 'HKLM:\\SOFTWARE\\Microsoft\\Speech_OneCore\\Voices\\Tokens') { $rows += @(Get-ChildItem -Path $base -ErrorAction SilentlyContinue | ForEach-Object { $a = Get-ItemProperty -Path ($_.PSPath + '\\Attributes') -ErrorAction SilentlyContinue; if ($a.Name) { [pscustomobject]@{ Voice = $a.Name; Gender = $a.Gender; Age = $a.Age; 'Language code' = $a.Language } } }) }; if ($rows.Count -eq 0) { 'No installed speech voices were found on this PC.' } else { $rows | Sort-Object Voice -Unique | Format-Table -AutoSize }"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.date-and-time-format"
+name = "date and time format"
+summary = "Shows the date and time patterns your account uses, the first day of the week, and how the current moment is written with them."
+usage = "windows date and time format"
+patterns = ["windows date and time format", "short date pattern", "regional date pattern", "clock format pattern"]
+examples = ["windows date and time format"]
+risk = "safe"
+changes = false
+behind = "Reads your culture with `Get-Culture`, which carries the short and long date and time patterns and the first day of the week, and prints the current date and time in those patterns. Nothing is changed."
+run = "$c = Get-Culture; $f = $c.DateTimeFormat; [pscustomobject]@{ 'Region format' = $c.Name; 'Short date pattern' = $f.ShortDatePattern; 'Long date pattern' = $f.LongDatePattern; 'Short time pattern' = $f.ShortTimePattern; 'Long time pattern' = $f.LongTimePattern; 'First day of week' = $f.FirstDayOfWeek; 'Today in short form' = (Get-Date).ToString($f.ShortDatePattern); 'Time now in short form' = (Get-Date).ToString($f.ShortTimePattern) } | Format-List"
+via = "powershell"
+slots = {}
+
+[[command]]
+id = "setdeep.start-menu-layout"
+name = "start menu layout"
+summary = "Sets the Windows 11 Start menu layout to the default balance, more pinned apps, or more recommendations."
+usage = "layout of start menu <default, pins or recommendations>"
+patterns = ["layout of start menu {layout}", "windows start menu layout {layout}", "choose start menu layout {layout}", "pinned area layout {layout}"]
+examples = ["layout of start menu pins", "windows start menu layout default"]
+risk = "caution"
+warning = "This changes the Start menu layout to {layout} on Windows 11, giving more room to pinned apps or to recommendations. Your pinned apps themselves are not removed."
+changes = true
+behind = "Writes `Start_Layout` under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced` in the registry, 0 for default, 1 for more pins and 2 for more recommendations, the value behind Personalization, Start, Layout in Windows 11. A word other than default, pins or recommendations changes nothing."
+run = "$s = {layout}; $map = @{ 'default' = 0; 'pins' = 1; 'recommendations' = 2 }; if ($map.ContainsKey($s)) { Set-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name Start_Layout -Value $map[$s]; 'Start menu layout is now ' + $s + ' on Windows 11. Sign out and back in if Start still shows the old layout.' } else { 'Nothing was changed. Say default, pins or recommendations, for example: layout of start menu pins.' }"
+via = "powershell"
+slots = { layout = "text" }
+
+[[command]]
+id = "setdeep.screen-saver-timeout"
+name = "screen saver timeout"
+summary = "Switches the screen saver on and sets how many idle minutes pass before it starts."
+usage = "screen saver timeout <minutes>"
+patterns = ["screen saver timeout {minutes}", "screen saver after {minutes} minutes", "screen saver wait {minutes} minutes", "idle minutes before screen saver {minutes}"]
+examples = ["screen saver timeout 10", "screen saver after 5 minutes"]
+risk = "caution"
+warning = "This switches the screen saver on after {minutes} idle minutes. It can interrupt reading or a paused video, and the saver picture and sign-in on resume are left as they are."
+changes = true
+behind = "Writes `ScreenSaveActive` as 1 and `ScreenSaveTimeOut` in seconds under `HKCU\\Control Panel\\Desktop` in the registry, kept between 1 and 1440 minutes. The chosen saver picture and whether sign-in is required on resume are not changed."
+run = "$v = [Math]::Max(1, [Math]::Min(1440, {minutes})); $k = 'HKCU:\\Control Panel\\Desktop'; Set-ItemProperty -Path $k -Name ScreenSaveActive -Value '1'; Set-ItemProperty -Path $k -Name ScreenSaveTimeOut -Value ([string]($v * 60)); 'The screen saver is on and starts after ' + $v + ' idle minutes.'"
+via = "powershell"
+slots = { minutes = "number" }

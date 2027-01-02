@@ -1,0 +1,456 @@
+# Files and text deep. Draft for 0.9.0 staging; not yet part of the tree.
+
+[group]
+id = "filedeep"
+title = "Files and text deep"
+summary = "Folder and file-name checks, text and data facts, transformed copies."
+
+[[command]]
+id = "filedeep.newest-in-each-subfolder"
+name = "newest in each subfolder"
+summary = "Shows the most recently changed file inside each immediate subfolder of a folder, searching below that subfolder too."
+usage = "newest in each subfolder of <folder>"
+patterns = ["newest in each subfolder of {folder}", "newest file in each subfolder of {folder}", "latest file per subfolder in {folder}", "newest per subfolder of {folder}"]
+examples = ["newest in each subfolder of Projects"]
+changes = false
+behind = "Lists the immediate subfolders with `Get-ChildItem -Directory`, then finds the newest file under each one by modified time. Files sitting directly in the named folder are not shown; for those use `newest files`. Nothing is changed."
+run = "$subs = @(Get-ChildItem -LiteralPath {folder} -Directory -Force -ErrorAction SilentlyContinue); if ($subs.Count -eq 0) { 'That folder has no subfolders.' } else { $subs | Sort-Object Name | ForEach-Object { $f = Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1; [pscustomobject]@{ Subfolder = $_.Name; Newest = if ($f) { $f.FullName } else { '(no files)' }; Changed = if ($f) { $f.LastWriteTime } else { $null }; Bytes = if ($f) { $f.Length } else { 0 } } } | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.files-without-extension"
+name = "files without extension"
+summary = "Lists files in a folder and its subfolders whose names carry no extension, such as README or LICENSE."
+usage = "files without extension in <folder>"
+patterns = ["files without extension in {folder}", "extensionless files in {folder}", "files with no extension in {folder}", "no extension files under {folder}"]
+examples = ["files without extension in Projects"]
+changes = false
+behind = "Lists files with `Get-ChildItem -Recurse` and keeps those with an empty extension. A dotfile such as `.gitignore` counts as having no extension. Nothing is changed."
+run = "$files = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.Extension -or ($_.Name.StartsWith('.') -and $_.Name.IndexOf('.', 1) -lt 0) }); if ($files.Count -eq 0) { 'Every file in that folder has an extension.' } else { $files | Sort-Object FullName | Select-Object FullName, Length, LastWriteTime | Format-Table -AutoSize; $files.Count.ToString() + ' file(s) without an extension.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.long-paths"
+name = "long paths"
+summary = "Lists files and folders whose full path is longer than the number of characters you give, longest first. Old Windows programs start failing near 260 characters."
+usage = "long paths over <number> characters in <folder>"
+patterns = ["long paths over {count} characters in {folder}", "paths longer than {count} characters in {folder}", "paths over {count} characters under {folder}", "long paths in {folder} over {count} characters"]
+examples = ["long paths over 200 characters in Projects"]
+changes = false
+behind = "Walks the folder tree with `Get-ChildItem -Recurse` and measures the length of each full path. The named folder itself is not measured. Nothing is changed."
+run = "if ({count} -lt 1) { 'Give a character count of at least 1.' } else { $items = @(Get-ChildItem -LiteralPath {folder} -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.FullName.Length -gt {count} }); if ($items.Count -eq 0) { 'No path in that folder is longer than {count} characters.' } else { $items | Sort-Object { $_.FullName.Length } -Descending | Select-Object @{ n = 'Characters'; e = { $_.FullName.Length } }, FullName | Format-Table -AutoSize; $items.Count.ToString() + ' path(s) longer than {count} characters.' } }"
+via = "powershell"
+slots = { count = "number", folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.long-file-names"
+name = "long file names"
+summary = "Lists files whose own name, without the folder part, is longer than the number of characters you give, longest first."
+usage = "long file names over <number> characters in <folder>"
+patterns = ["long file names over {count} characters in {folder}", "file names longer than {count} characters in {folder}", "names over {count} characters in {folder}", "long names in {folder} over {count} characters"]
+examples = ["long file names over 80 characters in Downloads"]
+changes = false
+behind = "Walks the folder tree with `Get-ChildItem -Recurse -File` and measures each file name including its extension. Folder names are not measured; for whole paths use `long paths`. Nothing is changed."
+run = "if ({count} -lt 1) { 'Give a character count of at least 1.' } else { $files = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name.Length -gt {count} }); if ($files.Count -eq 0) { 'No file name in that folder is longer than {count} characters.' } else { $files | Sort-Object { $_.Name.Length } -Descending | Select-Object @{ n = 'Characters'; e = { $_.Name.Length } }, Name, DirectoryName | Format-Table -AutoSize; $files.Count.ToString() + ' file name(s) longer than {count} characters.' } }"
+via = "powershell"
+slots = { count = "number", folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.problem-file-names"
+name = "problem file names"
+summary = "Lists files and folders whose names Windows or other systems handle badly: reserved names such as CON or AUX, and names ending in a dot or a space or starting with a space."
+usage = "problem file names in <folder>"
+patterns = ["problem file names in {folder}", "bad file names in {folder}", "reserved file names in {folder}", "file name problems in {folder}", "names windows dislikes in {folder}"]
+examples = ["problem file names in Projects"]
+changes = false
+behind = "Walks the folder tree and checks each name against the Windows reserved device names (CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9, with any extension) and for leading spaces and trailing dots or spaces, which Windows silently strips. Such names usually arrive from zip files or other systems. Nothing is renamed."
+run = "$reserved = @('CON','PRN','AUX','NUL') + (1..9 | ForEach-Object { 'COM' + $_ }) + (1..9 | ForEach-Object { 'LPT' + $_ }); $rows = @(Get-ChildItem -LiteralPath {folder} -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object { $issues = @(); $base = ($_.Name -split '\\.')[0].Trim().ToUpperInvariant(); if ($reserved -contains $base) { $issues += 'Reserved Windows name' }; if ($_.Name.StartsWith(' ')) { $issues += 'Starts with a space' }; if ($_.Name.EndsWith(' ')) { $issues += 'Ends with a space' }; if ($_.Name.EndsWith('.')) { $issues += 'Ends with a dot' }; if ($issues.Count -gt 0) { [pscustomobject]@{ Name = $_.Name; Problem = $issues -join '; '; FullName = $_.FullName } } }); if ($rows.Count -eq 0) { 'No problem names were found in that folder.' } else { $rows | Sort-Object FullName | Format-Table -AutoSize; $rows.Count.ToString() + ' problem name(s) found. Nothing was renamed.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.hidden-files"
+name = "hidden files"
+summary = "Lists files in a folder and its subfolders that carry the hidden mark, and says which of them are also marked as system files."
+usage = "hidden files in <folder>"
+patterns = ["hidden files in {folder}", "hidden files under {folder}", "files marked hidden in {folder}", "invisible files in {folder}"]
+examples = ["hidden files in Documents"]
+changes = false
+behind = "Walks the folder tree with `Get-ChildItem -Recurse -Force` and keeps files whose attributes include Hidden. Files inside hidden folders are included when they carry the mark themselves. Nothing is unhidden or changed."
+run = "$files = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Attributes -band [IO.FileAttributes]::Hidden }); if ($files.Count -eq 0) { 'No hidden files were found in that folder.' } else { $files | Sort-Object FullName | Select-Object FullName, Length, @{ n = 'System file'; e = { if ($_.Attributes -band [IO.FileAttributes]::System) { 'Yes' } else { 'No' } } } | Format-Table -AutoSize; $files.Count.ToString() + ' hidden file(s) found. Nothing was changed.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.same-name-files"
+name = "same name files"
+summary = "Lists file names that occur in more than one subfolder of a folder, with every place each name occurs. Content is not compared."
+usage = "same name files in <folder>"
+patterns = ["same name files in {folder}", "files with the same name in {folder}", "repeated file names in {folder}", "file names used more than once in {folder}"]
+examples = ["same name files in Projects"]
+changes = false
+behind = "Groups files by name with `Group-Object`, treating upper and lower case as the same as Windows does, and shows the groups with more than one file. For files whose content is identical use `duplicate files`. Nothing is changed."
+run = "$groups = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Group-Object Name | Where-Object { $_.Count -gt 1 }); if ($groups.Count -eq 0) { 'No file name occurs more than once in that folder.' } else { $groups | Sort-Object Name | ForEach-Object { $_.Group } | Select-Object Name, Length, LastWriteTime, DirectoryName | Format-Table -AutoSize; $groups.Count.ToString() + ' name(s) occur more than once.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.file-name-case-collisions"
+name = "file name case collisions"
+summary = "Finds names in the same folder that differ only by upper and lower case, such as Report.txt beside report.txt, which break when copied to Windows or checked out from git."
+usage = "file name case collisions in <folder>"
+patterns = ["file name case collisions in {folder}", "case collisions in {folder}", "names differing only by case in {folder}", "case only name clashes in {folder}"]
+examples = ["file name case collisions in Projects"]
+changes = false
+behind = "Groups the files and folders of each folder by their lower-case name and reports groups holding more than one exact spelling. Ordinary Windows folders prevent this, so finds usually come from case-sensitive folders, WSL or extracted archives. Nothing is renamed."
+run = "$groups = @(Get-ChildItem -LiteralPath {folder} -Recurse -Force -ErrorAction SilentlyContinue | Group-Object { $_.DirectoryName.ToLowerInvariant() + '|' + $_.Name.ToLowerInvariant() } | Where-Object { @($_.Group.Name | Sort-Object -Unique -CaseSensitive).Count -gt 1 }); if ($groups.Count -eq 0) { 'No names differ only by upper and lower case in that folder.' } else { $groups | ForEach-Object { $_.Group } | Sort-Object FullName | Select-Object Name, DirectoryName | Format-Table -AutoSize; $groups.Count.ToString() + ' case collision(s) found. Nothing was renamed.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.deepest-folders"
+name = "deepest folders"
+summary = "Lists the twenty most deeply nested folders below a folder, with how many levels down each one sits."
+usage = "deepest folders in <folder>"
+patterns = ["deepest folders in {folder}", "deepest subfolders of {folder}", "folder depth in {folder}", "most nested folders in {folder}"]
+examples = ["deepest folders in Projects"]
+changes = false
+behind = "Walks the folder tree with `Get-ChildItem -Directory -Recurse` and counts the levels of each folder below the one you named, which itself counts as level zero. Deep nesting is what makes paths grow long; pair this with `long paths`. Nothing is changed."
+run = "$root = (Get-Item -LiteralPath {folder} -Force).FullName.TrimEnd('\\'); $dirs = @(Get-ChildItem -LiteralPath {folder} -Directory -Recurse -Force -ErrorAction SilentlyContinue); if ($dirs.Count -eq 0) { 'That folder has no subfolders.' } else { $dirs | Select-Object @{ n = 'Levels down'; e = { ($_.FullName.Substring($root.Length).TrimStart('\\') -split '\\\\').Count } }, FullName | Sort-Object @{ e = 'Levels down'; Descending = $true }, FullName | Select-Object -First 20 | Format-Table -AutoSize }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.future-dated-files"
+name = "future dated files"
+summary = "Lists files in a folder and its subfolders whose modified time is more than five minutes in the future, a sign of a wrong clock or a bad copy."
+usage = "future dated files in <folder>"
+patterns = ["future dated files in {folder}", "files dated in the future in {folder}", "future files in {folder}", "files from the future in {folder}"]
+examples = ["future dated files in Downloads"]
+changes = false
+behind = "Walks the folder tree and keeps files whose modified time is ahead of the current time by more than five minutes, so small clock differences do not flood the list. Creation times are not checked. Nothing is changed; `set file date` can correct a date you know is wrong."
+run = "$limit = (Get-Date).AddMinutes(5); $files = @(Get-ChildItem -LiteralPath {folder} -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $limit }); if ($files.Count -eq 0) { 'No files in that folder are dated in the future.' } else { $files | Sort-Object LastWriteTime -Descending | Select-Object FullName, LastWriteTime, @{ n = 'Days ahead'; e = { [math]::Round(($_.LastWriteTime - (Get-Date)).TotalDays, 1) } } | Format-Table -AutoSize; $files.Count.ToString() + ' future-dated file(s) found. Nothing was changed.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.lowercase-rename-preview"
+name = "lowercase rename preview"
+summary = "Shows what renaming every file directly inside a folder to lower-case letters would do. It is a preview only: no file is renamed."
+usage = "lowercase rename preview in <folder>"
+patterns = ["lowercase rename preview in {folder}", "preview lowercase names in {folder}", "lower case rename preview of {folder}", "what would lowercase renaming do in {folder}"]
+examples = ["lowercase rename preview in Pictures"]
+changes = false
+behind = "Lists the files directly inside the folder whose names contain upper-case letters, extension included, with the lower-case name each would get. A name is marked as clashing when a different file already holds the lower-case spelling. Subfolders are not included and nothing is renamed."
+run = "$rows = @(Get-ChildItem -LiteralPath {folder} -File -Force | Where-Object { $_.Name -cne $_.Name.ToLowerInvariant() } | ForEach-Object { $new = $_.Name.ToLowerInvariant(); [pscustomobject]@{ 'Current name' = $_.Name; 'Name after renaming' = $new; Clash = if ($new -ine $_.Name -and (Test-Path -LiteralPath (Join-Path $_.DirectoryName $new))) { 'That name is taken' } else { 'None' } } }); if ($rows.Count -eq 0) { 'Every file name in that folder is already lower case.' } else { $rows | Format-Table -AutoSize; 'Preview only. Nothing was renamed.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.uppercase-rename-preview"
+name = "uppercase rename preview"
+summary = "Shows what renaming every file directly inside a folder to upper-case letters would do. It is a preview only: no file is renamed."
+usage = "uppercase rename preview in <folder>"
+patterns = ["uppercase rename preview in {folder}", "preview uppercase names in {folder}", "upper case rename preview of {folder}", "what would uppercase renaming do in {folder}"]
+examples = ["uppercase rename preview in Pictures"]
+changes = false
+behind = "Lists the files directly inside the folder whose names contain lower-case letters, extension included, with the upper-case name each would get. A name is marked as clashing when a different file already holds the upper-case spelling. Subfolders are not included and nothing is renamed."
+run = "$rows = @(Get-ChildItem -LiteralPath {folder} -File -Force | Where-Object { $_.Name -cne $_.Name.ToUpperInvariant() } | ForEach-Object { $new = $_.Name.ToUpperInvariant(); [pscustomobject]@{ 'Current name' = $_.Name; 'Name after renaming' = $new; Clash = if ($new -ine $_.Name -and (Test-Path -LiteralPath (Join-Path $_.DirectoryName $new))) { 'That name is taken' } else { 'None' } } }); if ($rows.Count -eq 0) { 'Every file name in that folder is already upper case.' } else { $rows | Format-Table -AutoSize; 'Preview only. Nothing was renamed.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The folder could not be read. Check that the name is a folder and that you have permission to open it."
+
+[[command]]
+id = "filedeep.add-prefix-to-file-names"
+name = "add prefix to file names"
+summary = "Adds the given text to the start of the name of every file directly inside a folder, skipping files that already start with it."
+usage = "add prefix <text> to file names in <folder>"
+patterns = ["add prefix {prefix} to file names in {folder}", "prefix file names in {folder} with {prefix}", "put {prefix} at the start of file names in {folder}", "prepend {prefix} to file names in {folder}"]
+examples = ["add prefix 2026- to file names in Pictures"]
+risk = "caution"
+warning = "This renames every file directly inside {folder} by adding the prefix. References to the old names will break and there is no undo; clashing names are skipped."
+changes = true
+behind = "Uses `Get-ChildItem` on the top level of the folder and `Rename-Item` for each file. The prefix is added exactly as typed, so include any separator such as a hyphen or underscore. A prefix containing characters that cannot appear in a file name is refused, and subfolders are not renamed."
+run = "$p = {prefix}; if ($p.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { 'The prefix contains a character that cannot be used in a file name. Nothing was renamed.' } else { $done = @(); $already = 0; $clash = 0; @(Get-ChildItem -LiteralPath {folder} -File -Force) | ForEach-Object { if ($_.Name.StartsWith($p)) { $already++ } elseif (Test-Path -LiteralPath (Join-Path $_.DirectoryName ($p + $_.Name))) { $clash++ } else { Rename-Item -LiteralPath $_.FullName -NewName ($p + $_.Name); $done += [pscustomobject]@{ 'Old name' = $_.Name; 'New name' = $p + $_.Name } } }; if ($done.Count -gt 0) { $done | Format-Table -AutoSize }; 'Renamed ' + $done.Count + ' file(s). Skipped ' + $already + ' already starting with the prefix and ' + $clash + ' whose new name was taken.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The renaming stopped partway. Some files may already carry the prefix; check the folder before running it again, as already-prefixed files are skipped."
+
+[[command]]
+id = "filedeep.add-suffix-to-file-names"
+name = "add suffix to file names"
+summary = "Adds the given text to the end of the name of every file directly inside a folder, just before its extension, skipping files that already end with it."
+usage = "add suffix <text> to file names in <folder>"
+patterns = ["add suffix {suffix} to file names in {folder}", "suffix file names in {folder} with {suffix}", "put {suffix} at the end of file names in {folder}", "append {suffix} to file names in {folder}"]
+examples = ["add suffix final to file names in Reports"]
+risk = "caution"
+warning = "This renames every file directly inside {folder} by adding the suffix before its extension. References to the old names will break and there is no undo."
+changes = true
+behind = "Uses `Get-ChildItem` on the top level of the folder and `Rename-Item` for each file, inserting the suffix between the name and its extension so `report.pdf` becomes `report-final.pdf`. A file with no extension, and a dotfile such as `.gitignore`, simply gains the suffix at the end. A suffix containing characters that cannot appear in a file name is refused, and subfolders are not renamed."
+run = "$s = {suffix}; if ($s.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { 'The suffix contains a character that cannot be used in a file name. Nothing was renamed.' } else { $done = @(); $already = 0; $clash = 0; @(Get-ChildItem -LiteralPath {folder} -File -Force) | ForEach-Object { $dotfile = $_.Name.StartsWith('.') -and $_.Name.IndexOf('.', 1) -lt 0; $stem = if ($dotfile -or -not $_.Extension) { $_.Name } else { $_.BaseName }; $ext = if ($dotfile) { '' } else { $_.Extension }; if ($stem.EndsWith($s)) { $already++ } elseif (Test-Path -LiteralPath (Join-Path $_.DirectoryName ($stem + $s + $ext))) { $clash++ } else { Rename-Item -LiteralPath $_.FullName -NewName ($stem + $s + $ext); $done += [pscustomobject]@{ 'Old name' = $_.Name; 'New name' = $stem + $s + $ext } } }; if ($done.Count -gt 0) { $done | Format-Table -AutoSize }; 'Renamed ' + $done.Count + ' file(s). Skipped ' + $already + ' already ending with the suffix and ' + $clash + ' whose new name was taken.' }"
+via = "powershell"
+slots = { folder = "existing" }
+fail = "The renaming stopped partway. Some files may already carry the suffix; check the folder before running it again, as already-suffixed files are skipped."
+
+[[command]]
+id = "filedeep.ip-addresses-in-file"
+name = "ip addresses in file"
+summary = "Lists every IPv4 address found in a text file, with how many times each one occurs."
+usage = "ip addresses in file <file>"
+patterns = ["ip addresses in file {file}", "ip addresses in {file}", "extract ip addresses from file {file}", "ipv4 addresses in file {file}", "addresses ip in file {file}"]
+examples = ["ip addresses in file server.log"]
+changes = false
+behind = "Reads the file and picks out text shaped like an IPv4 address with a regular expression, then rejects any whose four numbers exceed 255. Version numbers such as 1.2.3.4 look the same and are listed too. IPv6 addresses are not found. The file is not changed."
+run = "$t = Get-Content -Raw -LiteralPath {file}; $found = @([regex]::Matches([string]$t, '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b') | ForEach-Object { $_.Value } | Where-Object { @($_ -split '\\.' | Where-Object { [int]$_ -gt 255 }).Count -eq 0 }); if ($found.Count -eq 0) { 'No IP addresses were found in that file.' } else { $found | Group-Object | Sort-Object Count -Descending | Select-Object Count, @{ n = 'Address'; e = { $_.Name } } | Format-Table -AutoSize; $found.Count.ToString() + ' occurrence(s), ' + @($found | Sort-Object -Unique).Count + ' different address(es).' }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "filedeep.strings-in-file"
+name = "strings in file"
+summary = "Shows the readable text buried inside a binary file, such as a program or an unknown download, one run of characters per line."
+usage = "strings in file <file>"
+patterns = ["strings in file {file}", "strings of file {file}", "readable text in file {file}", "text inside binary file {file}", "extract strings from file {file}"]
+examples = ["strings in file setup.exe"]
+changes = false
+behind = "Reads the bytes and prints runs of at least four plain ASCII characters, the same idea as the Unix `strings` tool, showing the first 200 runs. Text stored as UTF-16, which many Windows programs use, is not shown, so an empty result does not prove a file holds no text. Files over 100 MB are refused. Nothing is run or changed."
+run = "$item = Get-Item -LiteralPath {file} -Force; if ($item.PSIsContainer) { 'That is a folder, not a file.' } elseif ($item.Length -gt 100MB) { 'That file is over 100 MB, so it was not read whole. Try a smaller file.' } else { $t = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($item.FullName)); $runs = @([regex]::Matches($t, '[ -~]{4,}') | ForEach-Object { $_.Value }); if ($runs.Count -eq 0) { 'No readable ASCII text of four or more characters was found.' } else { $runs | Select-Object -First 200; 'Showing ' + [math]::Min(200, $runs.Count) + ' of ' + $runs.Count + ' readable run(s).' } }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. It may be open in another program or you may not have permission to open it."
+
+[[command]]
+id = "filedeep.log-level-counts"
+name = "log level counts"
+summary = "Counts how often each severity word - fatal, error, warn, info, debug, trace - appears in a log file."
+usage = "log level counts of <file>"
+patterns = ["log level counts of {file}", "log levels in {file}", "error and warning counts in {file}", "severity counts of {file}", "how many errors in log {file}"]
+examples = ["log level counts of server.log"]
+changes = false
+behind = "Reads the file and counts whole-word occurrences of each severity level without regard to case, treating WARNING as WARN. A severity word inside an ordinary message counts too, so read the figures as a guide to where the trouble is. The file is not changed."
+run = "$t = [string](Get-Content -Raw -LiteralPath {file}); $levels = @('FATAL','ERROR','WARN','INFO','DEBUG','TRACE'); $rows = foreach ($level in $levels) { $pattern = if ($level -eq 'WARN') { '\\bWARN(?:ING)?\\b' } else { '\\b' + $level + '\\b' }; [pscustomobject]@{ Level = $level; Times = [regex]::Matches($t, $pattern, 'IgnoreCase').Count } }; $rows | Format-Table -AutoSize"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "filedeep.markdown-table-of-contents"
+name = "markdown table of contents"
+summary = "Builds a ready-to-paste table of contents with anchor links from the headings of a markdown file. The file itself is not changed."
+usage = "markdown table of contents of <file>"
+patterns = ["markdown table of contents of {file}", "table of contents for markdown {file}", "markdown toc of {file}", "contents list for markdown {file}", "anchor links for markdown {file}"]
+examples = ["markdown table of contents of README.md"]
+changes = false
+behind = "Reads the headings outside fenced code blocks and writes a nested bullet list whose links use GitHub-style anchors: lower case, punctuation removed, spaces turned into hyphens, and repeated headings numbered. Paste the result into the document where the contents belong."
+run = "$seen = @{}; $inFence = $false; $rows = @(Get-Content -LiteralPath {file} | ForEach-Object { if ($_ -match '^\\s*(```|~~~)') { $inFence = -not $inFence } elseif (-not $inFence -and $_ -match '^\\s{0,3}(#{1,6})\\s+(.+?)\\s*#*\\s*$') { $level = $matches[1].Length; $title = ($matches[2] -replace '[`*_~]', '').Trim(); $anchor = (($title.ToLowerInvariant() -replace '[^a-z0-9\\s-]', '') -replace '\\s+', '-').Trim('-'); if ($seen.ContainsKey($anchor)) { $seen[$anchor]++; $anchor = $anchor + '-' + $seen[$anchor] } else { $seen[$anchor] = 0 }; ('  ' * ($level - 1)) + '- [' + $title + '](#' + $anchor + ')' } }); if ($rows.Count -eq 0) { 'No markdown headings were found in that file.' } else { $rows }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "filedeep.reading-ease"
+name = "reading ease"
+summary = "Scores how easy a text file is to read, with the school grade level it asks for. Higher ease scores mean plainer writing."
+usage = "reading ease of <file>"
+patterns = ["reading ease of {file}", "reading ease score of {file}", "how easy to read is {file}", "flesch score of {file}", "grade level of {file}"]
+examples = ["reading ease of essay.txt"]
+changes = false
+behind = "Applies the Flesch reading ease and Flesch-Kincaid grade formulas to the words, sentences and estimated syllables of the file. The estimate suits English prose; code, lists and abbreviations such as `e.g.` skew it. The file is not changed."
+run = "$t = [string](Get-Content -Raw -LiteralPath {file}); $words = @([regex]::Matches($t, '[A-Za-z]+') | ForEach-Object { $_.Value }); $sentences = [regex]::Matches($t, '[.!?]+(?=\\s|$)').Count; if ($words.Count -eq 0) { 'No words were found in that file.' } elseif ($sentences -eq 0) { 'No sentence endings were found, so the score cannot be worked out.' } else { $syllables = 0; foreach ($w in $words) { $v = [regex]::Matches($w.ToLowerInvariant(), '[aeiouy]+').Count; if ($w -match '[^aeiouy]e$' -and $v -gt 1) { $v-- }; $syllables += [math]::Max(1, $v) }; $perSentence = $words.Count / $sentences; $perWord = $syllables / $words.Count; $ease = [math]::Round(206.835 - 1.015 * $perSentence - 84.6 * $perWord); $grade = [math]::Round(0.39 * $perSentence + 11.8 * $perWord - 15.59, 1); $band = if ($ease -ge 80) { 'Easy, plain English' } elseif ($ease -ge 60) { 'Standard, easily understood' } elseif ($ease -ge 50) { 'Fairly difficult' } elseif ($ease -ge 30) { 'Difficult, academic style' } else { 'Very difficult' }; [pscustomobject]@{ Words = $words.Count; Sentences = $sentences; 'Reading ease (0-100)' = $ease; Verdict = $band; 'Grade level' = $grade } | Format-List }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "filedeep.file-age"
+name = "file age"
+summary = "Shows how many days ago a file was created, last changed and last opened, and the gap between creation and the last change."
+usage = "file age of <file>"
+patterns = ["file age of {file}", "age of file {file}", "how old is file {file}", "days since file {file} changed", "created and modified gap of {file}"]
+examples = ["file age of report.pdf"]
+changes = false
+behind = "Reads the three times Windows stores for the file and measures each against the current time. A file copied from elsewhere keeps its modified time but gains a fresh creation time, so a modified time older than the creation time points to a copy or a restored backup. Nothing is changed."
+run = "$item = Get-Item -LiteralPath {file} -Force; $now = Get-Date; [pscustomobject]@{ File = $item.FullName; Created = $item.CreationTime; 'Created days ago' = [math]::Round(($now - $item.CreationTime).TotalDays, 1); 'Last changed' = $item.LastWriteTime; 'Changed days ago' = [math]::Round(($now - $item.LastWriteTime).TotalDays, 1); 'Last opened' = $item.LastAccessTime; 'Opened days ago' = [math]::Round(($now - $item.LastAccessTime).TotalDays, 1); 'Days from creation to last change' = [math]::Round(($item.LastWriteTime - $item.CreationTime).TotalDays, 1) } | Format-List; if ($item.LastWriteTime -lt $item.CreationTime) { 'The last change is older than the creation time, which usually means the file was copied or restored here.' }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that the name is correct and that you have permission to open it."
+
+[[command]]
+id = "filedeep.csv-delimiter"
+name = "csv delimiter"
+summary = "Works out which character separates the fields of a CSV file - comma, semicolon, tab or pipe - by checking the first lines."
+usage = "csv delimiter of <file>"
+patterns = ["csv delimiter of {file}", "csv separator of {file}", "delimiter of csv {file}", "what separates fields in {file}", "csv dialect of {file}"]
+examples = ["csv delimiter of export.csv"]
+changes = false
+behind = "Counts commas, semicolons, tabs and pipes in the first twenty non-empty lines and favours the character that appears the same number of times on every line. Separators inside quoted fields are counted too, so a file full of quoted commas can mislead it. The file is not changed."
+run = "$lines = @(Get-Content -LiteralPath {file} -TotalCount 40 | Where-Object { $_.Trim() } | Select-Object -First 20); if ($lines.Count -eq 0) { 'That file is empty.' } else { $candidates = @([pscustomobject]@{ Name = 'Comma'; Char = ',' }, [pscustomobject]@{ Name = 'Semicolon'; Char = ';' }, [pscustomobject]@{ Name = 'Tab'; Char = [char]9 }, [pscustomobject]@{ Name = 'Pipe'; Char = '|' }); $rows = foreach ($c in $candidates) { $counts = @($lines | ForEach-Object { [regex]::Matches($_, [regex]::Escape($c.Char)).Count }); $min = ($counts | Measure-Object -Minimum).Minimum; $max = ($counts | Measure-Object -Maximum).Maximum; [pscustomobject]@{ Separator = $c.Name; 'On first line' = $counts[0]; 'Same on every line' = if ($min -eq $max) { 'Yes' } else { 'No' }; 'Fields per row' = if ($min -gt 0 -and $min -eq $max) { $min + 1 } else { '-' }; Score = if ($min -gt 0 -and $min -eq $max) { 100 + $min } elseif ($min -gt 0) { $min } else { 0 } } }; $rows | Sort-Object Score -Descending | Select-Object Separator, 'On first line', 'Same on every line', 'Fields per row' | Format-Table -AutoSize; $best = $rows | Sort-Object Score -Descending | Select-Object -First 1; if ($best.Score -eq 0) { 'No separator was found; the file may hold a single column.' } else { 'Most likely separator: ' + $best.Separator } }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "filedeep.csv-column-types"
+name = "csv column types"
+summary = "Reports what kind of values each column of a CSV file holds - numbers, dates, true/false or text - with blank and distinct counts."
+usage = "csv column types of <file>"
+patterns = ["csv column types of {file}", "csv types of {file}", "column types in csv {file}", "what type is each column of {file}", "csv profile of {file}"]
+examples = ["csv column types of customers.csv"]
+changes = false
+behind = "Reads the file with `Import-Csv`, so it assumes comma separation; check with `csv delimiter` first when unsure. Each value is tested as a number, then as a date, then as true/false, and otherwise counted as text. Codes with leading zeros look like numbers here. The file is not changed."
+run = "$rows = @(Import-Csv -LiteralPath {file}); if ($rows.Count -eq 0) { 'That CSV file has no data rows.' } else { $report = foreach ($name in $rows[0].PSObject.Properties.Name) { $values = @($rows | ForEach-Object { $_.$name }); $blank = @($values | Where-Object { -not $_ -or -not $_.Trim() }).Count; $kinds = @{ Number = 0; Date = 0; 'True/false' = 0; Text = 0 }; foreach ($v in $values) { if ($v -and $v.Trim()) { $num = 0.0; $dt = [datetime]::MinValue; if ([double]::TryParse($v.Trim(), [Globalization.NumberStyles]::Any, [Globalization.CultureInfo]::InvariantCulture, [ref]$num)) { $kinds.Number++ } elseif ([datetime]::TryParse($v.Trim(), [ref]$dt)) { $kinds.Date++ } elseif ($v.Trim() -match '^(true|false|yes|no)$') { $kinds['True/false']++ } else { $kinds.Text++ } } }; $main = $kinds.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1; [pscustomobject]@{ Column = $name; 'Main type' = if ($main.Value -gt 0) { $main.Key } else { 'All blank' }; Numbers = $kinds.Number; Dates = $kinds.Date; 'True/false' = $kinds['True/false']; Text = $kinds.Text; Blank = $blank; Distinct = @($values | Sort-Object -Unique).Count } }; $report | Format-Table -AutoSize; 'Rows: ' + $rows.Count }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read as CSV. Check that the first line holds column names and that commas separate the fields."
+
+[[command]]
+id = "filedeep.csv-duplicate-rows"
+name = "csv duplicate rows"
+summary = "Finds rows of a CSV file that occur more than once with every column the same, and shows how many spare copies there are."
+usage = "csv duplicate rows of <file>"
+patterns = ["csv duplicate rows of {file}", "duplicate rows in csv {file}", "repeated rows in {file}", "csv repeated rows of {file}", "which rows repeat in csv {file}"]
+examples = ["csv duplicate rows of customers.csv"]
+changes = false
+behind = "Reads the file with `Import-Csv` and groups rows by all of their values together, treating upper and lower case as different. Only exact copies count; rows that differ in one column are not duplicates. The file is not changed."
+run = "$rows = @(Import-Csv -LiteralPath {file}); if ($rows.Count -eq 0) { 'That CSV file has no data rows.' } else { $names = $rows[0].PSObject.Properties.Name; $groups = @($rows | Group-Object -CaseSensitive { $row = $_; ($names | ForEach-Object { $row.$_ }) -join [char]31 } | Where-Object { $_.Count -gt 1 }); if ($groups.Count -eq 0) { 'No row occurs more than once in that file.' } else { $groups | Sort-Object Count -Descending | ForEach-Object { $g = $_; [pscustomobject]@{ Times = $g.Count; Row = (($names | ForEach-Object { $g.Group[0].$_ }) -join ' | ') } } | Format-Table -AutoSize -Wrap; $extra = ($groups | ForEach-Object { $_.Count - 1 } | Measure-Object -Sum).Sum; $groups.Count.ToString() + ' duplicated row(s), ' + $extra + ' spare copie(s) beyond the first of each. Nothing was changed.' } }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read as CSV. Check that the first line holds column names and that commas separate the fields."
+
+[[command]]
+id = "filedeep.json-depth"
+name = "json depth"
+summary = "Measures how deeply a JSON file nests objects and lists inside each other, and counts how many of each it holds."
+usage = "json depth of <file>"
+patterns = ["json depth of {file}", "json nesting of {file}", "how deep is json {file}", "json structure depth of {file}", "json object count of {file}"]
+examples = ["json depth of package.json"]
+changes = false
+behind = "Reads the file with `ConvertFrom-Json` and walks every value. Depth counts nested objects and lists, so a single top-level object is depth 1 and a lone value is depth 0. Very deep files are the ones other tools refuse or truncate. The file is not changed."
+run = "$o = Get-Content -Raw -Encoding UTF8 -LiteralPath {file} | ConvertFrom-Json; function Test-Container($x) { return ($x -is [array] -or $x -is [pscustomobject]) }; $objects = 0; $lists = 0; $values = 0; $deepest = 0; $stack = New-Object System.Collections.ArrayList; [void]$stack.Add(@{ V = $o; D = if (Test-Container $o) { 1 } else { 0 } }); while ($stack.Count -gt 0) { $item = $stack[$stack.Count - 1]; $stack.RemoveAt($stack.Count - 1); $v = $item.V; if ($v -is [array]) { $lists++; if ($item.D -gt $deepest) { $deepest = $item.D }; foreach ($child in $v) { [void]$stack.Add(@{ V = $child; D = if (Test-Container $child) { $item.D + 1 } else { $item.D } }) } } elseif ($v -is [pscustomobject]) { $objects++; if ($item.D -gt $deepest) { $deepest = $item.D }; foreach ($prop in $v.PSObject.Properties) { [void]$stack.Add(@{ V = $prop.Value; D = if (Test-Container $prop.Value) { $item.D + 1 } else { $item.D } }) } } else { $values++ } }; [pscustomobject]@{ 'Nesting depth' = $deepest; Objects = $objects; Lists = $lists; 'Plain values' = $values } | Format-List"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read as JSON. Check it with `check json` to find the first problem."
+
+[[command]]
+id = "filedeep.ini-sections"
+name = "ini sections"
+summary = "Lists the sections of an INI or config file and how many settings each one holds. Setting values are never shown."
+usage = "ini sections of <file>"
+patterns = ["ini sections of {file}", "sections in ini file {file}", "config sections of {file}", "ini structure of {file}", "settings per section in {file}"]
+examples = ["ini sections of settings.ini"]
+changes = false
+behind = "Reads the file line by line, recognises `[section]` headings and `name = value` settings, and ignores comment lines starting with a semicolon or hash. Values are counted but never printed, since config files often hold passwords. A section that appears twice is merged into one line of the report. The file is not changed."
+run = "$counts = [ordered]@{}; $current = '(no section)'; foreach ($line in @(Get-Content -LiteralPath {file})) { if ($line -match '^\\s*\\[([^\\]]+)\\]\\s*$') { $current = $matches[1].Trim(); if (-not $counts.Contains($current)) { $counts[$current] = 0 } } elseif ($line -match '^\\s*[^=;#\\[]+?\\s*=') { if (-not $counts.Contains($current)) { $counts[$current] = 0 }; $counts[$current]++ } }; if ($counts.Count -eq 0) { 'No sections or settings were found in that file.' } else { $counts.GetEnumerator() | ForEach-Object { [pscustomobject]@{ Section = $_.Key; Settings = $_.Value } } | Format-Table -AutoSize; 'Values were counted, not shown.' }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The file could not be read. Check that it is a text file and that the name is correct."
+
+[[command]]
+id = "filedeep.remove-blank-lines-to-new-file"
+name = "remove blank lines to new file"
+summary = "Writes a copy of a text file with blank lines removed, leaving the original untouched."
+usage = "remove blank lines from <file> into <new file>"
+patterns = ["remove blank lines from {file} into {destination}", "strip blank lines from {file} to {destination}", "blank lines removed from {file} into {destination}"]
+examples = ["remove blank lines from notes.txt into notes-tight.txt"]
+risk = "caution"
+warning = "This writes a new file at {destination} holding {file} without its blank lines. The original is kept, and the command refuses to run when the destination already exists, so nothing is overwritten."
+changes = true
+behind = "Reads the lines with `Get-Content`, drops lines that are empty or only spaces, and writes the rest as UTF-8 without a byte-order mark with `[IO.File]::WriteAllLines`. The destination folder must already exist."
+run = "$dest = [IO.Path]::GetFullPath({destination}); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = @(Get-Content -LiteralPath {file}); $kept = @($lines | Where-Object { $_.Trim().Length -gt 0 }); [IO.File]::WriteAllLines($dest, [string[]]$kept, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $kept.Count + ' line(s) to ' + $dest + ', removing ' + ($lines.Count - $kept.Count) + ' blank line(s). The original was not changed.' }"
+via = "powershell"
+slots = { file = "existing", destination = "path" }
+fail = "Nothing was written. The destination folder may not exist, or the source may not be a readable text file."
+
+[[command]]
+id = "filedeep.sort-lines-to-new-file"
+name = "sort lines to new file"
+summary = "Writes a copy of a text file with its lines in alphabetical order, leaving the original untouched. Repeated lines are kept."
+usage = "sort lines of <file> into <new file>"
+patterns = ["sort lines of {file} into {destination}", "sorted copy of {file} into {destination}", "write sorted lines of {file} to {destination}", "alphabetical copy of {file} into {destination}"]
+examples = ["sort lines of names.txt into names-sorted.txt"]
+risk = "caution"
+warning = "This writes a new file at {destination} holding the lines of {file} in alphabetical order. The original is kept, and the command refuses to run when the destination already exists, so nothing is overwritten."
+changes = true
+behind = "Reads the lines with `Get-Content`, orders them with `Sort-Object` treating upper and lower case as the same, and writes them as UTF-8 without a byte-order mark. Blank lines gather at the top and repeated lines are kept. The destination folder must already exist."
+run = "$dest = [IO.Path]::GetFullPath({destination}); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = @(Get-Content -LiteralPath {file} | Sort-Object); [IO.File]::WriteAllLines($dest, [string[]]$lines, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $lines.Count + ' sorted line(s) to ' + $dest + '. The original was not changed.' }"
+via = "powershell"
+slots = { file = "existing", destination = "path" }
+fail = "Nothing was written. The destination folder may not exist, or the source may not be a readable text file."
+
+[[command]]
+id = "filedeep.reverse-lines-to-new-file"
+name = "reverse lines to new file"
+summary = "Writes a copy of a text file with its lines in reverse order, last line first, leaving the original untouched."
+usage = "reverse lines of <file> into <new file>"
+patterns = ["reverse lines of {file} into {destination}", "reversed copy of {file} into {destination}", "write lines of {file} backwards to {destination}", "lines of {file} in reverse into {destination}"]
+examples = ["reverse lines of server.log into server-reversed.log"]
+risk = "caution"
+warning = "This writes a new file at {destination} holding the lines of {file} in reverse order. The original is kept, and the command refuses to run when the destination already exists, so nothing is overwritten."
+changes = true
+behind = "Reads the lines with `Get-Content`, reverses their order with `[array]::Reverse`, and writes them as UTF-8 without a byte-order mark. The text of each line is unchanged; only the order flips. The destination folder must already exist."
+run = "$dest = [IO.Path]::GetFullPath({destination}); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = [string[]]@(Get-Content -LiteralPath {file}); [array]::Reverse($lines); [IO.File]::WriteAllLines($dest, $lines, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $lines.Count + ' line(s) in reverse order to ' + $dest + '. The original was not changed.' }"
+via = "powershell"
+slots = { file = "existing", destination = "path" }
+fail = "Nothing was written. The destination folder may not exist, or the source may not be a readable text file."
+
+[[command]]
+id = "filedeep.shuffle-lines-to-new-file"
+name = "shuffle lines to new file"
+summary = "Writes a copy of a text file with its lines in random order, leaving the original untouched. Handy for drawing names or randomising a list."
+usage = "shuffle lines of <file> into <new file>"
+patterns = ["shuffle lines of {file} into {destination}", "shuffled copy of {file} into {destination}", "randomise lines of {file} into {destination}", "random order copy of {file} into {destination}"]
+examples = ["shuffle lines of names.txt into names-shuffled.txt"]
+risk = "caution"
+warning = "This writes {destination} with the lines of {file} in a random order that cannot be reproduced. The original is kept and an existing destination is refused."
+changes = true
+behind = "Reads the lines with `Get-Content` and shuffles them with the Fisher-Yates method, so every order is equally likely, then writes them as UTF-8 without a byte-order mark. Every line is kept exactly once. The destination folder must already exist."
+run = "$dest = [IO.Path]::GetFullPath({destination}); if (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $lines = [string[]]@(Get-Content -LiteralPath {file}); $rng = New-Object System.Random; for ($i = $lines.Length - 1; $i -gt 0; $i--) { $j = $rng.Next($i + 1); $swap = $lines[$i]; $lines[$i] = $lines[$j]; $lines[$j] = $swap }; [IO.File]::WriteAllLines($dest, $lines, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $lines.Count + ' shuffled line(s) to ' + $dest + '. The original was not changed.' }"
+via = "powershell"
+slots = { file = "existing", destination = "path" }
+fail = "Nothing was written. The destination folder may not exist, or the source may not be a readable text file."
+
+[[command]]
+id = "filedeep.wrap-text-to-new-file"
+name = "wrap text to new file"
+summary = "Writes a copy of a text file with long lines wrapped at the width you give, leaving the original untouched."
+usage = "wrap text of <file> at <number> characters into <new file>"
+patterns = ["wrap text of {file} at {width} characters into {destination}", "wrap lines of {file} at {width} characters into {destination}", "reflow text of {file} to {width} characters into {destination}", "wrapped copy of {file} at {width} characters into {destination}"]
+examples = ["wrap text of essay.txt at 80 characters into essay-wrapped.txt"]
+risk = "caution"
+warning = "This writes a new file at {destination} holding {file} wrapped at {width} characters. The original is kept, and the command refuses to run when the destination already exists, so nothing is overwritten."
+changes = true
+behind = "Wraps each line separately at word boundaries, so paragraphs and blank lines stay where they were, while runs of spaces collapse to one. A single word longer than the width is left whole on its own line. The copy is written as UTF-8 without a byte-order mark, and the destination folder must already exist."
+run = "$dest = [IO.Path]::GetFullPath({destination}); if ({width} -lt 10) { 'Give a width of at least 10 characters. Nothing was written.' } elseif (Test-Path -LiteralPath $dest) { 'That destination already exists, so nothing was written. Choose a new file name.' } else { $out = @(); foreach ($line in @(Get-Content -LiteralPath {file})) { if (-not $line.Trim()) { $out += '' } else { $current = ''; foreach ($word in ($line.Trim() -split '\\s+')) { if (-not $current) { $current = $word } elseif ($current.Length + 1 + $word.Length -le {width}) { $current = $current + ' ' + $word } else { $out += $current; $current = $word } }; if ($current) { $out += $current } } }; [IO.File]::WriteAllLines($dest, [string[]]$out, (New-Object System.Text.UTF8Encoding($false))); 'Wrote ' + $out.Count + ' wrapped line(s) to ' + $dest + '. The original was not changed.' }"
+via = "powershell"
+slots = { file = "existing", width = "number", destination = "path" }
+fail = "Nothing was written. The destination folder may not exist, or the source may not be a readable text file."
+
+[[command]]
+id = "filedeep.who-is-locking"
+name = "who is locking"
+summary = "Shows which programs hold a file open, so you can see why it cannot be renamed or deleted."
+usage = "who is locking <file>"
+patterns = ["who is locking {file}", "who is using file {file}", "what is locking {file}", "which program locks {file}"]
+examples = ["who is locking report.docx"]
+risk = "caution"
+warning = "This asks Windows, as administrator, which programs hold {file} open. It only reads the list; no program is closed and the file is not changed."
+admin = true
+behind = "Runs the built-in openfiles query and filters it to the file name. Windows only tracks this when the maintain-objects-list setting is on; the message says so when the list is empty."
+run = "$n = Split-Path -Leaf {file}; $o = openfiles /query /fo csv /v 2>&1; $hits = @($o | Select-String -SimpleMatch $n); if ($hits.Count) { $hits | ForEach-Object { $_.Line } } else { 'No program was reported holding ' + $n + ' open. If the file still refuses to move, Windows may not be tracking open files: an administrator can switch tracking on with openfiles /local on and restart.' }"
+via = "powershell"
+slots = { file = "existing" }
+fail = "The open-files list could not be read. It needs administrator permission, and tracking may be switched off on this PC."
